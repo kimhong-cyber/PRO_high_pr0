@@ -1,0 +1,805 @@
+import { ASSETS, esc, icon, fmtMoney } from '../icons.js';
+import { state, goModule, switchTab, closeTab, openTab, openDetail, getRecord } from '../store.js';
+
+export function renderTopHeader() {
+  const navItems = [
+    { key: 'task', label: 'Task List', icon: ASSETS.nav.taskList },
+    { key: 'eforms', label: 'E-Forms', icon: ASSETS.nav.eForms },
+    { key: 'pm', label: 'PM', icon: ASSETS.nav.pm },
+    { key: 'fin', label: 'FIN', icon: ASSETS.nav.fin },
+    { key: 'crm', label: 'CRM', icon: ASSETS.nav.crm },
+    { key: 'pro', label: 'PRO', icon: ASSETS.nav.pro, active: true },
+    { key: 'hrm', label: 'HRM', icon: ASSETS.nav.hrm },
+    { key: 'sales', label: 'Sales', icon: ASSETS.nav.sales },
+    { key: 'retailer', label: 'Retailer', icon: ASSETS.nav.retailer },
+    { key: 'delivery', label: 'Delivery', icon: ASSETS.nav.delivery },
+    { key: 'ict', label: 'ICT', icon: ASSETS.nav.ict },
+    { key: 'fleet', label: 'Fleet', icon: ASSETS.nav.fleet },
+  ];
+
+  return `
+    <header class="app-header">
+      <div class="app-brand" data-action="go-home" title="Go to Procurement Home">
+        <img src="${ASSETS.iesLogo}" alt="IES" />
+        <span class="app-brand-name">IES</span>
+      </div>
+      <nav class="app-nav">
+        ${navItems
+          .map(
+            (n) => `
+          <button class="app-nav-item ${n.active ? 'is-active' : ''}" data-action="${n.key === 'pro' ? 'go-home' : 'nav-placeholder'}" data-label="${esc(n.label)}">
+            <img src="${n.icon}" alt="" />
+            <span>${esc(n.label)}</span>
+          </button>`
+          )
+          .join('')}
+        <button class="app-nav-item" data-action="nav-placeholder" data-label="More Modules" title="More Modules">
+          <img src="${ASSETS.nav.ellipsis}" alt="" />
+        </button>
+      </nav>
+      <div class="app-header-right">
+        <div class="app-user" data-action="open-user-menu" title="Account & Prototype Settings">
+          <img src="${ASSETS.avatarAdmin}" alt="Admin Admin" />
+          <span class="app-user-name">Admin Admin</span>
+        </div>
+        <button
+          type="button"
+          class="app-reset-btn"
+          data-action="open-reset-confirm"
+          title="Reset all data to default (PR, PQ, PA, PO)"
+          aria-label="Reset all data to default"
+        >
+          ${icon.reload(14)}
+        </button>
+      </div>
+    </header>
+  `;
+}
+
+export function renderPageTabs(mod) {
+  const tabs = state.tabs[mod] || [];
+  const activeId = state.activeTab[mod];
+
+  return `
+    <div class="page-tabs-bar">
+      <div class="page-tabs-track">
+        ${tabs
+          .map(
+            (t) => `
+          <div class="page-tab ${t.id === activeId ? 'is-active' : ''}" data-action="switch-tab" data-mod="${mod}" data-tab-id="${esc(t.id)}">
+            <span>${esc(t.label)}</span>
+            ${
+              t.closable
+                ? `<button class="page-tab-close" data-action="close-tab" data-mod="${mod}" data-tab-id="${esc(t.id)}" title="Close tab">${icon.close(10)}</button>`
+                : ''
+            }
+          </div>`
+          )
+          .join('')}
+        <button class="page-tab-add" data-action="new-tab-create" data-mod="${mod}" title="Create New">
+          ${icon.plus(13)}
+        </button>
+      </div>
+      <button class="page-tabs-more" data-action="open-reset-confirm" title="Reset Demo Data (60 records)">
+        ${icon.ellipsis(14)}
+      </button>
+    </div>
+  `;
+}
+
+export function renderStatusDot(status, customColor = null, { blackText = false } = {}) {
+  let cls = 'dot-blue';
+  let txtCls = 'text-status-blue';
+  const s = String(status || '').toLowerCase();
+  if (customColor === 'pink' || s.includes('2nd') || s.includes('3rd') || s.includes('4th')) {
+    cls = 'dot-pink';
+    txtCls = '';
+  } else if (s === 'approved' || s === 'selected' || s === 'posted') {
+    cls = 'dot-green';
+    txtCls = 'text-status-green';
+  } else if (s === 'drafted' || s === 'draft' || s === 'closed') {
+    cls = 'dot-orange';
+    txtCls = 'text-status-orange';
+  } else if (s === 'rejected' || s === 'failed') {
+    cls = 'dot-red';
+    txtCls = 'text-status-red';
+  } else if (s === 'voided') {
+    cls = 'dot-gray';
+    txtCls = 'text-status-gray';
+  }
+  if (blackText) txtCls = '';
+  return `<span class="status-dot-wrap"><span class="status-dot ${cls}"></span><span class="${txtCls}">${esc(status)}</span></span>`;
+}
+
+export function renderSortHeader(mod, field, label, { align = 'left' } = {}) {
+  const flt = state.listFilter[mod];
+  const isAsc = flt.sortField === field && flt.sortDir === 'asc';
+  const isDesc = flt.sortField === field && flt.sortDir === 'desc';
+  return `
+    <div class="th-inner is-sortable" data-action="sort-col" data-mod="${mod}" data-field="${field}" style="justify-content:${align === 'right' ? 'flex-end' : 'space-between'}">
+      <span class="th-label">${esc(label)}</span>
+      <span class="th-icons">
+        <span class="sorter-stack">
+          <span class="sorter-up ${isAsc ? 'is-on' : ''}">${icon.caretUp(9)}</span>
+          <span class="sorter-down ${isDesc ? 'is-on' : ''}">${icon.caretDown(9)}</span>
+        </span>
+      </span>
+    </div>
+  `;
+}
+
+export function renderFilterHeader(mod, field, label, { iconType = 'filter' } = {}) {
+  const flt = state.listFilter[mod];
+  const activeVal = flt.colFilters?.[field];
+  return `
+    <div class="th-inner is-sortable" data-action="open-col-filter" data-mod="${mod}" data-field="${field}" data-label="${esc(label)}">
+      <span class="th-label">${esc(label)}</span>
+      <span class="th-icons" style="color:${activeVal ? 'var(--color-primary)' : 'rgba(0,0,0,0.30)'}">
+        ${iconType === 'search' ? icon.search(11) : icon.filter(11)}
+      </span>
+    </div>
+  `;
+}
+
+export function renderColFilterMenu() {
+  const cm = state.colFilterMenu;
+  if (!cm) return '';
+  const list = cm.module === 'pr' ? state.prs : cm.module === 'pq' ? state.pqs : cm.module === 'pa' ? state.pas : state.pos;
+  const allValues = [...new Set(list.map((r) => String(r[cm.field] || '')).filter(Boolean))].sort();
+  const q = (cm.search || '').trim().toLowerCase();
+  const values = q ? allValues.filter((v) => v.toLowerCase().includes(q)) : allValues;
+  const curVal = state.listFilter[cm.module].colFilters?.[cm.field] || '';
+  const top = Math.min(window.innerHeight - 300, cm.y);
+  const left = Math.min(window.innerWidth - 240, cm.x);
+
+  return `
+    <div class="floating-menu" id="col-filter-menu" style="top:${Math.max(40, top)}px;left:${Math.max(12, left)}px;width:230px;padding:10px">
+      <div style="font-size:12px;font-weight:700;color:var(--color-text-secondary);margin-bottom:6px">Filter by ${esc(cm.label)}</div>
+      <div class="search-box" style="width:100%;height:28px;margin-bottom:8px;background:#fff;border-color:var(--color-border)">
+        <input type="text" placeholder="Search..." value="${esc(cm.search || '')}" data-action="col-filter-search" />
+      </div>
+      <div style="max-height:200px;overflow-y:auto">
+        <button class="menu-item" style="font-weight:${!curVal ? '600' : '400'};color:${!curVal ? 'var(--color-primary)' : 'inherit'}" data-action="apply-col-filter" data-mod="${cm.module}" data-field="${cm.field}" data-val="">
+          <span style="width:14px;display:inline-flex">${!curVal ? icon.check(11) : ''}</span>
+          <span>All</span>
+        </button>
+        ${values
+          .map(
+            (v) => `
+          <button class="menu-item" style="font-weight:${curVal === v ? '600' : '400'};color:${curVal === v ? 'var(--color-primary)' : 'inherit'}" data-action="apply-col-filter" data-mod="${cm.module}" data-field="${cm.field}" data-val="${esc(v)}">
+            <span style="width:14px;display:inline-flex">${curVal === v ? icon.check(11) : ''}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v)}</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+}
+
+// Store active Ant Select option registries per render pass
+const selectRegistry = new Map();
+
+export function renderAntSelect({
+  id,
+  value = '',
+  placeholder = 'Select',
+  options = [],
+  variant = 'filled', // 'filled' | 'outlined' | 'borderless'
+  height = 32,
+  disabled = false,
+  mutedPlaceholder = false,
+  onSelectType,
+  payload = {},
+  style = '',
+}) {
+  const normOpts = options.map((o) => (typeof o === 'object' ? o : { value: String(o), label: String(o) }));
+  selectRegistry.set(id, { value: String(value ?? ''), options: normOpts, onSelectType, payload });
+
+  const matched = normOpts.find((o) => String(o.value) === String(value ?? ''));
+  const displayLabel = matched ? matched.label : placeholder;
+  const isPlaceholder = !matched || String(matched.value) === '';
+  const isOpen = state.selectMenu?.id === id;
+
+  const varCls = variant === 'outlined' ? 'is-outlined' : variant === 'borderless' ? 'is-borderless' : '';
+  return `
+    <button type="button"
+      class="ant-select ${varCls} ${isOpen ? 'is-open' : ''} ${disabled ? 'is-disabled' : ''}"
+      style="height:${height}px;${style}"
+      ${disabled ? 'disabled' : ''}
+      data-action="open-ant-select"
+      data-select-id="${esc(id)}">
+      <span class="ant-select-value ${isPlaceholder ? (mutedPlaceholder ? 'is-muted-placeholder' : 'is-placeholder') : ''}">${esc(displayLabel)}</span>
+      <span class="ant-select-arrow">${icon.down(11)}</span>
+    </button>
+  `;
+}
+
+export function getAntSelectConfig(id) {
+  return selectRegistry.get(id);
+}
+
+export function renderAntSelectDropdown() {
+  const sm = state.selectMenu;
+  if (!sm) return '';
+  const top = Math.min(window.innerHeight - 270, sm.y);
+  const left = Math.max(12, Math.min(window.innerWidth - Math.max(160, sm.width) - 12, sm.x));
+  return `
+    <div class="ant-select-dropdown" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;min-width:${Math.max(140, sm.width)}px">
+      ${sm.options
+        .map((opt) => {
+          const isSel = String(opt.value) === String(sm.value ?? '');
+          return `
+            <button type="button"
+              class="ant-select-option ${isSel ? 'is-selected' : ''}"
+              data-action="pick-ant-select"
+              data-opt-value="${esc(opt.value)}">
+              <span>${esc(opt.label)}</span>
+              ${isSel ? `<span style="color:var(--color-primary)">${icon.check(11)}</span>` : ''}
+            </button>`;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+export function renderDateRangePopover() {
+  const dr = state.dateRangeMenu;
+  if (!dr) return '';
+  const year = dr.calYear;
+  const month = dr.calMonth; // 0-indexed
+  const monthName = new Date(year, month, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmt = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+  const left = Math.max(12, Math.min(window.innerWidth - 332, dr.x));
+  const top = Math.max(40, Math.min(window.innerHeight - 390, dr.y));
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push('');
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  return `
+    <div class="ant-picker-dropdown" id="date-range-popover" style="top:${top}px;left:${left}px">
+      <div class="ant-picker-cal-header">
+        <button type="button" class="btn-icon-sm btn-text" data-action="dr-cal-nav" data-delta="-1">${icon.left(11)}</button>
+        <span>${esc(monthName)}</span>
+        <button type="button" class="btn-icon-sm btn-text" data-action="dr-cal-nav" data-delta="1">${icon.right(11)}</button>
+      </div>
+      <div class="ant-picker-cal-grid">
+        ${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => `<div class="ant-picker-cal-dow">${d}</div>`).join('')}
+        ${cells
+          .map((d) => {
+            if (!d) return `<div></div>`;
+            const iso = fmt(year, month, d);
+            const isEdge = iso === dr.from || iso === dr.to;
+            const inRange = dr.from && dr.to && iso > dr.from && iso < dr.to;
+            return `<button type="button" class="ant-picker-cal-day ${isEdge ? 'is-edge' : inRange ? 'is-in-range' : ''}" data-action="dr-cal-pick" data-date="${iso}">${d}</button>`;
+          })
+          .join('')}
+      </div>
+      ${
+        dr.single
+          ? `<div style="padding:8px 12px;border-top:1px solid var(--color-border-secondary);display:flex;justify-content:space-between;align-items:center">
+              <button type="button" class="btn btn-text" style="height:26px;font-size:13px" data-action="date-range-clear" data-mod="${dr.mod || 'pr'}">Clear</button>
+              <button type="button" class="btn btn-text-primary" style="height:26px;font-size:13px" data-action="dr-cal-pick" data-date="${new Date().toISOString().slice(0, 10)}">Today</button>
+            </div>`
+          : `<div style="padding:10px 12px;border-top:1px solid var(--color-border-secondary);display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fafafa">
+              <div>
+                <div style="font-size:11px;color:var(--color-text-description);margin-bottom:2px">Start Date</div>
+                <input class="input" type="date" style="height:28px;font-size:12.5px;padding:2px 6px" value="${esc(dr.from || '')}" data-action="dr-input-change" data-key="from" />
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--color-text-description);margin-bottom:2px">End Date</div>
+                <input class="input" type="date" style="height:28px;font-size:12.5px;padding:2px 6px" value="${esc(dr.to || '')}" data-action="dr-input-change" data-key="to" />
+              </div>
+            </div>
+            <div style="padding:8px 12px;border-top:1px solid var(--color-border-secondary);display:flex;justify-content:space-between;align-items:center">
+              <button type="button" class="btn btn-text" style="height:26px;font-size:13px" data-action="date-range-clear" data-mod="${dr.mod}">Clear</button>
+              <button type="button" class="btn btn-primary" style="height:26px;font-size:13px;padding:0 12px" data-action="date-range-apply" data-mod="${dr.mod}">Apply</button>
+            </div>`
+      }
+    </div>
+  `;
+}
+
+export function renderAdvDateRangeTrigger({ mod, from = '', to = '', fromKey = 'dateFrom', toKey = 'dateTo', placeholder = 'Start date → End date' }) {
+  const active = Boolean(from || to);
+  const label = active ? `${from || '...'} → ${to || '...'}` : placeholder;
+  return `
+    <button type="button"
+      class="date-range-trigger is-outlined ${active ? 'is-active' : ''}"
+      style="height:30px;min-width:190px;justify-content:space-between"
+      data-action="open-adv-date-range"
+      data-mod="${mod}"
+      data-from-key="${esc(fromKey)}"
+      data-to-key="${esc(toKey)}">
+      <span>${esc(label)}</span>
+      <span style="color:var(--color-text-description);display:inline-flex">${icon.calendar(13)}</span>
+    </button>
+  `;
+}
+
+export function renderPagination(mod, totalItems, flt) {
+  const pageSize = flt.pageSize || 20;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const cur = Math.min(Math.max(1, flt.page), totalPages);
+
+  // Build page list with ellipsis
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (cur > 3) pages.push('...');
+    for (let i = Math.max(2, cur - 1); i <= Math.min(totalPages - 1, cur + 1); i++) pages.push(i);
+    if (cur < totalPages - 2) pages.push('...');
+    pages.push(totalPages);
+  }
+
+  return `
+    <div class="pagination-bar">
+      <span class="pagination-total">Total ${totalItems} items</span>
+      <button class="pg-btn" ${cur <= 1 ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur - 1}">${icon.left(11)}</button>
+      <button class="pg-btn is-text" ${cur <= 1 ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur - 1}">Previous</button>
+      ${pages
+        .map((p) =>
+          p === '...'
+            ? `<span class="pg-btn" style="cursor:default">•••</span>`
+            : `<button class="pg-btn ${p === cur ? 'is-active' : ''}" data-action="pg-set" data-mod="${mod}" data-page="${p}">${p}</button>`
+        )
+        .join('')}
+      <button class="pg-btn is-text" ${cur >= totalPages ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur + 1}">Next</button>
+      <button class="pg-btn" ${cur >= totalPages ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur + 1}">${icon.right(11)}</button>
+      ${renderAntSelect({
+        id: `pg-size-${mod}`,
+        value: String(pageSize),
+        options: [10, 20, 50, 100].map((sz) => ({ value: String(sz), label: `${sz} / page` })),
+        variant: 'borderless',
+        height: 24,
+        onSelectType: 'pg-size',
+        payload: { mod },
+        style: 'font-size:13.5px;min-width:96px',
+      })}
+      <span>Go to</span>
+      <input class="pg-jump-input" type="number" min="1" max="${totalPages}" value="" placeholder="" data-action="pg-jump" data-mod="${mod}" />
+      <span>Page</span>
+    </div>
+  `;
+}
+
+export function renderToasts() {
+  if (!state.toasts.length) return '';
+  return `
+    <div class="toast-stack">
+      ${state.toasts
+        .map(
+          (t) => `
+        <div class="toast-card ${t.type === 'error' ? 'is-error' : t.type === 'info' ? 'is-info' : ''}">
+          <span style="color:${t.type === 'error' ? '#ff4d4f' : t.type === 'info' ? '#1677ff' : '#52c41a'};margin-top:2px;flex-shrink:0">
+            ${icon.checkCircle(20)}
+          </span>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:15px;line-height:22px;color:var(--color-text)">${esc(t.title)}</div>
+            <div style="font-size:13.5px;line-height:20px;color:var(--color-text-secondary);margin-top:2px">
+              ${
+                t.linkModule && t.linkId
+                  ? `<a href="#" data-action="toast-open-detail" data-mod="${t.linkModule}" data-id="${esc(t.linkId)}">${esc(t.linkId)}</a> ${esc(t.message.replace(t.linkId, '').trim())}`
+                  : esc(t.message)
+              }
+            </div>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="dismiss-toast" data-id="${esc(t.id)}">${icon.close(12)}</button>
+        </div>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+export function renderFloatingMenu() {
+  const m = state.rowMenu;
+  if (!m) return '';
+  const rec = getRecord(m.module, m.id);
+  const itemsByMod = {
+    pr: [
+      { act: 'quick-view', label: 'Quick view', ic: icon.eye(14) },
+      ...(rec?.status === 'Approved'
+        ? [
+            { act: 'create-pq-from', label: 'Create New Quotation', ic: icon.plus(14) },
+            { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) },
+          ]
+        : []),
+      ...(rec?.status === 'Pending' ? [{ act: 'edit', label: 'Edit', ic: icon.form(14) }] : []),
+      { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
+      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
+      { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
+      { act: 'view-diagram', label: 'View diagram', ic: icon.partition(14) },
+      { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
+    ],
+    pq: [
+      { act: 'quick-view', label: 'Quick view', ic: icon.eye(14) },
+      ...(rec?.status === 'Pending'
+        ? [{ act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) }]
+        : []),
+      { act: 'edit', label: 'Edit', ic: icon.form(14) },
+      { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
+      { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
+      { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
+      ...(rec?.status === 'Pending'
+        ? [{ act: 'void', label: 'Void', ic: icon.trash(14), danger: true }]
+        : []),
+    ],
+    pa: [
+      { act: 'quick-view', label: 'Quick View', ic: icon.eye(14) },
+      ...(rec?.status === 'Approved'
+        ? [{ act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) }]
+        : []),
+      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
+      { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
+      { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
+    ],
+    po: [
+      { act: 'quick-view', label: 'Quick View', ic: icon.eye(14) },
+      { act: 'edit', label: 'Edit', ic: icon.form(14) },
+      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
+      { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
+      { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
+    ],
+  };
+  const items = itemsByMod[m.module] || [];
+  const top = Math.min(window.innerHeight - items.length * 36 - 24, m.y);
+  const left = Math.min(window.innerWidth - 240, m.x);
+
+  return `
+    <div class="floating-menu" style="top:${Math.max(40, top)}px;left:${Math.max(12, left)}px" id="row-floating-menu">
+      ${items
+        .map(
+          (it) => `
+        <button class="menu-item ${it.danger ? 'is-danger' : ''}" data-action="row-menu-action" data-menu-act="${it.act}" data-mod="${m.module}" data-id="${esc(m.id)}">
+          <span style="display:inline-flex;color:${it.danger ? '#ff4d4f' : 'rgba(0,0,0,0.65)'}">${it.ic}</span>
+          <span>${esc(it.label)}</span>
+        </button>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+export function renderDetailSummaryFooter({ subTotal = 0, discountPct = 0, discountAmt = 0, vatPct = 0, vatAmt = null, totalDue = 0 }) {
+  const discVal = discountAmt || Number(((Number(subTotal || 0) * Number(discountPct || 0)) / 100).toFixed(2));
+  const taxVal = vatAmt !== null && vatAmt !== undefined ? vatAmt : Number((((Number(subTotal || 0) - discVal) * Number(vatPct || 0)) / 100).toFixed(2));
+  const fmtApprox = (v) =>
+    Number(v || 0) === 0
+      ? '$ 0.00'
+      : `$ ${Number(v).toLocaleString('en-US', { minimumFractionDigits: Number(v) % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+
+  return `
+    <div class="line-table-footer" style="justify-content:flex-end;padding:16px 20px">
+      <div style="width:280px;display:flex;flex-direction:column;gap:8px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--color-text-secondary)">Sub Total Due</span>
+          <strong style="font-size:15px">${fmtMoney(subTotal, false)}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;color:var(--color-text-description)">
+          <span>Discount</span>
+          <span>${Number(discountPct || 0)}% &nbsp; ≈ &nbsp; ${esc(fmtApprox(discVal))}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;color:var(--color-text-description)">
+          <span>Tax</span>
+          <span>${Number(vatPct || 0)}% &nbsp; ≈ &nbsp; ${esc(fmtApprox(taxVal))}</span>
+        </div>
+        <div style="border-top:1px dashed var(--color-border-secondary);margin:2px 0"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:14px;color:var(--color-text-secondary)">Total Payment Due</span>
+          <strong style="font-size:16px">${fmtMoney(totalDue, false)}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderEmptyState(text = 'No attachments') {
+  return `
+    <div class="ant-empty">
+      <div class="ant-empty-image">
+        <svg width="64" height="41" viewBox="0 0 64 41" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(0 1)" fill="none" fill-rule="evenodd">
+            <ellipse fill="#F5F5F5" cx="32" cy="33" rx="32" ry="7"/>
+            <g fill-rule="nonzero" stroke="#D9D9D9">
+              <path d="M55 12.76L44.854 1.258C44.367.474 43.656 0 42.907 0H21.093c-.749 0-1.46.474-1.947 1.257L9 12.761V22h46v-9.24z"/>
+              <path d="M41.613 15.931c0-1.605.994-2.93 2.227-2.931H55v18.137C55 33.26 53.68 35 52.05 35h-40.1C10.32 35 9 33.259 9 31.137V13h11.16c1.233 0 2.227 1.323 2.227 2.928v.022c0 1.605 1.005 2.901 2.237 2.901h14.752c1.232 0 2.237-1.308 2.237-2.913v-.007z" fill="#FAFAFA"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="ant-empty-description">${esc(text)}</div>
+    </div>
+  `;
+}
+
+export function renderAttachmentDrawer(file) {
+  return `
+    <div class="drawer-backdrop">
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <strong style="font-size:14px">${esc(file.name)}</strong>
+          <button class="btn-icon-sm btn-text" data-action="close-drawer">${icon.close(14)}</button>
+        </div>
+        <div class="drawer-body" style="background:#f5f5f5;display:flex;flex-direction:column;align-items:center;justify-content:center">
+          <div style="background:#fff;width:100%;max-width:620px;min-height:560px;border-radius:8px;padding:36px;box-shadow:0 2px 10px rgba(0,0,0,0.06)">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b49900;padding-bottom:14px;margin-bottom:20px">
+              <div>
+                <div style="font-size:18px;font-weight:700;color:#b49900">IES Procurement Document</div>
+                <div style="font-size:12px;color:var(--color-text-description)">${esc(file.name)} • ${esc(file.size || '1.1 MB')}</div>
+              </div>
+              <span style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(file.uploadedAt || '2026-11-10 12:34:29')}</span>
+            </div>
+            <p style="color:var(--color-text-secondary);line-height:24px">
+              This attachment preview represents the uploaded supporting document (<strong>${esc(file.name)}</strong>) attached to the procurement requisition / vendor quotation package.
+            </p>
+            <div style="margin-top:24px;padding:16px;background:#fafafa;border:1px solid #f0f0f0;border-radius:6px;font-size:13px;color:var(--color-text-secondary)">
+              <div><strong>Verification Status:</strong> Scanned & Attached</div>
+              <div><strong>Format:</strong> ${esc(file.name.split('.').pop()?.toUpperCase() || 'PDF')}</div>
+              <div><strong>Storage:</strong> IES Document Vault</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderFlowModal(mod, rec) {
+  const stages =
+    mod === 'pr'
+      ? [
+          { name: 'Requester Submitted', actor: rec.requester, done: rec.status !== 'Drafted' },
+          { name: 'Sub Function Propose', actor: 'Huon Vongnorin', done: rec.status === 'Approved' || rec.status === 'Closed' || rec.status === 'Rejected' },
+          { name: 'Function Manager Propose', actor: 'Lim Eric', done: rec.status === 'Approved' || rec.status === 'Closed' },
+          { name: 'SAP Posting', actor: rec.sapStatus === 'Posted' ? `DocNum ${rec.docNum}` : rec.sapStatus, done: rec.sapStatus === 'Posted' },
+        ]
+      : mod === 'pq'
+      ? [
+          { name: 'Quotation Logged', actor: rec.createdBy, done: true },
+          { name: 'Offer Round', actor: rec.quoteOrder, done: true },
+          { name: 'Evaluation / PA', actor: rec.status === 'Selected' ? 'Selected Direct' : rec.status, done: rec.status === 'Selected' },
+        ]
+      : mod === 'pa'
+      ? [
+          { name: 'Quote Comparison Created', actor: rec.createdBy, done: rec.status !== 'Drafted' },
+          { name: 'Sub Function Review', actor: rec.assignedTo || 'Kauv Seth Pisal', done: rec.status === 'Approved' || rec.status === 'Rejected' },
+          { name: 'PRO Unit Manager', actor: rec.proManager?.name || 'Thol Khom', done: rec.status === 'Approved' },
+          { name: 'Ready for PO', actor: 'Purchase Order', done: rec.status === 'Approved' },
+        ]
+      : [
+          { name: 'Purchase Order Created', actor: rec.createdBy, done: rec.status !== 'Drafted' },
+          { name: 'DMD (Approve / Edit PO)', actor: rec.assignedTo || 'Kauv Seth Pisal', done: rec.status === 'Approved' || rec.status === 'Rejected' },
+          { name: 'Order Finalized', actor: rec.chosenVendor || 'Vendor', done: rec.status === 'Approved' },
+        ];
+
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:620px">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Workflow Progress — ${esc(rec.code || rec.quoteNo || rec.formNo)}</h3>
+            <p class="modal-subtitle">Current Status: ${esc(rec.status)}</p>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+        </div>
+        <div class="modal-body">
+          ${stages
+            .map(
+              (st, idx) => `
+            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--color-border-secondary);border-radius:8px;margin-bottom:10px;background:${st.done ? '#f6ffed' : '#fafafa'}">
+              <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${st.done ? '#52c41a' : '#d9d9d9'};color:#fff;font-weight:700;font-size:13px">${idx + 1}</div>
+              <div style="flex:1">
+                <div style="font-weight:700">${esc(st.name)}</div>
+                <div style="font-size:12px;color:var(--color-text-description)">${esc(st.actor)}</div>
+              </div>
+              <span style="font-size:12px;font-weight:600;color:${st.done ? '#389e0d' : 'rgba(0,0,0,0.45)'}">${st.done ? 'Completed' : 'Pending'}</span>
+            </div>`
+            )
+            .join('')}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-action="close-modal">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderDiagramModal(mod, rec) {
+  let prCode = rec.code;
+  if (mod === 'pq') prCode = rec.source !== 'Direct' ? rec.source : null;
+  if (mod === 'pa' || mod === 'po') prCode = rec.prSource !== 'Direct' ? rec.prSource : null;
+
+  const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
+  const linkedPQs = prCode
+    ? state.pqs.filter((q) => q.source === prCode).slice(0, 6)
+    : mod === 'pq'
+    ? [rec]
+    : [];
+  const linkedPAs = prCode ? state.pas.filter((a) => a.prSource === prCode).slice(0, 3) : mod === 'pa' ? [rec] : [];
+  const linkedPOs = prCode ? state.pos.filter((o) => o.prSource === prCode).slice(0, 3) : mod === 'po' ? [rec] : [];
+
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:940px">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Procurement Flow Diagram — ${esc(rec.code || rec.quoteNo)}</h3>
+            <p class="modal-subtitle">End-to-end linkage across Purchase Requisition → Quotation → Purchase Approval → Purchase Order</p>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+        </div>
+        <div class="modal-body">
+          <div class="diagram-canvas">
+            <div class="diagram-node ${mod === 'pr' ? 'is-current' : ''}">
+              <div style="font-size:11px;color:var(--color-text-description)">Purchase Requisition</div>
+              <div style="font-weight:700;margin:4px 0">${esc(linkedPR ? linkedPR.code : 'Direct Quote')}</div>
+              <div style="font-size:12px">${linkedPR ? esc(linkedPR.mode + ' • ' + linkedPR.status) : 'No PR Source'}</div>
+            </div>
+            <div style="color:#8c8c8c">→</div>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:210px">
+              ${
+                linkedPQs.length
+                  ? linkedPQs
+                      .map(
+                        (q) => `
+                  <div class="diagram-node ${mod === 'pq' && q.id === rec.id ? 'is-current' : q.status === 'Selected' ? 'is-highlight' : ''}" style="padding:8px 10px;text-align:left">
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:12px">
+                      <span>${esc(q.quoteNo)}</span>
+                      <span>${esc(q.quoteOrder)}</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--color-text-secondary)">${esc(q.vendorName)} • ${fmtMoney(q.amountDue)}</div>
+                  </div>`
+                      )
+                      .join('')
+                  : `<div class="diagram-node" style="color:var(--color-text-description)">No Quotations linked yet</div>`
+              }
+            </div>
+            <div style="color:#8c8c8c">→</div>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:170px">
+              ${
+                linkedPAs.length
+                  ? linkedPAs
+                      .map(
+                        (a) => `
+                  <div class="diagram-node ${mod === 'pa' && a.id === rec.id ? 'is-current' : a.status === 'Approved' ? 'is-highlight' : ''}">
+                    <div style="font-size:11px;color:var(--color-text-description)">Purchase Approval</div>
+                    <div style="font-weight:700;margin:3px 0">${esc(a.code)}</div>
+                    <div style="font-size:12px">${esc(a.chosenVendor)} (${esc(a.status)})</div>
+                  </div>`
+                      )
+                      .join('')
+                  : `<div class="diagram-node" style="color:var(--color-text-description)">Pending PA</div>`
+              }
+            </div>
+            <div style="color:#8c8c8c">→</div>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:170px">
+              ${
+                linkedPOs.length
+                  ? linkedPOs
+                      .map(
+                        (o) => `
+                  <div class="diagram-node ${mod === 'po' && o.id === rec.id ? 'is-current' : o.status === 'Approved' ? 'is-highlight' : ''}">
+                    <div style="font-size:11px;color:var(--color-text-description)">Purchase Order</div>
+                    <div style="font-weight:700;margin:3px 0">${esc(o.code)}</div>
+                    <div style="font-size:12px">${esc(o.chosenVendor)} (${esc(o.status)})</div>
+                  </div>`
+                      )
+                      .join('')
+                  : `<div class="diagram-node" style="border-style:dashed;color:var(--color-text-description)">No PO linked yet</div>`
+              }
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-action="close-modal">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPdfPreviewModal(mod, rec) {
+  const title =
+    mod === 'pr'
+      ? `Purchase Requisition ${rec.code}`
+      : mod === 'pq'
+      ? `Quotation ${rec.quoteNo}`
+      : mod === 'pa'
+      ? `Purchase Approval ${rec.code}`
+      : `Purchase Order ${rec.code}`;
+  const items = mod === 'pa' ? rec.summaryItems : rec.items;
+  const total = mod === 'pr' ? rec.totalAmount : mod === 'pq' ? rec.amountDue : rec.totalPrice;
+
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:780px">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Export as PDF — ${esc(title)}</h3>
+            <p class="modal-subtitle">Formatted printable summary</p>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+        </div>
+        <div class="modal-body" style="background:#f5f5f5">
+          <div style="background:#fff;padding:28px;border-radius:8px;border:1px solid #f0f0f0">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #b49900;padding-bottom:12px;margin-bottom:16px">
+              <div>
+                <div style="font-size:20px;font-weight:700">${esc(title)}</div>
+                <div style="font-size:13px;color:var(--color-text-secondary)">Status: ${esc(rec.status)} • Company: ${esc(rec.bu || rec.company)}</div>
+              </div>
+              <div style="text-align:right;font-size:13px">
+                <div><strong>IES Procurement</strong></div>
+                <div>Date: ${esc(rec.requestedDate || rec.issuedDate || rec.createDate)}</div>
+              </div>
+            </div>
+            <table class="line-table" style="margin-bottom:16px">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Code</th>
+                  <th>Description</th>
+                  <th>Qty</th>
+                  <th>UoM</th>
+                  <th style="text-align:right">Unit Price</th>
+                  <th style="text-align:right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(items || [])
+                  .map(
+                    (it, idx) => `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td>${esc(it.code)}<br/><small>${esc(it.name)}</small></td>
+                    <td>${esc(it.description)}</td>
+                    <td>${it.qty}</td>
+                    <td>${esc(it.uom)}</td>
+                    <td style="text-align:right">${fmtMoney(it.unitPrice)}</td>
+                    <td style="text-align:right">${fmtMoney(it.totalPrice)}</td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+            <div style="text-align:right;font-size:16px;font-weight:700">
+              Total Amount: ${fmtMoney(total)}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-action="close-modal">Close</button>
+          <button class="btn btn-primary" data-action="trigger-print">${icon.pdf(14)} Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderConfirmModal(modal) {
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:416px">
+        <div style="padding:24px 24px 16px 24px;display:flex;gap:14px;align-items:flex-start">
+          <span style="color:#faad14;flex-shrink:0;margin-top:2px">${icon.exclamationCircle(22)}</span>
+          <div style="flex:1">
+            <div style="font-size:16px;font-weight:700;line-height:24px;margin-bottom:6px">${esc(modal.title)}</div>
+            <div style="font-size:14px;line-height:22px;color:var(--color-text-secondary)">${esc(modal.body)}</div>
+          </div>
+        </div>
+        <div style="padding:0 24px 20px 24px;display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn" data-action="close-modal">Cancel</button>
+          <button class="btn ${modal.danger ? 'btn-danger' : 'btn-primary'}" data-action="confirm-modal-ok">${esc(modal.okText || 'Confirm')}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}

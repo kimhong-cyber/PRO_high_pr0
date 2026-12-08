@@ -1,0 +1,1106 @@
+import { buildSeedData, PRO_MANAGERS } from './data/seed.js';
+import { nowTimestamp, todayDate } from './icons.js';
+
+const STORAGE_KEY = 'ies_pro_prototype_v1';
+
+function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.prs) && Array.isArray(parsed.pqs) && Array.isArray(parsed.pas)) {
+        if (!Array.isArray(parsed.pos) || parsed.pos.length === 0) {
+          parsed.pos = buildSeedData().pos;
+        } else {
+          // Backfill SAP columns on any previously persisted POs
+          parsed.pos.forEach((po, idx) => {
+            if (po.sapStatus === undefined) {
+              const isDraft = po.status === 'Drafted';
+              po.sapStatus = isDraft ? 'Blank' : idx === 5 ? 'Failed' : idx === 1 || idx === 2 ? 'Blank' : 'Posted';
+              po.docNum = po.sapStatus === 'Posted' ? `26000${String(200 + (((idx + 1) * 41) % 799)).padStart(3, '0')}` : '';
+              po.postedDt = po.sapStatus === 'Posted' ? po.createdDate || '2026-11-13' : '';
+            }
+          });
+        }
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // ignore corrupted storage
+  }
+  return buildSeedData();
+}
+
+const initial = loadPersisted();
+
+function createDefaultListFilters() {
+  return {
+    pr: {
+      statusTab: 'All',
+      search: '',
+      company: '',
+      func: '',
+      dateFrom: '',
+      dateTo: '',
+      adv: { requester: '', company: '', func: '', mode: '', reqDateFrom: '', reqDateTo: '', prStatus: '', sapStatus: '' },
+      colFilters: {},
+      sortField: '',
+      sortDir: '',
+      page: 1,
+      pageSize: 20,
+      expanded: false,
+    },
+    pq: {
+      statusTab: 'All',
+      search: '',
+      company: '',
+      quoteOrder: '',
+      source: '',
+      dateFrom: '',
+      dateTo: '',
+      adv: { vendor: '', vendorType: '', source: '', company: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
+      colFilters: {},
+      sortField: '',
+      sortDir: '',
+      page: 1,
+      pageSize: 20,
+      expanded: false,
+    },
+    pa: {
+      statusTab: 'All',
+      search: '',
+      company: '',
+      source: '',
+      quoteOffer: '',
+      dateFrom: '',
+      dateTo: '',
+      adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
+      colFilters: {},
+      sortField: '',
+      sortDir: '',
+      page: 1,
+      pageSize: 20,
+      expanded: false,
+    },
+    po: {
+      statusTab: 'All',
+      search: '',
+      dateFrom: '',
+      dateTo: '',
+      adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
+      colFilters: {},
+      sortField: '',
+      sortDir: '',
+      page: 1,
+      pageSize: 20,
+      expanded: false,
+    },
+  };
+}
+
+export const state = {
+  module: 'home', // 'home' | 'pr' | 'pq' | 'pa' | 'po'
+  prs: initial.prs,
+  pqs: initial.pqs,
+  pas: initial.pas,
+  pos: initial.pos,
+
+  tabs: {
+    pr: [{ id: 'pr-list', type: 'list', label: 'PR List', closable: false }],
+    pq: [{ id: 'pq-list', type: 'list', label: 'Quotation List', closable: false }],
+    pa: [{ id: 'pa-list', type: 'list', label: 'PA List', closable: false }],
+    po: [{ id: 'po-list', type: 'list', label: 'PO List', closable: false }],
+  },
+  activeTab: {
+    pr: 'pr-list',
+    pq: 'pq-list',
+    pa: 'pa-list',
+    po: 'po-list',
+  },
+
+  listFilter: createDefaultListFilters(),
+
+  // Draft/Form working states keyed by tabId
+  forms: {},
+
+  // Detail sub-tab selection keyed by `${module}:${id}`
+  detailSubTab: {},
+
+  // Floating row menu, column filter popover, advanced filter popover, select & date-range popovers
+  rowMenu: null, // { module, id, x, y }
+  colFilterMenu: null, // { module, field, label, x, y, search }
+  advFilterMenu: null, // { mod, x, y, draft }
+  selectMenu: null, // { id, x, y, width, value, options, onSelectType, payload }
+  dateRangeMenu: null, // { mod, x, y, from, to, calYear, calMonth }
+  vendorColMenu: null, // { tabId, vidx, offer, x, y }
+
+  // Right slide-over drawer
+  drawer: null, // { kind: 'quickview', module, id, subTab } | { kind: 'attachment', file }
+
+  // Active modal
+  modal: null,
+
+  // Toast stack
+  toasts: [],
+};
+
+const listeners = new Set();
+
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function persist() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ prs: state.prs, pqs: state.pqs, pas: state.pas, pos: state.pos })
+    );
+  } catch (e) {
+    // ignore storage quota errors
+  }
+}
+
+export function notify() {
+  listeners.forEach((fn) => fn());
+}
+
+export function addToast({ title, message, linkModule, linkId, type = 'success' }) {
+  const id = 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  state.toasts.push({ id, title, message, linkModule, linkId, type });
+  notify();
+  setTimeout(() => {
+    dismissToast(id);
+  }, 5500);
+}
+
+export function dismissToast(id) {
+  const idx = state.toasts.findIndex((t) => t.id === id);
+  if (idx !== -1) {
+    state.toasts.splice(idx, 1);
+    notify();
+  }
+}
+
+export function resetDemoData() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (e) {
+    // ignore storage errors
+  }
+  const fresh = buildSeedData();
+  state.prs = fresh.prs;
+  state.pqs = fresh.pqs;
+  state.pas = fresh.pas;
+  state.pos = fresh.pos;
+  state.tabs = {
+    pr: [{ id: 'pr-list', type: 'list', label: 'PR List', closable: false }],
+    pq: [{ id: 'pq-list', type: 'list', label: 'Quotation List', closable: false }],
+    pa: [{ id: 'pa-list', type: 'list', label: 'PA List', closable: false }],
+    po: [{ id: 'po-list', type: 'list', label: 'PO List', closable: false }],
+  };
+  state.activeTab = { pr: 'pr-list', pq: 'pq-list', pa: 'pa-list', po: 'po-list' };
+  state.listFilter = createDefaultListFilters();
+  state.forms = {};
+  state.detailSubTab = {};
+  state.drawer = null;
+  state.modal = null;
+  state.rowMenu = null;
+  state.colFilterMenu = null;
+  state.advFilterMenu = null;
+  state.selectMenu = null;
+  state.dateRangeMenu = null;
+  state.vendorColMenu = null;
+  persist();
+  addToast({ title: 'Demo Data Restored', message: 'Reset to default PR, PQ, PA, and PO records.', type: 'info' });
+}
+
+export function goModule(mod) {
+  state.module = mod;
+  state.rowMenu = null;
+  state.colFilterMenu = null;
+  state.advFilterMenu = null;
+  state.selectMenu = null;
+  state.dateRangeMenu = null;
+  state.vendorColMenu = null;
+  notify();
+}
+
+export function openTab(mod, tabObj) {
+  state.module = mod;
+  const list = state.tabs[mod];
+  const existing = list.find((t) => t.id === tabObj.id);
+  if (!existing) {
+    list.push({ closable: true, ...tabObj });
+  } else {
+    Object.assign(existing, tabObj);
+  }
+  state.activeTab[mod] = tabObj.id;
+  state.rowMenu = null;
+  state.colFilterMenu = null;
+  state.advFilterMenu = null;
+  state.selectMenu = null;
+  state.dateRangeMenu = null;
+  state.vendorColMenu = null;
+  notify();
+}
+
+export function switchTab(mod, tabId) {
+  state.module = mod;
+  state.activeTab[mod] = tabId;
+  state.rowMenu = null;
+  state.colFilterMenu = null;
+  state.advFilterMenu = null;
+  state.selectMenu = null;
+  state.dateRangeMenu = null;
+  state.vendorColMenu = null;
+  notify();
+}
+
+export function closeTab(mod, tabId) {
+  const list = state.tabs[mod];
+  const idx = list.findIndex((t) => t.id === tabId);
+  if (idx <= 0) return;
+  list.splice(idx, 1);
+  delete state.forms[tabId];
+  if (state.activeTab[mod] === tabId) {
+    const next = list[Math.max(0, idx - 1)];
+    state.activeTab[mod] = next.id;
+  }
+  notify();
+}
+
+export function openDetail(mod, id) {
+  const rec = getRecord(mod, id);
+  if (!rec) return;
+  const label = rec.code || rec.quoteNo || rec.formNo || id;
+  openTab(mod, {
+    id: `${mod}-detail-${id}`,
+    type: 'detail',
+    recordId: id,
+    label,
+  });
+}
+
+export function getRecord(mod, id) {
+  if (mod === 'pr') return state.prs.find((x) => x.id === id);
+  if (mod === 'pq') return state.pqs.find((x) => x.id === id);
+  if (mod === 'pa') return state.pas.find((x) => x.id === id);
+  if (mod === 'po') return state.pos.find((x) => x.id === id || x.code === id);
+  return null;
+}
+
+function nextCode(prefix, list) {
+  let max = 0;
+  for (const item of list) {
+    const m = String(item.code || item.quoteNo || item.id || '').match(/(\d+)$/);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `${prefix}-${String(max + 1).padStart(6, '0')}`;
+}
+
+/* ==================== PR CRUD & WORKFLOW ==================== */
+export function savePRForm(form, asDraft = false, editId = null) {
+  const totalAmount = (form.items || []).reduce(
+    (sum, it) => sum + Number(it.qty || 0) * Number(it.unitPrice || 0),
+    0
+  );
+  const items = (form.items || []).map((it, i) => ({
+    ...it,
+    id: it.id || `li-new-${Date.now()}-${i}`,
+    company: it.company || form.company || 'OFL',
+    totalPrice: Number((Number(it.qty || 0) * Number(it.unitPrice || 0)).toFixed(2)),
+  }));
+
+  const isSrv = form.mode === 'Pre-Service';
+  const ts = nowTimestamp();
+  const today = todayDate();
+
+  if (editId) {
+    const existing = state.prs.find((p) => p.id === editId);
+    if (existing) {
+      const nextStatus = asDraft ? 'Drafted' : existing.status === 'Drafted' ? 'Pending' : existing.status;
+      Object.assign(existing, {
+        bu: form.company,
+        expectedDt: form.expectedDate || existing.expectedDt,
+        budgetCodeRequired: !!form.budgetCodeRequired,
+        reason: form.reason,
+        remark: form.remark,
+        mode: form.mode,
+        srv: isSrv,
+        items,
+        totalAmount,
+        attachments: [...(form.attachments || [])],
+        status: nextStatus,
+        formNo: nextStatus === 'Drafted' ? 'Drafted' : existing.code,
+        requestedDate: nextStatus === 'Drafted' ? '-' : existing.requestedDate === '-' ? today : existing.requestedDate,
+        requestedDateTime: nextStatus === 'Drafted' ? '-' : ts,
+        activities: [
+          ...existing.activities,
+          {
+            title: asDraft ? 'Updated Draft' : 'Submitted Requisition',
+            actor: 'Admin Admin',
+            role: 'Requester',
+            time: ts,
+            status: null,
+            comment: form.reason || 'Updated PR details',
+          },
+        ],
+      });
+      persist();
+      addToast({
+        title: `${existing.code} Updated`,
+        message: `${existing.code} has been ${asDraft ? 'saved as draft' : 'updated and submitted'}.`,
+        linkModule: 'pr',
+        linkId: existing.id,
+      });
+      return existing;
+    }
+  }
+
+  const code = nextCode('PR', state.prs);
+  const status = asDraft ? 'Drafted' : 'Pending';
+  const newPR = {
+    id: code,
+    formNo: asDraft ? 'Drafted' : code,
+    code,
+    requester: 'Admin Admin',
+    requesterId: '004921',
+    requesterRole: 'Procurement Admin',
+    requesterPhone: '098765434',
+    bu: form.company || 'OFL',
+    func: 'PRO',
+    reason: form.reason || '',
+    remark: form.remark || '',
+    budgetCodeRequired: !!form.budgetCodeRequired,
+    mode: form.mode || 'Item',
+    srv: isSrv,
+    totalAmount,
+    expectedDt: form.expectedDate || today,
+    status,
+    requestedDate: asDraft ? '-' : today,
+    requestedDateTime: asDraft ? '-' : ts,
+    docNum: '',
+    postedDt: '',
+    sapStatus: 'Blank',
+    claimedBy: null,
+    assignedTo: 'Kauv Seth Pisal',
+    taskStartedDate: ts,
+    taskEndDate: ts,
+    items,
+    attachments: [...(form.attachments || [])],
+    activities: [
+      {
+        title: `Admin Admin ${asDraft ? 'Saved Draft' : 'Created'}`,
+        actor: 'Admin Admin',
+        role: 'Procurement Admin',
+        time: ts,
+        status: null,
+        comment: form.reason || 'Created new purchase requisition.',
+      },
+    ],
+  };
+
+  state.prs.unshift(newPR);
+  persist();
+  addToast({
+    title: asDraft ? 'Draft Saved' : `${code} Submitted`,
+    message: `${code} has been recorded in the PR table${asDraft ? ' as Drafted' : ' and is pending approval'}.`,
+    linkModule: 'pr',
+    linkId: newPR.id,
+  });
+  return newPR;
+}
+
+export function postPRToSAP(prId) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  const num = `26000${Math.floor(100 + Math.random() * 899)}`;
+  const dt = todayDate();
+  pr.sapStatus = 'Posted';
+  pr.docNum = num;
+  pr.postedDt = dt;
+  pr.activities.push({
+    title: 'Posted to SAP',
+    actor: 'Admin Admin',
+    role: 'SAP Integration',
+    time: nowTimestamp(),
+    status: 'Posted',
+    comment: `Generated SAP Document Number ${num}`,
+  });
+  persist();
+  addToast({
+    title: `${pr.code} Posted to SAP`,
+    message: `SAP DocNum ${num} posted on ${dt}.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+  });
+}
+
+export function claimPR(prId) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  pr.claimedBy = 'Admin Admin';
+  persist();
+  notify();
+}
+
+export function unclaimPR(prId) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  pr.claimedBy = null;
+  persist();
+  notify();
+}
+
+export function proposePR(prId, comment, files = []) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  pr.status = 'Approved';
+  pr.claimedBy = null;
+  pr.activities.push({
+    title: 'Function Manager Propose',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Approved',
+    comment: comment || 'Check and Approved',
+  });
+  if (files.length) pr.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${pr.code} Approved`,
+    message: `${pr.code} has successfully approved and is now ready for the next step in the procurement process.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+  });
+}
+
+export function rejectPR(prId, comment, files = []) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  pr.status = 'Rejected';
+  pr.claimedBy = null;
+  pr.activities.push({
+    title: 'Function Manager Propose',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Rejected',
+    comment: comment || 'Rejected',
+  });
+  if (files.length) pr.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${pr.code} Rejected`,
+    message: `${pr.code} has successfully rejected, check its activities.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'info',
+  });
+}
+
+/* ==================== PQ CRUD & WORKFLOW ==================== */
+export function savePQForm(form, editId = null) {
+  const items = (form.items || []).map((it, idx) => ({
+    ...it,
+    id: it.id || `pqi-new-${Date.now()}-${idx}`,
+    totalPrice: Number((Number(it.qty || 0) * Number(it.unitPrice || 0)).toFixed(2)),
+  }));
+  const subTotal = items.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+  const discountPct = Number(form.discountPct || 0);
+  const discountAmt = form.discountMode === 'amount'
+    ? Number(form.discountAmt || 0)
+    : Number(((subTotal * discountPct) / 100).toFixed(2));
+  const vatPct = Number(form.vatPct || 0);
+  const vatAmt = Number((((subTotal - discountAmt) * vatPct) / 100).toFixed(2));
+  const amountDue = Number(Math.max(0, subTotal - discountAmt + vatAmt).toFixed(2));
+  const sources = [...new Set(items.map((x) => x.source).filter(Boolean))];
+  const sourceLabel = sources.length ? sources[0] : 'Direct';
+  const company = items[0]?.company || form.company || 'OFL';
+  const ts = nowTimestamp();
+
+  if (editId) {
+    const pq = state.pqs.find((x) => x.id === editId);
+    if (pq) {
+      Object.assign(pq, {
+        vendorId: form.vendorId,
+        vendorName: form.vendorName,
+        vendorType: form.vendorType,
+        preVendor: form.vendorType === 'Pre Vendor',
+        vendorContact: form.contactPerson,
+        phone1: form.phone1,
+        phone2: form.phone2,
+        email: form.email,
+        address: form.address,
+        issuedDate: form.issuedDate,
+        requiredDate: form.requiredDate,
+        validUntil: form.validUntil,
+        vendorRef: form.vendorRef,
+        paymentTerms: form.paymentTerms,
+        tradeTerms: form.tradeTerms,
+        warranty: form.warranty,
+        leadTime: form.leadTime,
+        specifications: form.specifications,
+        quoteRemark: form.quoteRemark,
+        items,
+        subTotal,
+        discountPct,
+        discountAmt,
+        vatPct,
+        vatAmt,
+        amountDue,
+        source: sourceLabel,
+        company,
+        attachments: [...(form.attachments || [])],
+      });
+      pq.activities.push({
+        title: 'Admin Admin Updated Quotation',
+        actor: 'Admin Admin',
+        role: 'Procurement Officer',
+        time: ts,
+        status: null,
+        comment: 'Updated quotation details and pricing.',
+      });
+      persist();
+      addToast({
+        title: `${pq.quoteNo} Updated`,
+        message: `${pq.quoteNo} has been updated successfully.`,
+        linkModule: 'pq',
+        linkId: pq.id,
+      });
+      return pq;
+    }
+  }
+
+  // Compute offer number for same vendor + source
+  const priorCount = state.pqs.filter(
+    (q) => q.vendorName === form.vendorName && q.source === sourceLabel && q.status !== 'Voided'
+  ).length;
+  const n = priorCount + 1;
+  const quoteOrder = n === 1 ? '1st Offer' : n === 2 ? '2nd Offer' : n === 3 ? '3rd Offer' : `${n}th Offer`;
+
+  const code = nextCode('PQ', state.pqs);
+  const newPQ = {
+    id: code,
+    quoteNo: code,
+    quoteOrder,
+    vendorId: form.vendorId || 'V-CUSTOM',
+    vendorName: form.vendorName,
+    vendorType: form.vendorType || 'SAP Vendor',
+    preVendor: form.vendorType === 'Pre Vendor',
+    vendorContact: form.contactPerson || '',
+    phone1: form.phone1 || '',
+    phone2: form.phone2 || '',
+    email: form.email || '',
+    address: form.address || '',
+    vendorRef: form.vendorRef || '',
+    paymentTerms: form.paymentTerms || 'COD',
+    tradeTerms: form.tradeTerms || 'N/A',
+    warranty: form.warranty || 'N/A',
+    leadTime: form.leadTime || 'N/A',
+    specifications: form.specifications || 'N/A',
+    srv: items.some((x) => String(x.code || '').startsWith('PRE-')),
+    issuedDate: form.issuedDate || todayDate(),
+    requiredDate: form.requiredDate || todayDate(),
+    validUntil: form.validUntil || todayDate(),
+    subTotal,
+    discountPct,
+    discountAmt,
+    vatPct,
+    vatAmt,
+    amountDue,
+    createdBy: 'Admin Admin',
+    source: sourceLabel,
+    company,
+    status: 'Pending',
+    quoteRemark: form.quoteRemark || 'Standard vendor quotation.',
+    buyerRemark: '',
+    ownerRemark: '',
+    items,
+    activities: [
+      {
+        title: 'Admin Admin Created Quotation',
+        actor: 'Admin Admin',
+        role: 'Procurement Officer',
+        time: ts,
+        status: null,
+        comment: form.quoteRemark ? `Remark : ${form.quoteRemark}` : 'Created vendor quotation.',
+      },
+    ],
+    attachments: [...(form.attachments || [])],
+  };
+
+  state.pqs.unshift(newPQ);
+  persist();
+  addToast({
+    title: `${code} Created`,
+    message: `${code} (${quoteOrder}) for ${newPQ.vendorName} recorded in Quotation list.`,
+    linkModule: 'pq',
+    linkId: newPQ.id,
+  });
+  return newPQ;
+}
+
+export function selectPQ(pqId, comment) {
+  const pq = state.pqs.find((x) => x.id === pqId);
+  if (!pq) return;
+  pq.status = 'Selected';
+  pq.activities.push({
+    title: 'Procurement Manager Selected Quotation',
+    actor: 'Admin Admin',
+    role: 'Function Manager',
+    time: nowTimestamp(),
+    status: 'Selected',
+    comment: comment || 'Skip the PA, this vendor goes straight to PO',
+  });
+  persist();
+  addToast({
+    title: `${pq.quoteNo} Selected`,
+    message: `${pq.quoteNo} is now marked as Selected and ready for PO.`,
+    linkModule: 'pq',
+    linkId: pq.id,
+  });
+}
+
+export function voidPQ(pqId) {
+  const pq = state.pqs.find((x) => x.id === pqId);
+  if (!pq) return;
+  pq.status = 'Voided';
+  pq.activities.push({
+    title: 'Quotation Voided',
+    actor: 'Admin Admin',
+    role: 'Procurement Officer',
+    time: nowTimestamp(),
+    status: 'Voided',
+    comment: 'Quotation voided from action menu.',
+  });
+  persist();
+  addToast({
+    title: `${pq.quoteNo} Voided`,
+    message: `${pq.quoteNo} status updated to Voided.`,
+    linkModule: 'pq',
+    linkId: pq.id,
+    type: 'info',
+  });
+}
+
+/* ==================== PA CRUD & WORKFLOW ==================== */
+export function savePAForm(form, asDraft = false) {
+  const code = nextCode('PA', state.pas);
+  const status = asDraft ? 'Drafted' : 'Pending';
+  const ts = nowTimestamp();
+  const awardedItems = (form.items || []).map((it, idx) => {
+    const vIdx = it.awardedVendorIdx ?? 0;
+    const v = form.compVendors[vIdx] || form.compVendors[0];
+    const offerType = it.awardedOffer || 'last';
+    const unitPrice = offerType === 'first'
+      ? Number(v.firstPrices[idx] ?? it.unitPrice ?? 0)
+      : Number(v.lastPrices[idx] ?? it.unitPrice ?? 0);
+    return {
+      ...it,
+      chosenPq: offerType === 'first' ? v.firstPq : v.lastPq,
+      chosenVendor: v.vendorName,
+      unitPrice,
+      totalPrice: Number((unitPrice * Number(it.qty || 1)).toFixed(2)),
+      awardedVendorIdx: vIdx,
+      awardedOffer: offerType,
+    };
+  });
+
+  const subTotalDue = awardedItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+  const totalAwardedLogistics = Number(form.freightFee || 0) + Number(form.clearanceFee || 0);
+  const totalPrice = Number((subTotalDue + totalAwardedLogistics).toFixed(2));
+  const primaryVendor = awardedItems[0]?.chosenVendor || form.compVendors[0]?.vendorName || 'Leeco Technology';
+  const primaryPq = awardedItems[0]?.chosenPq || form.compVendors[0]?.lastPq || 'PQ-000001';
+  const proMgr = PRO_MANAGERS.find((m) => m.name === form.proManagerName) || PRO_MANAGERS[1];
+
+  const newPA = {
+    id: code,
+    formNo: asDraft ? 'Drafted' : code,
+    code,
+    chosenVendor: primaryVendor,
+    chosenPq: primaryPq,
+    justification: form.justification || '',
+    totalPrice,
+    subTotalDue,
+    discountPct: 0,
+    discountAmt: 0,
+    vatPct: 10,
+    freightFee: Number(form.freightFee || 0),
+    clearanceFee: Number(form.clearanceFee || 0),
+    prSource: awardedItems[0]?.source || 'PR-000014',
+    createdBy: 'Admin Admin',
+    requesterName: 'Chea Sokdara',
+    requesterId: '004921',
+    requesterRole: 'Supervisor, Graphic Design',
+    requesterFunc: 'MKT',
+    requesterPhone: '098765434',
+    company: awardedItems[0]?.company || 'OFL',
+    srv: form.mode === 'Pre-Service',
+    mode: form.mode || 'Item',
+    createDate: todayDate(),
+    expectedDate: '2026-11-30',
+    status,
+    proManager: proMgr,
+    claimedBy: null,
+    assignedTo: 'Kauv Seth Pisal',
+    compVendors: JSON.parse(JSON.stringify(form.compVendors)),
+    summaryItems: awardedItems,
+    activities: [
+      {
+        title: `Admin Admin ${asDraft ? 'Saved Draft' : 'Created'}`,
+        actor: 'Admin Admin',
+        role: 'Procurement Officer',
+        time: ts,
+        status: null,
+        comment: form.justification || 'Created Purchase Approval comparison.',
+      },
+    ],
+    attachments: [...(form.attachments || [])],
+  };
+
+  state.pas.unshift(newPA);
+  persist();
+  addToast({
+    title: asDraft ? 'PA Draft Saved' : `${code} Submitted`,
+    message: `${code} for ${primaryVendor} recorded in Purchase Approval list.`,
+    linkModule: 'pa',
+    linkId: newPA.id,
+  });
+  return newPA;
+}
+
+export function claimPA(paId) {
+  const pa = state.pas.find((x) => x.id === paId);
+  if (!pa) return;
+  pa.claimedBy = 'Admin Admin';
+  persist();
+  notify();
+}
+
+export function unclaimPA(paId) {
+  const pa = state.pas.find((x) => x.id === paId);
+  if (!pa) return;
+  pa.claimedBy = null;
+  persist();
+  notify();
+}
+
+export function approvePA(paId, comment, files = []) {
+  const pa = state.pas.find((x) => x.id === paId);
+  if (!pa) return;
+  pa.status = 'Approved';
+  pa.claimedBy = null;
+  pa.activities.push({
+    title: 'PRO Unit Manager Reviewed',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Approved',
+    comment: comment || 'Check and Approved',
+  });
+  if (files.length) pa.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${pa.code} Approved`,
+    message: `${pa.code} has been approved and is ready for Purchase Order.`,
+    linkModule: 'pa',
+    linkId: pa.id,
+  });
+}
+
+export function rejectPA(paId, comment, files = []) {
+  const pa = state.pas.find((x) => x.id === paId);
+  if (!pa) return;
+  pa.status = 'Rejected';
+  pa.claimedBy = null;
+  pa.activities.push({
+    title: 'PRO Unit Manager Reviewed',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Rejected',
+    comment: comment || 'Rejected',
+  });
+  if (files.length) pa.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${pa.code} Rejected`,
+    message: `${pa.code} has been rejected. See activities for details.`,
+    linkModule: 'pa',
+    linkId: pa.id,
+    type: 'info',
+  });
+}
+
+/* ==================== PO CRUD & WORKFLOW ==================== */
+export function savePOForm(form, asDraft = false, editId = null) {
+  const code = editId || nextCode('PO', state.pos);
+  const items = (form.items || []).map((it, idx) => ({
+    ...it,
+    id: it.id || `poi-new-${Date.now()}-${idx}`,
+    prQty: it.prQty ?? it.qty ?? 1,
+    discountPct: Number(it.discountPct || 0),
+    totalPrice: Number((Number(it.qty || 0) * Number(it.unitPrice || 0)).toFixed(2)),
+  }));
+  const subTotalDue = items.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+  const discountPct = Number(form.discountPct || 0);
+  const discountAmt =
+    form.discountMode === 'amount'
+      ? Number(form.discountAmt || 0)
+      : Number(((subTotalDue * discountPct) / 100).toFixed(2));
+  const vatPct = Number(form.vatPct || 0);
+  const vatAmt = Number((((subTotalDue - discountAmt) * vatPct) / 100).toFixed(2));
+  const totalPrice = asDraft ? 0 : Number(Math.max(0, subTotalDue - discountAmt + vatAmt).toFixed(2));
+  const ts = nowTimestamp();
+  const today = todayDate();
+  const proMgr = PRO_MANAGERS.find((m) => m.name === form.proManagerName) || PRO_MANAGERS[1];
+  const sources = [...new Set(items.map((x) => x.source).filter((s) => s && s !== 'Direct'))];
+  const prSource = sources[0] || form.prSource || 'Direct';
+  const pqs = [...new Set(items.map((x) => x.chosenPq).filter(Boolean))];
+  const chosenPq = pqs[0] || form.chosenPq || '-';
+  const isSrv = form.mode === 'Pre-Service';
+
+  if (editId) {
+    const po = state.pos.find((x) => x.id === editId);
+    if (po) {
+      Object.assign(po, {
+        company: form.company || 'OFL',
+        vendorId: form.vendorId,
+        vendorType: form.vendorType,
+        chosenVendor: form.vendorName || po.chosenVendor,
+        vendorContact: form.contactPerson,
+        phone1: form.phone1,
+        phone2: form.phone2,
+        email: form.email,
+        address: form.address,
+        payToName: form.vendorName || po.payToName,
+        payToAddress: form.payToAddress,
+        shipToLabel: form.shipToLabel || 'Head Office',
+        shipToAddress: form.shipToAddress,
+        deliveryDate: form.deliveryDate || today,
+        paymentTerm: form.paymentTerm || 'COD',
+        srv: isSrv,
+        mode: form.mode || 'Item',
+        subTotalDue,
+        discountPct,
+        discountAmt,
+        vatPct,
+        vatAmt,
+        totalPrice,
+        paymentDue: totalPrice,
+        prSource,
+        chosenPq,
+        linkedPaId: form.linkedPaId || null,
+        remark: form.remark,
+        proManager: proMgr,
+        items,
+        attachments: [...(form.attachments || [])],
+        status: asDraft ? 'Drafted' : 'Pending',
+        formNo: asDraft ? 'Drafted' : po.code,
+        requestedDate: asDraft ? '-' : today,
+      });
+      po.activities.push({
+        title: asDraft ? 'Draft Updated' : 'Purchase Order Requested',
+        actor: 'Admin Admin',
+        role: 'Procurement Officer',
+        time: ts,
+        status: asDraft ? 'Drafted' : null,
+        comment: asDraft ? 'Saved PO draft changes.' : form.remark || 'Submitted Purchase Order for DMD approval.',
+      });
+      persist();
+      addToast({
+        title: asDraft ? 'PO Draft Saved' : `${po.code} Requested`,
+        message: `${po.code} for ${po.chosenVendor} recorded in Purchase Order table.`,
+        linkModule: 'po',
+        linkId: po.id,
+      });
+      return po;
+    }
+  }
+
+  const linkedPa = form.linkedPaId ? getRecord('pa', form.linkedPaId) : null;
+  const linkedPr = prSource && prSource !== 'Direct' ? getRecord('pr', prSource) : null;
+
+  const newPo = {
+    id: code,
+    formNo: asDraft ? 'Drafted' : code,
+    code,
+    createdDate: today,
+    expectedDate: form.deliveryDate || linkedPr?.expectedDt || today,
+    deliveryDate: form.deliveryDate || today,
+    requestedDate: asDraft ? '-' : today,
+    docNum: '',
+    postedDt: '',
+    sapStatus: 'Blank',
+    company: form.company || 'OFL',
+    vendorId: form.vendorId,
+    vendorType: form.vendorType || 'SAP Vendor',
+    chosenVendor: form.vendorName || 'Selected Vendor',
+    vendorContact: form.contactPerson || '-',
+    phone1: form.phone1 || '-',
+    phone2: form.phone2 || '',
+    email: form.email || '',
+    address: form.address || '',
+    vendorRef: form.vendorRef || `VN-${Date.now().toString().slice(-6)}`,
+    payToName: form.vendorName || 'Selected Vendor',
+    payToAddress: form.payToAddress || form.address || '-',
+    shipToLabel: form.shipToLabel || 'Head Office',
+    shipToAddress: form.shipToAddress || '-',
+    paymentTerm: form.paymentTerm || 'COD',
+    srv: isSrv,
+    mode: form.mode || 'Item',
+    paymentDue: totalPrice,
+    subTotalDue,
+    discountPct,
+    discountAmt,
+    vatPct,
+    vatAmt,
+    totalPrice,
+    requester: linkedPa?.requesterName || linkedPr?.requester || 'Chea Sokdara',
+    requesterId: linkedPa?.requesterId || linkedPr?.requesterId || '004921',
+    requesterRole: linkedPa?.requesterRole || linkedPr?.requesterRole || 'Supervisor, Graphic Design',
+    requesterFunc: linkedPa?.requesterFunc || linkedPr?.func || 'MKT',
+    requesterPhone: linkedPa?.requesterPhone || linkedPr?.requesterPhone || '098765434',
+    prSource,
+    chosenPq,
+    linkedPaId: form.linkedPaId || null,
+    createdBy: 'Admin Admin',
+    status: asDraft ? 'Drafted' : 'Pending',
+    claimedBy: null,
+    assignedTo: 'Kauv Seth Pisal',
+    remark: form.remark || '',
+    proManager: proMgr,
+    changeHistory: [],
+    items,
+    activities: [
+      {
+        title: `Admin Admin ${asDraft ? 'Saved Draft' : 'Created'}`,
+        actor: 'Admin Admin',
+        role: 'Procurement Officer',
+        time: ts,
+        status: asDraft ? 'Drafted' : null,
+        comment: form.remark || 'Created Purchase Order and submitted for approval.',
+      },
+    ],
+    attachments: [...(form.attachments || [])],
+  };
+
+  state.pos.unshift(newPo);
+  persist();
+  addToast({
+    title: asDraft ? 'PO Draft Saved' : `${code} Created`,
+    message: `${code} for ${newPo.chosenVendor} recorded in Purchase Order table.`,
+    linkModule: 'po',
+    linkId: newPo.id,
+  });
+  return newPo;
+}
+
+export function postPOToSAP(poId) {
+  const po = state.pos.find((x) => x.id === poId);
+  if (!po) return;
+  const docNum = `26000${String(Math.floor(100 + Math.random() * 899))}`;
+  po.docNum = docNum;
+  po.postedDt = todayDate();
+  po.sapStatus = 'Posted';
+  po.activities.push({
+    title: 'Posted to SAP',
+    actor: 'Admin Admin',
+    role: 'SAP Integration',
+    time: nowTimestamp(),
+    status: 'Posted',
+    comment: `Successfully posted to SAP with Document Number ${docNum}.`,
+  });
+  persist();
+  addToast({
+    title: 'Posted to SAP',
+    message: `${po.code} posted to SAP (DocNum ${docNum}).`,
+    linkModule: 'po',
+    linkId: po.id,
+  });
+}
+
+export function claimPO(poId) {
+  const po = state.pos.find((x) => x.id === poId);
+  if (!po) return;
+  po.claimedBy = 'Admin Admin';
+  persist();
+  addToast({ title: 'Task Claimed', message: `You claimed ${po.code} for DMD review & approval.`, type: 'info' });
+}
+
+export function unclaimPO(poId) {
+  const po = state.pos.find((x) => x.id === poId);
+  if (!po) return;
+  po.claimedBy = null;
+  persist();
+  notify();
+}
+
+export function approvePO(poId, comment, files = [], edits = null) {
+  const po = state.pos.find((x) => x.id === poId);
+  if (!po) return;
+  if (edits && Array.isArray(edits.items)) {
+    const activeItems = edits.items.filter((x) => !x._removed).map((x) => ({
+      ...x,
+      totalPrice: Number((Number(x.qty || 0) * Number(x.unitPrice || 0)).toFixed(2)),
+    }));
+    po.items = activeItems;
+    const subTotalDue = activeItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+    const discountAmt = Number(((subTotalDue * Number(po.discountPct || 0)) / 100).toFixed(2));
+    const vatAmt = Number((((subTotalDue - discountAmt) * Number(po.vatPct || 0)) / 100).toFixed(2));
+    const totalPrice = Number(Math.max(0, subTotalDue - discountAmt + vatAmt).toFixed(2));
+    po.subTotalDue = subTotalDue;
+    po.discountAmt = discountAmt;
+    po.vatAmt = vatAmt;
+    po.totalPrice = totalPrice;
+    po.paymentDue = totalPrice;
+    if (Array.isArray(edits.changeHistory) && edits.changeHistory.length) {
+      po.changeHistory = [...(po.changeHistory || []), ...edits.changeHistory];
+    }
+  }
+  po.status = 'Approved';
+  po.claimedBy = null;
+  po.activities.push({
+    title: 'DMD (Approve / Edit PO)',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Approved',
+    comment: comment || 'Check and Approved',
+  });
+  if (files.length) po.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${po.code} Approved`,
+    message: `${po.code} has been approved.`,
+    linkModule: 'po',
+    linkId: po.id,
+  });
+}
+
+export function rejectPO(poId, comment, files = []) {
+  const po = state.pos.find((x) => x.id === poId);
+  if (!po) return;
+  po.status = 'Rejected';
+  po.claimedBy = null;
+  po.activities.push({
+    title: 'DMD (Approve / Edit PO)',
+    actor: 'Admin Admin',
+    role: 'Approver',
+    time: nowTimestamp(),
+    status: 'Rejected',
+    comment: comment || 'Rejected',
+  });
+  if (files.length) po.attachments.push(...files);
+  persist();
+  addToast({
+    title: `${po.code} Rejected`,
+    message: `${po.code} has been rejected.`,
+    linkModule: 'po',
+    linkId: po.id,
+    type: 'info',
+  });
+}

@@ -1,0 +1,67 @@
+:root {
+  /* Core Palette from Figma Ant Design Tokens */
+  --color-primary: #b49900;
+  --color-primary-hover: #9f8700;
+  --color-primary-active: #8b7600;
+  --color-primary-bg: #f4f5dc;
+  --color-primary-border: #dbd669;
+
+  --color-header-bg: rgba(225, 211, 85, 0.61);
+  --color-header-active-text: #cf7303;
+  --color-header-text: rgba(0, 0, 0, 0.65);
+
+  --color-bg-base: #ffffff;
+  --color-bg-container: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-layout: #f5f5f5;
+  --color-bg-solid: #000000;
+
+  --color-text: rgba(0, 0, 0, 0.88);
+  --color-text-secondary: rgba(0, 0, 0, 0.65);
+  --color-text-description: rgba(0, 0, 0, 0.45);
+  --color-text-placeholder: rgba(0, 0, 0, 0.25);
+  --color-text-disabled: rgba(0, 0, 0, 0.25);
+  --color-text-light: #ffffff;
+
+  --color-border: #d9d9d9;
+  --color-border-secondary: #f0f0f0;
+  --color-split: #eeeff1;
+  --color-fill-tertiary: rgba(0, 0, 0, 0.04);
+  --color-fill-quaternary: rgba(0, 0, 0, 0.02);
+
+  /* Semantic & Status Colors */
+  --color-link: #1677ff;
+  --color-link-hover: #69b1ff;
+  --color-success: #52c41a;
+  --color-success-bg: #f6ffed;
+  --color-warning: #faad14;
+  --color-warning-active: #d48806;
+  --color-error: #ff4d4f;
+  --color-error-active: #d9363e;
+  --color-info: #1677ff;
+  --color-pink: #eb2f96;
+  --color-cyan-bg: #13c2c2;
+
+  /* Table Tokens */
+  --table-header-bg: #fafafa;
+  --table-border-color: #f0f0f0;
+  --table-row-hover: #fafafa;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size: 14px;
+  --font-size-sm: 12px;
+  --font-size-lg: 16px;
+  --font-size-h3: 24px;
+
+  /* Radii & Shadows */
+  --radius-sm: 4px;
+  --radius-base: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-xxl: 16px;
+
+  --shadow-dropdown: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --shadow-menu: 0 12px 32px 0 rgba(0, 0, 0, 0.08), 0 6px 12px -8px rgba(0, 0, 0, 0.12), 0 18px 56px 16px rgba(0, 0, 0, 0.05);
+  --shadow-drawer: -6px 0 16px 0 rgba(0, 0, 0, 0.08), -3px 0 6px -4px rgba(0, 0, 0, 0.12), -9px 0 28px 8px rgba(0, 0, 0, 0.05);
+}

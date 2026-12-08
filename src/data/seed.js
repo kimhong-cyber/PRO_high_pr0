@@ -1,0 +1,1041 @@
+export const COMPANIES = ['OFL', 'NVC', 'OMM', 'OMC', 'OMK'];
+export const FUNCTIONS = ['MKT', 'ICT', 'FIN', 'OPS', 'HRM', 'ADM'];
+export const BUDGET_CODES = ['IT-CCP01', 'IT-INF02', 'MKT-004', 'OPS-012', 'FIN-008', 'HRM-003', 'ADM-005'];
+export const UOMS = ['Unit', 'EA', 'Case', 'Box', 'Set', 'M', 'Pack', 'License', 'Service'];
+export const PRO_MANAGERS = [
+  { name: 'Sokhom Hay', code: '002841' },
+  { name: 'Thol Khom', code: '003015' },
+  { name: 'Pheun Reach', code: '003190' },
+];
+
+export const ITEM_CATEGORIES = [
+  { id: 'Items', label: 'Items', isGroupHeader: true },
+  { id: 'Raw Materials', label: 'Raw Materials' },
+  { id: 'Services', label: 'Services' },
+  { id: 'Merchandise Goods', label: 'Merchandise Goods' },
+  { id: 'AUC-IT Equipment', label: 'AUC-IT Equipment', defaultActive: true },
+  { id: 'AUC-Furniture', label: 'AUC-Furniture' },
+  { id: 'AUC-Leasehold Improv', label: 'AUC-Leasehold Improv' },
+  { id: 'AUC-Software', label: 'AUC-Software' },
+  { id: 'AUC-Trademark', label: 'AUC-Trademark' },
+  { id: 'Fixed Asset Item', label: 'Fixed Asset Item' },
+  { id: 'Cleaning Supplies', label: 'Cleaning Supplies' },
+  { id: 'Refreshment Supplies', label: 'Refreshment Supplies' },
+  { id: 'Uniform', label: 'Uniform' },
+  { id: 'Inventory', label: 'Inventory' },
+];
+
+export const CATALOG_ITEMS = [
+  // AUC-IT Equipment
+  { code: 'FI04000001', name: 'Laptop', category: 'AUC-IT Equipment', kind: 'Item', price: 1200, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000087', name: 'Microsoft Surface Pen', category: 'AUC-IT Equipment', kind: 'Item', price: 77, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000088', name: 'Microsoft Surface Wireless Mouse', category: 'AUC-IT Equipment', kind: 'Item', price: 20, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000091', name: 'Speed Doom CCTV', category: 'AUC-IT Equipment', kind: 'Item', price: 105, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  { code: 'IT000092', name: 'CCTV Bullet', category: 'AUC-IT Equipment', kind: 'Item', price: 81, uom: 'EA', defaultBudget: 'IT-INF02' },
+  { code: 'IT000093', name: 'IT Trunk', category: 'AUC-IT Equipment', kind: 'Item', price: 0.21, uom: 'M', defaultBudget: 'IT-INF02' },
+  { code: 'IT000094', name: 'Electrical Port Panel', category: 'AUC-IT Equipment', kind: 'Item', price: 8.5, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  { code: 'FI04000002', name: 'Computer (1set)', category: 'AUC-IT Equipment', kind: 'Item', price: 1200, uom: 'Set', defaultBudget: 'IT-CCP01' },
+  // Merchandise Goods
+  { code: 'FG000001', name: 'Vital 350mL, OEM (AM)', category: 'Merchandise Goods', kind: 'Item', price: 1.93, uom: 'Case', defaultBudget: 'OPS-012' },
+  { code: 'FG000002', name: 'Vital 500mL, Bottled Water', category: 'Merchandise Goods', kind: 'Item', price: 2.40, uom: 'Case', defaultBudget: 'OPS-012' },
+  // AUC-Furniture
+  { code: 'FN01000012', name: 'Ergonomic Office Chair', category: 'AUC-Furniture', kind: 'Item', price: 185, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'FN01000015', name: 'Executive Work Desk 160cm', category: 'AUC-Furniture', kind: 'Item', price: 320, uom: 'Unit', defaultBudget: 'ADM-005' },
+  // AUC-Software
+  { code: 'SW02000004', name: 'Adobe Creative Cloud Annual License', category: 'AUC-Software', kind: 'Item', price: 660, uom: 'License', defaultBudget: 'MKT-004' },
+  { code: 'SW02000009', name: 'Microsoft 365 Business Premium', category: 'AUC-Software', kind: 'Item', price: 264, uom: 'License', defaultBudget: 'IT-CCP01' },
+  // Cleaning Supplies
+  { code: 'CI04000047', name: 'Mop - Head', category: 'Cleaning Supplies', kind: 'Item', price: 12, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'CI04000048', name: 'Industrial Floor Sanitizer 5L', category: 'Cleaning Supplies', kind: 'Item', price: 18, uom: 'Unit', defaultBudget: 'ADM-005' },
+  // Refreshment Supplies
+  { code: 'RF01000003', name: 'Arabica Espresso Beans 1kg', category: 'Refreshment Supplies', kind: 'Item', price: 24, uom: 'Pack', defaultBudget: 'HRM-003' },
+  // Uniform
+  { code: 'UN01000011', name: 'Corporate Polo Shirt (Embroidered)', category: 'Uniform', kind: 'Item', price: 15, uom: 'EA', defaultBudget: 'HRM-003' },
+  // Raw Materials
+  { code: 'RM03000021', name: 'PET Preform 28mm Clear', category: 'Raw Materials', kind: 'Item', price: 420, uom: 'Box', defaultBudget: 'OPS-012' },
+  // Fixed Asset Item
+  { code: 'FA05000007', name: 'Network Rack 42U Cabinet', category: 'Fixed Asset Item', kind: 'Item', price: 890, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  // AUC-Leasehold Improv
+  { code: 'LH01000003', name: 'Acoustic Partition Glass Panel', category: 'AUC-Leasehold Improv', kind: 'Item', price: 450, uom: 'Unit', defaultBudget: 'ADM-005' },
+  // AUC-Trademark
+  { code: 'TM01000001', name: 'Brand Trademark Filing Package', category: 'AUC-Trademark', kind: 'Item', price: 750, uom: 'Unit', defaultBudget: 'MKT-004' },
+  // Inventory
+  { code: 'IN01000008', name: 'Thermal Barcode Label Roll', category: 'Inventory', kind: 'Item', price: 9.5, uom: 'Box', defaultBudget: 'OPS-012' },
+  // Services (recorded in SAP)
+  { code: 'SV01000001', name: 'Annual Firewall Security Maintenance', category: 'Services', kind: 'Service', price: 1450, uom: 'Service', defaultBudget: 'IT-INF02' },
+  { code: 'SV01000002', name: 'Office HVAC Preventive Servicing', category: 'Services', kind: 'Service', price: 680, uom: 'Service', defaultBudget: 'ADM-005' },
+  { code: 'SV01000003', name: 'Fleet GPS Calibration & Support', category: 'Services', kind: 'Service', price: 320, uom: 'Service', defaultBudget: 'OPS-012' },
+  { code: 'SV01000004', name: 'Warehouse Pest Control Contract', category: 'Services', kind: 'Service', price: 240, uom: 'Service', defaultBudget: 'OPS-012' },
+];
+
+export const PRESERVICE_TEMPLATES = [
+  { code: 'PRE-SRV-01', name: 'Custom Exhibition Booth Setup & Dismantle', category: 'Event & Marketing', price: 1850, uom: 'Service', defaultBudget: 'MKT-004' },
+  { code: 'PRE-SRV-02', name: 'On-site Server Room Cabling & Patch Audit', category: 'IT & Infrastructure', price: 950, uom: 'Service', defaultBudget: 'IT-INF02' },
+  { code: 'PRE-SRV-03', name: 'Branch Signage Fabrication & Installation', category: 'Facility Works', price: 1200, uom: 'Service', defaultBudget: 'ADM-005' },
+  { code: 'PRE-SRV-04', name: 'Staff Safety & Fire Drill Training Workshop', category: 'HR & Compliance', price: 640, uom: 'Service', defaultBudget: 'HRM-003' },
+];
+
+export const VENDORS = [
+  {
+    id: 'V-01',
+    name: 'Leeco Technology',
+    type: 'SAP Vendor',
+    contact: 'Sovannarith Meas',
+    phone1: '012889432',
+    phone2: '095363695',
+    email: 'sales@leecotech.com',
+    address: '#148, St. 271, Sangkat Boeng Tumpun, Khan Meanchey, Phnom Penh',
+    paymentTerms: '14 days',
+    warranty: '1 Year',
+    leadTime: '2-3 days',
+  },
+  {
+    id: 'V-02',
+    name: 'CT-Shop',
+    type: 'SAP Vendor',
+    contact: 'Channary Sok',
+    phone1: '098765434',
+    phone2: '017445522',
+    email: 'procurement@ctshop.com.kh',
+    address: '#45, Monivong Blvd, Sangkat Srah Chork, Khan Daun Penh, Phnom Penh',
+    paymentTerms: '14 days',
+    warranty: '1 Year',
+    leadTime: '2-3 days',
+  },
+  {
+    id: 'V-03',
+    name: 'Vertex AV Solutions',
+    type: 'Pre Vendor',
+    contact: 'Dara Pich',
+    phone1: '089223344',
+    phone2: '096778899',
+    email: 'hello@vertexav.kh',
+    address: '#88, Russian Federation Blvd, Khan Tuol Kouk, Phnom Penh',
+    paymentTerms: '14 days',
+    warranty: '1 Year',
+    leadTime: '2-3 days',
+  },
+  {
+    id: 'V-04',
+    name: "Kiran's Corner Store",
+    type: 'Pre Vendor',
+    contact: 'Tob Layhour',
+    phone1: '098765434',
+    phone2: '095363695',
+    email: 'nova@vision.hotmail',
+    address: '#269Eo, St.245 (Mao Tse Toung Blvd) S/K Tumnob Tuek, Khan Chamkaar Mon, Phnom Penh',
+    paymentTerms: 'COD',
+    warranty: '6 Months',
+    leadTime: '1-2 days',
+  },
+  {
+    id: 'V-05',
+    name: 'Chelsa Salcious Wholesale',
+    type: 'SAP Vendor',
+    contact: 'Chelsa Salcious',
+    phone1: '098765434',
+    phone2: '095363695',
+    email: 'chelsa@salcious.hotmail',
+    address: '#269Eo, St.245 (Mao Tse Toung Blvd) S/K Tumnob Tuek, Khan Chamkaar Mon, Phnom Penh',
+    paymentTerms: 'COD',
+    warranty: '1 Year',
+    leadTime: '3-5 days',
+  },
+  {
+    id: 'V-06',
+    name: 'Techwiz Solution',
+    type: 'SAP Vendor',
+    contact: 'Vicheka Keo',
+    phone1: '012456789',
+    phone2: '081456789',
+    email: 'quotes@techwiz.kh',
+    address: '#19, Norodom Blvd, Khan Chamkar Mon, Phnom Penh',
+    paymentTerms: '30 days',
+    warranty: '2 Years',
+    leadTime: '3-4 days',
+  },
+  {
+    id: 'V-07',
+    name: 'eCam Solution., Ltd',
+    type: 'SAP Vendor',
+    contact: 'Ratha Chhim',
+    phone1: '077901234',
+    phone2: '093901234',
+    email: 'b2b@ecamsolution.com',
+    address: '#72, Kampuchea Krom Blvd, Khan 7 Makara, Phnom Penh',
+    paymentTerms: '14 days',
+    warranty: '1 Year',
+    leadTime: '2-3 days',
+  },
+  {
+    id: 'V-08',
+    name: 'Nexora IT Supplies',
+    type: 'SAP Vendor',
+    contact: 'Bopha Lim',
+    phone1: '015334455',
+    phone2: '092334455',
+    email: 'sales@nexorait.com',
+    address: '#312, St. 2004, Khan Sen Sok, Phnom Penh',
+    paymentTerms: 'Net 15',
+    warranty: '1 Year',
+    leadTime: '3 days',
+  },
+  {
+    id: 'V-09',
+    name: 'BrightPrint Systems',
+    type: 'Pre Vendor',
+    contact: 'Sothy Nhem',
+    phone1: '069778811',
+    phone2: '',
+    email: 'orders@brightprint.kh',
+    address: '#54, St. 315, Khan Tuol Kouk, Phnom Penh',
+    paymentTerms: '50% upfront, 50% on delivery',
+    warranty: '1 Year',
+    leadTime: '5 working days',
+  },
+  {
+    id: 'V-10',
+    name: 'CoreLink Networks',
+    type: 'SAP Vendor',
+    contact: 'Kosal Heng',
+    phone1: '011229900',
+    phone2: '097229900',
+    email: 'enterprise@corelink.kh',
+    address: '#105, Preah Sihanouk Blvd, Khan BKK, Phnom Penh',
+    paymentTerms: 'Net 30',
+    warranty: '1 Year',
+    leadTime: '2-4 days',
+  },
+];
+
+const REQUESTERS = [
+  { name: 'Chea Sokdara', id: '004921', role: 'Supervisor, Graphic Design', func: 'MKT', phone: '098765434' },
+  { name: 'Sokha Chenda', id: '004112', role: 'IT Infrastructure Lead', func: 'ICT', phone: '012445678' },
+  { name: 'Vannak Sophal', id: '003884', role: 'Operations Coordinator', func: 'OPS', phone: '093812345' },
+  { name: 'Ratanak Serey', id: '004503', role: 'Finance Analyst', func: 'FIN', phone: '077234561' },
+  { name: 'Chenda Vannak', id: '004789', role: 'Brand Marketing Specialist', func: 'MKT', phone: '089654321' },
+  { name: 'Sophal Rithy', id: '003510', role: 'Facility Supervisor', func: 'ADM', phone: '015998877' },
+  { name: 'Serey Chantha', id: '004225', role: 'HR Operations Officer', func: 'HRM', phone: '096334411' },
+  { name: 'Rithy Sokha', id: '003992', role: 'Network Engineer', func: 'ICT', phone: '012776655' },
+  { name: 'Chantha Ratanak', id: '004618', role: 'Supply Chain Planner', func: 'OPS', phone: '081554433' },
+  { name: 'Hongchuon Naron', id: '003240', role: 'Procurement Officer', func: 'PRO', phone: '092112233' },
+  { name: 'Dav Lina', id: '003388', role: 'Senior Buyer', func: 'PRO', phone: '093445566' },
+  { name: 'Um Phanith', id: '003491', role: 'Procurement Specialist', func: 'PRO', phone: '017889900' },
+];
+
+const REASONS = [
+  'We need these laptops for our next big project to run smoother and quieter across the design and engineering teams.',
+  'Quarterly IT equipment replenishment for newly onboarded staff and workstation upgrades.',
+  'Could we get replacement surveillance cameras and network panels for the warehouse expansion?',
+  'Time to request essential office supplies and maintenance materials before month-end audit.',
+  'Urgent requirement to stock up merchandise goods and packaging materials for Q4 distribution.',
+  'Preventive servicing and facility safety upgrades needed across Phnom Penh headquarters.',
+  'Let us arrange acoustic partitions and ergonomic chairs for the renovated meeting rooms.',
+  'Annual software licenses renewal to maintain uninterrupted creative and productivity workflows.',
+];
+
+function pad6(n) {
+  return String(n).padStart(6, '0');
+}
+
+function makeDate(dayOffset) {
+  // Nov 2026 dates matching Figma screenshots
+  const base = new Date(2026, 10, 1); // 2026-11-01
+  base.setDate(base.getDate() + (dayOffset % 30));
+  const y = base.getFullYear();
+  const m = String(base.getMonth() + 1).padStart(2, '0');
+  const d = String(base.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export const SHIP_TO_PRESETS = [
+  {
+    id: 'head-office',
+    label: 'Head Office',
+    address: 'No.888k, 3rd Floor, St 598, Sangkat Toul Songke, Khan Russeykeo, Phnom Penh, Cambodia.',
+  },
+  {
+    id: 'branch-271',
+    label: 'Branch Office (St. 271)',
+    address: '#148, St. 271, Sangkat Boeng Tumpun, Khan Meanchey, Phnom Penh, Cambodia.',
+  },
+  {
+    id: 'central-wh',
+    label: 'Central Warehouse',
+    address: 'National Road 4, Khan Kamboul, Phnom Penh, Cambodia.',
+  },
+];
+
+export function buildSeedData() {
+  // 1) Generate 60 PR Records matching Figma layout + SAP status rules
+  const prs = [];
+  for (let i = 1; i <= 60; i++) {
+    const req = REQUESTERS[(i - 1) % REQUESTERS.length];
+    const bu = i === 23 ? 'NVC' : COMPANIES[(i - 1) % 3 === 0 ? 0 : (i % 5)];
+    const code = `PR-${pad6(i)}`;
+
+    // Realistic status distribution with exact 5 Pending items initially (i = 1, 2, 5, 24, 25)
+    let status = 'Approved';
+    if (i === 1 || i === 2 || i === 5 || i === 24 || i === 25) status = 'Pending';
+    else if (i === 3 || i === 4 || i === 28 || i === 42) status = 'Drafted';
+    else if (i === 6 || i === 33) status = 'Closed';
+    else if (i === 7 || i === 29 || i === 47) status = 'Rejected';
+    else status = 'Approved';
+
+    const isDraft = status === 'Drafted';
+    const isSrv = i === 4 || i === 13 || i === 22 || i === 31 || i === 40 || i === 52;
+
+    // SAP status logic: Posted | Blank | Failed
+    // When Blank or Failed -> DocNum is '' and Posted Dt is ''
+    let sapStatus = 'Posted';
+    if (isDraft || isSrv || i % 7 === 0 || i === 11 || i === 19 || i === 27 || i === 36 || i === 44 || i === 55) {
+      sapStatus = 'Blank';
+    } else if (i === 7 || i === 18 || i === 32 || i === 46 || i === 58) {
+      sapStatus = 'Failed';
+    }
+
+    const docNum = sapStatus === 'Posted' ? `26000${String(100 + ((i * 37) % 899)).padStart(3, '0')}` : '';
+    const postedDt = sapStatus === 'Posted' ? makeDate(i + 12) : '';
+
+    // Line items
+    const itemA = isSrv
+      ? PRESERVICE_TEMPLATES[(i - 1) % PRESERVICE_TEMPLATES.length]
+      : CATALOG_ITEMS[(i - 1) % CATALOG_ITEMS.length];
+    const itemB = isSrv
+      ? PRESERVICE_TEMPLATES[i % PRESERVICE_TEMPLATES.length]
+      : CATALOG_ITEMS[(i + 2) % CATALOG_ITEMS.length];
+
+    let items;
+    if (i === 1) {
+      // Exact match to Figma PR-000001 detail screenshot
+      items = [
+        {
+          id: 'li-1-1',
+          company: 'OFL',
+          code: 'FI04000001',
+          name: 'Laptop',
+          description: 'Macbook Pro, Apple M4 Max, Ram 36GB, Storage 1TB',
+          qty: 1,
+          uom: 'Unit',
+          unitPrice: 1200,
+          budgetCode: 'IT-CCP01',
+          totalPrice: 1200,
+        },
+        {
+          id: 'li-1-2',
+          company: 'OFL',
+          code: 'FI04000001',
+          name: 'Laptop',
+          description: 'Asus ROG strix G16 (2026) G615, Core i9-290HX Plus, GeForce RTX 5080, 64GB DDR5 RAM, 2TB PCIe 4.0 SSD Storage',
+          qty: 1,
+          uom: 'Unit',
+          unitPrice: 1200,
+          budgetCode: 'IT-CCP01',
+          totalPrice: 1200,
+        },
+      ];
+    } else if (isDraft) {
+      items = [];
+    } else {
+      const qty1 = (i % 4) + 1;
+      const qty2 = (i % 3) + 1;
+      items = [
+        {
+          id: `li-${i}-1`,
+          company: bu,
+          code: itemA.code,
+          name: itemA.name,
+          description: `${itemA.name} — Standard specification for ${req.func} operations`,
+          qty: qty1,
+          uom: itemA.uom,
+          unitPrice: itemA.price,
+          budgetCode: itemA.defaultBudget,
+          totalPrice: Number((qty1 * itemA.price).toFixed(2)),
+        },
+      ];
+      if (i % 2 === 0) {
+        items.push({
+          id: `li-${i}-2`,
+          company: bu,
+          code: itemB.code,
+          name: itemB.name,
+          description: `${itemB.name} — Supplemental requirement`,
+          qty: qty2,
+          uom: itemB.uom,
+          unitPrice: itemB.price,
+          budgetCode: itemB.defaultBudget,
+          totalPrice: Number((qty2 * itemB.price).toFixed(2)),
+        });
+      }
+    }
+
+    const totalAmount = items.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+    const expectedDt = makeDate(i - 1);
+    const requestedDate = isDraft ? '-' : makeDate(i + 5);
+
+    const activities = [
+      {
+        title: `${req.name} Created`,
+        actor: req.name,
+        role: req.role,
+        time: `${makeDate(i + 4)} 10:55:11`,
+        status: null,
+        comment: REASONS[(i - 1) % REASONS.length],
+      },
+    ];
+    if (status === 'Approved' || status === 'Closed') {
+      activities.push({
+        title: 'Sub Function Manager Propose',
+        actor: 'Huon Vongnorin',
+        role: 'Sub Function Manager',
+        time: `${makeDate(i + 5)} 14:12:08`,
+        status: 'Approved',
+        comment: 'Checked and Approved',
+      });
+      activities.push({
+        title: 'Function Manager Propose',
+        actor: 'Lim Eric',
+        role: 'Function Manager',
+        time: `${makeDate(i + 6)} 09:20:45`,
+        status: 'Approved',
+        comment: 'Approved for procurement processing.',
+      });
+    } else if (status === 'Rejected') {
+      activities.push({
+        title: 'Sub Function Manager Propose',
+        actor: 'Huon Vongnorin',
+        role: 'Sub Function Manager',
+        time: `${makeDate(i + 5)} 12:34:29`,
+        status: 'Approved',
+        comment: 'Checked and Approved',
+      });
+      activities.push({
+        title: 'Function Manager Propose',
+        actor: 'Tang Kimheng',
+        role: 'Function Manager',
+        time: `${makeDate(i + 6)} 16:05:19`,
+        status: 'Rejected',
+        comment: 'This should NOT be APPROVED — please revise specification.',
+      });
+    }
+
+    prs.push({
+      id: code,
+      formNo: isDraft ? 'Drafted' : code,
+      code,
+      requester: req.name,
+      requesterId: req.id,
+      requesterRole: req.role,
+      requesterPhone: req.phone,
+      bu,
+      func: req.func,
+      reason: REASONS[(i - 1) % REASONS.length],
+      remark: i % 3 === 0 ? 'This requisition is pretty urgent.' : '',
+      budgetCodeRequired: true,
+      mode: isSrv ? 'Pre-Service' : 'Item',
+      srv: isSrv,
+      totalAmount,
+      expectedDt,
+      status,
+      requestedDate,
+      requestedDateTime: isDraft ? '-' : `${requestedDate} 10:55:11`,
+      docNum,
+      postedDt,
+      sapStatus,
+      claimedBy: i === 2 ? 'Admin Admin' : null,
+      assignedTo: 'Kauv Seth Pisal',
+      taskStartedDate: `${expectedDt} 10:55:11`,
+      taskEndDate: `${expectedDt} 10:55:11`,
+      items,
+      activities,
+      attachments: [
+        { name: 'Dummy_Document.pdf', size: '1.2 MB', uploadedAt: '2026-11-10 12:34:29' },
+        { name: 'Proof_of_something.jpg', size: '480 KB', uploadedAt: '2026-11-10 12:34:29' },
+      ],
+    });
+  }
+
+  // 2) Generate 60 PQ Records linked to Approved PRs and Direct
+  const approvedPrs = prs.filter((p) => p.status === 'Approved');
+  const pqStatuses = ['Pending', 'In Progress', 'Selected', 'Rejected', 'Voided'];
+  const pqs = [];
+  for (let i = 1; i <= 60; i++) {
+    const code = `PQ-${pad6(i)}`;
+    const vIdx = (i - 1) % VENDORS.length;
+    const vendor = VENDORS[vIdx];
+    const round = Math.floor((i - 1) / VENDORS.length);
+    const pair = Math.floor(round / 2);
+    const isSecondInPair = round % 2 === 1;
+
+    // Give select vendor groups realistic 3rd & 4th offers on the same PR / Direct source
+    let effectivePair = pair;
+    let quoteOrder = !isSecondInPair ? '1st Offer' : '2nd Offer';
+    if (vIdx === 0 && (round === 2 || round === 3)) {
+      effectivePair = 0;
+      quoteOrder = round === 2 ? '3rd Offer' : '4th Offer';
+    } else if (vIdx === 3 && (round === 4 || round === 5)) {
+      effectivePair = 0;
+      quoteOrder = round === 4 ? '3rd Offer' : '4th Offer';
+    } else if ((vIdx === 2 || vIdx === 5 || vIdx === 7) && round === 4) {
+      effectivePair = 0;
+      quoteOrder = '3rd Offer';
+    } else if (round === 5) {
+      effectivePair = 1;
+      quoteOrder = '3rd Offer';
+    }
+
+    const isDirect = (vIdx + effectivePair * 3) % 5 === 0;
+    const sourcePr = isDirect ? null : approvedPrs[(vIdx * 3 + effectivePair) % approvedPrs.length];
+    const source = isDirect ? 'Direct' : sourcePr.code;
+    const company = sourcePr ? sourcePr.bu : COMPANIES[(vIdx + effectivePair) % 3];
+    const status = i <= 3 ? 'Rejected' : i === 4 || i === 10 ? 'Selected' : i === 9 ? 'Pending' : pqStatuses[(i + 1) % 4];
+    const createdBy = REQUESTERS[9 + (i % 3)].name;
+    const isSrv = vendor.type === 'Pre Vendor' && effectivePair % 2 === 0;
+
+    const baseItems = sourcePr && sourcePr.items.length
+      ? sourcePr.items.map((it, idx) => {
+          const baseFactor = 0.96 + ((vIdx % 4) * 0.03);
+          const factor = isSecondInPair || quoteOrder !== '1st Offer' ? baseFactor * 0.92 : baseFactor;
+          const up = Math.max(5, Math.round(it.unitPrice * factor));
+          return {
+            id: `pqi-${i}-${idx + 1}`,
+            company,
+            code: it.code,
+            name: it.name,
+            description: it.description,
+            qty: it.qty,
+            uom: it.uom,
+            unitPrice: up,
+            budgetCode: it.budgetCode,
+            source,
+            totalPrice: Number((up * it.qty).toFixed(2)),
+          };
+        })
+      : [
+          {
+            id: `pqi-${i}-1`,
+            company,
+            code: 'FI04000001',
+            name: 'Laptop',
+            description: 'Macbook Pro, Apple M4 Max, Ram 36GB, Storage 1TB',
+            qty: 1,
+            uom: 'Unit',
+            unitPrice: 1200,
+            budgetCode: 'IT-CCP01',
+            source: 'Direct',
+            totalPrice: 1200,
+          },
+          {
+            id: `pqi-${i}-2`,
+            company,
+            code: 'FI04000001',
+            name: 'Laptop',
+            description: 'Asus ROG strix G16 (2026) G615, Core i9-290HX Plus, GeForce RTX 5080, 64GB DDR5 RAM, 2TB PCIe 4.0 SSD Storage',
+            qty: 1,
+            uom: 'Unit',
+            unitPrice: 1200,
+            budgetCode: 'IT-CCP01',
+            source: 'Direct',
+            totalPrice: 1200,
+          },
+        ];
+
+    const subTotal = baseItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+    const discountPct = i % 6 === 0 ? 5 : 0;
+    const discountAmt = Number(((subTotal * discountPct) / 100).toFixed(2));
+    const vatPct = i % 4 === 0 ? 10 : 0;
+    const vatAmt = Number((((subTotal - discountAmt) * vatPct) / 100).toFixed(2));
+    const amountDue = Number((subTotal - discountAmt + vatAmt).toFixed(2));
+
+    pqs.push({
+      id: code,
+      quoteNo: code,
+      quoteOrder,
+      vendorId: vendor.id,
+      vendorName: vendor.name,
+      vendorType: vendor.type,
+      preVendor: vendor.type === 'Pre Vendor',
+      vendorContact: vendor.contact,
+      phone1: vendor.phone1,
+      phone2: vendor.phone2,
+      email: vendor.email,
+      address: vendor.address,
+      vendorRef: `VND_${1200 + i * 17}_XYZ${i}`,
+      paymentTerms: vendor.paymentTerms,
+      tradeTerms: 'CIF Phnom Penh',
+      warranty: vendor.warranty,
+      leadTime: vendor.leadTime,
+      specifications: 'Standard OEM Warranty & Delivery Included',
+      srv: isSrv,
+      issuedDate: makeDate(i - 1),
+      requiredDate: makeDate(i + 20),
+      validUntil: makeDate(i + 30),
+      subTotal,
+      discountPct,
+      discountAmt,
+      vatPct,
+      vatAmt,
+      amountDue,
+      createdBy,
+      source,
+      company,
+      status,
+      quoteRemark: 'This vendor offer good price and several warranty policy',
+      buyerRemark: '',
+      ownerRemark: '',
+      items: baseItems,
+      activities: [
+        {
+          title: `${createdBy} Created Quotation`,
+          actor: createdBy,
+          role: 'Procurement Officer',
+          time: `${makeDate(i)} 12:34:29`,
+          status: null,
+          comment: 'Remark : This vendor offer good price and several warranty policy',
+        },
+        ...(status === 'Selected'
+          ? [
+              {
+                title: 'Procurement Manager Selected Quotation',
+                actor: 'Vong Noy',
+                role: 'Function Manager',
+                time: `${makeDate(i + 1)} 14:20:00`,
+                status: 'Selected',
+                comment: 'Skip the PA, this vendor goes straight to PO',
+              },
+            ]
+          : []),
+      ],
+      attachments: [
+        { name: `${vendor.name.replace(/[^a-zA-Z0-9]/g, '_')}_Quote_20261120.pdf`, size: '940 KB', uploadedAt: '2026-11-10 12:34:29' },
+        { name: `${vendor.name.replace(/[^a-zA-Z0-9]/g, '_')}_Warranty.jpg`, size: '310 KB', uploadedAt: '2026-11-10 12:34:29' },
+      ],
+    });
+  }
+
+  // Assign realistic quote-compare group statuses across each (vendor, PR/Direct) group:
+  // - 'winner': winning PQ is Selected, all other PQs in the group are Rejected
+  // - 'loser': all PQs in the group are Rejected
+  // - 'comparing': 1st & last offers selected for PA are In Progress, unselected PQs in the group are Pending
+  // - 'pending': all PQs in the group are Pending
+  const pqGroupsMap = new Map();
+  for (const q of pqs) {
+    const key = `${q.vendorId || q.vendorName}::${q.source || 'Direct'}`;
+    if (!pqGroupsMap.has(key)) pqGroupsMap.set(key, []);
+    pqGroupsMap.get(key).push(q);
+  }
+  const orderRank = (o) => {
+    const m = String(o || '').match(/(\d+)/);
+    return m ? Number(m[1]) : 99;
+  };
+  const groupOutcomes = ['winner', 'comparing', 'loser', 'comparing', 'winner', 'pending', 'loser', 'winner', 'comparing', 'pending'];
+  let gIdx = 0;
+  for (const grp of pqGroupsMap.values()) {
+    grp.sort((a, b) => orderRank(a.quoteOrder) - orderRank(b.quoteOrder));
+    const outcome = groupOutcomes[gIdx % groupOutcomes.length];
+    gIdx += 1;
+
+    grp.forEach((q, idx) => {
+      let nextStatus = 'Pending';
+      if (outcome === 'winner') {
+        nextStatus = idx === grp.length - 1 ? 'Selected' : 'Rejected';
+      } else if (outcome === 'loser') {
+        nextStatus = 'Rejected';
+      } else if (outcome === 'comparing') {
+        const isFirstOrLast = idx === 0 || idx === grp.length - 1;
+        nextStatus = isFirstOrLast ? 'In Progress' : 'Pending';
+      } else {
+        nextStatus = 'Pending';
+      }
+      q.status = nextStatus;
+      // Keep activities in sync with status
+      q.activities = q.activities.filter((a) => a.status !== 'Selected');
+      if (nextStatus === 'Selected') {
+        q.activities.push({
+          title: 'Procurement Manager Selected Quotation',
+          actor: 'Vong Noy',
+          role: 'Function Manager',
+          time: `${q.issuedDate} 14:20:00`,
+          status: 'Selected',
+          comment: 'Winning quotation selected from quote comparison',
+        });
+      }
+    });
+  }
+
+  // 3) Generate 60 PA Records
+  const paStatuses = ['Pending', 'In Progress', 'Approved', 'Rejected', 'Drafted'];
+  const pas = [];
+  for (let i = 1; i <= 60; i++) {
+    const code = `PA-${pad6(i)}`;
+    const status = i === 1 ? 'Pending' : i === 2 ? 'Drafted' : i === 4 || i === 8 ? 'Approved' : i === 3 || i === 5 || i === 6 ? 'Rejected' : paStatuses[(i + 1) % 4];
+    const isDraft = status === 'Drafted';
+    const vendorA = VENDORS[1]; // CT-Shop
+    const vendorB = VENDORS[0]; // Leeco Technology
+    const vendorC = VENDORS[2]; // Vertex AV Solutions
+    const chosenVendor = i === 1 ? vendorB : VENDORS[(i + 1) % VENDORS.length];
+    const chosenPq = pqs[(i - 1) % pqs.length];
+    const prSource = approvedPrs[(i - 1) % approvedPrs.length].code;
+    const company = COMPANIES[(i - 1) % 3 === 0 ? 0 : (i % 5)];
+    const createdBy = REQUESTERS[9 + (i % 3)].name;
+    const isSrv = i % 10 === 0 || i === 8 || i === 9;
+
+    const compVendors = [
+      {
+        vendorId: vendorA.id,
+        vendorName: vendorA.name,
+        preVendor: false,
+        firstPq: 'PQ-000277',
+        lastPq: 'PQ-000277',
+        firstPrices: [3400, 3560],
+        lastPrices: [3400, 3560],
+        discountType: 'none',
+        discountVal: 0,
+        vatPct: 10,
+        leadTime: '2-3 days',
+        paymentTerm: '14 days',
+        specification: 'Standard',
+        warranty: '1 Year',
+        tradeTerm: 'DDP',
+      },
+      {
+        vendorId: vendorB.id,
+        vendorName: vendorB.name,
+        preVendor: false,
+        firstPq: 'PQ-000229',
+        lastPq: 'PQ-000229',
+        firstPrices: [3300, 3400],
+        lastPrices: [3300, 3400],
+        discountType: 'none',
+        discountVal: 0,
+        vatPct: 10,
+        leadTime: '2-3 days',
+        paymentTerm: '14 days',
+        specification: 'Meets all specs',
+        warranty: '1 Year',
+        tradeTerm: 'DDP',
+      },
+      {
+        vendorId: vendorC.id,
+        vendorName: vendorC.name,
+        preVendor: true,
+        firstPq: 'PQ-000237',
+        lastPq: 'PQ-000237',
+        firstPrices: [3300, 3400],
+        lastPrices: [3300, 3400],
+        discountType: 'amount',
+        discountVal: 20,
+        vatPct: 0,
+        leadTime: '2-3 days',
+        paymentTerm: '14 days',
+        specification: 'Equivalent',
+        warranty: '1 Year',
+        tradeTerm: 'EXW',
+      },
+    ];
+
+    const summaryItems = i === 1
+      ? [
+          {
+            id: 'pai-1-1',
+            company: 'OFL',
+            source: prSource,
+            code: 'FI04000001',
+            name: 'Laptop',
+            description: 'Macbook Pro, Apple M4 Max, Ram 36GB, Storage 1TB',
+            qty: 1,
+            uom: 'Unit',
+            previousPrice: 2800,
+            targetPrice: 3000,
+            chosenPq: chosenPq.code,
+            chosenVendor: chosenVendor.name,
+            unitPrice: 1200,
+            budgetCode: 'IT-CCP01',
+            totalPrice: 1200,
+            awardedVendorIdx: 1,
+            awardedOffer: 'last',
+          },
+          {
+            id: 'pai-1-2',
+            company: 'OFL',
+            source: prSource,
+            code: 'FI04000001',
+            name: 'Laptop',
+            description: 'Asus ROG strix G16 (2026) G615, Core i9-290HX Plus, GeForce RTX 5080, 64GB DDR5 RAM, 2TB PCIe 4.0 SSD Storage',
+            qty: 1,
+            uom: 'Unit',
+            previousPrice: 1790,
+            targetPrice: 3200,
+            chosenPq: chosenPq.code,
+            chosenVendor: chosenVendor.name,
+            unitPrice: 1200,
+            budgetCode: 'IT-CCP01',
+            totalPrice: 1200,
+            awardedVendorIdx: 1,
+            awardedOffer: 'last',
+          },
+        ]
+      : chosenPq.items.map((it, idx) => ({
+          id: `pai-${i}-${idx + 1}`,
+          company,
+          source: prSource,
+          code: it.code,
+          name: it.name,
+          description: it.description,
+          qty: it.qty,
+          uom: it.uom,
+          previousPrice: Math.round(it.unitPrice * 1.1),
+          targetPrice: it.unitPrice,
+          chosenPq: chosenPq.code,
+          chosenVendor: chosenVendor.name,
+          unitPrice: it.unitPrice,
+          budgetCode: it.budgetCode,
+          totalPrice: it.totalPrice,
+          awardedVendorIdx: 1,
+          awardedOffer: 'last',
+        }));
+
+    const totalPrice = i === 1 ? 2400 : summaryItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+
+    pas.push({
+      id: code,
+      formNo: isDraft ? 'Drafted' : code,
+      code,
+      chosenVendor: chosenVendor.name,
+      chosenPq: chosenPq.code,
+      justification: 'We choose ' + chosenVendor.name + ', because this supplier offered best price for each item and meet the specifications and requirement.',
+      totalPrice,
+      subTotalDue: totalPrice,
+      discountPct: 0,
+      discountAmt: 0,
+      vatPct: 10,
+      freightFee: 0,
+      clearanceFee: 0,
+      prSource,
+      createdBy,
+      requesterName: 'Chea Sokdara',
+      requesterId: '004921',
+      requesterRole: 'Supervisor, Graphic Design',
+      requesterFunc: 'MKT',
+      requesterPhone: '098765434',
+      company,
+      srv: isSrv,
+      mode: isSrv ? 'Pre-Service' : 'Item',
+      createDate: makeDate(i - 1),
+      expectedDate: '2026-11-30',
+      status,
+      proManager: PRO_MANAGERS[1], // Thol Khom - 003015
+      claimedBy: null,
+      assignedTo: 'Kauv Seth Pisal',
+      compVendors,
+      summaryItems,
+      activities: [
+        {
+          title: `${createdBy} Created`,
+          actor: createdBy,
+          role: 'Procurement Officer',
+          time: `${makeDate(i)} 12:34:29`,
+          status: null,
+          comment: 'This is very urgent but require to check everything carefully before approved.',
+        },
+        ...(status === 'Approved'
+          ? [
+              {
+                title: 'PRO Unit Manager Reviewed',
+                actor: 'Thol Khom',
+                role: 'PRO Unit Manager',
+                time: `${makeDate(i + 1)} 15:10:00`,
+                status: 'Approved',
+                comment: 'Check and Approved',
+              },
+            ]
+          : []),
+      ],
+      attachments: [
+        { name: 'Dummy_Document.pdf', size: '1.1 MB', uploadedAt: '2026-11-10 12:34:29' },
+        { name: 'Proof_of_something.jpg', size: '512 KB', uploadedAt: '2026-11-10 12:34:29' },
+      ],
+    });
+  }
+
+  const PO_CREATORS = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith', 'Sev Nin', 'Heng Vanna', 'Touch Borey', 'Leang Srey Pov', 'Nguon Pisey'];
+  const pos = [];
+  const poTotal = 45;
+  for (let i = 1; i <= poTotal; i++) {
+    const code = `PO-${String(i).padStart(6, '0')}`;
+    const isDraft = i === 4 || i === 5;
+    let status = 'Approved';
+    if (i === 1 || i === 2 || i === 3 || i === 6 || i >= 43) status = 'Pending';
+    else if (isDraft) status = 'Drafted';
+    else if (i === 7 || i === 25) status = 'Closed';
+    else if (i === 8 || i === 18) status = 'Rejected';
+    else if (i >= 19 && i <= 24) status = 'In Progress';
+
+    const vendor = VENDORS[(i - 1) % VENDORS.length];
+    const company = 'OFL';
+    const isSrv = i % 9 === 5;
+    const payTerm = i % 3 === 1 ? 'COD' : 'CR30';
+    const createdBy = PO_CREATORS[(i - 1) % PO_CREATORS.length];
+    const requester = REQUESTERS[(i - 1) % REQUESTERS.length];
+    const prSource = i === 1 ? 'PR-000014' : `PR-${String(((i - 1) % 15) + 1).padStart(6, '0')}`;
+    const chosenPq = i === 1 ? 'PQ-000001' : `PQ-${String(((i - 1) % 30) + 1).padStart(6, '0')}`;
+    const linkedPaId = i % 3 === 0 ? null : `PA-${String(((i - 1) % 20) + 1).padStart(6, '0')}`;
+
+    const items =
+      i === 1
+        ? [
+            {
+              id: `poi-1-1`,
+              company: 'OFL',
+              source: 'PR-000014',
+              code: 'FI04000001',
+              name: 'Laptop',
+              description: 'Macbook Pro, Apple M4 Max, Ram 36GB, Storage 1TB',
+              qty: 1,
+              prQty: 1,
+              uom: 'Unit',
+              chosenPq: 'PQ-000001',
+              chosenVendor: vendor.name,
+              unitPrice: 1200,
+              discountPct: 0,
+              budgetCode: 'IT-CCP01',
+              totalPrice: 1200,
+              remark: '',
+            },
+            {
+              id: `poi-1-2`,
+              company: 'OFL',
+              source: 'PR-000014',
+              code: 'FI04000001',
+              name: 'Laptop',
+              description: 'Asus ROG strix G16 (2026) G615, Core i9-290HX Plus, GeForce RTX 5080, 64GB DDR5 RAM, 2TB PCIe 4.0 SSD Storage',
+              qty: 1,
+              prQty: 1,
+              uom: 'Unit',
+              chosenPq: 'PQ-000001',
+              chosenVendor: vendor.name,
+              unitPrice: 1200,
+              discountPct: 0,
+              budgetCode: 'IT-CCP01',
+              totalPrice: 1200,
+              remark: '',
+            },
+          ]
+        : [
+            {
+              id: `poi-${i}-1`,
+              company,
+              source: prSource,
+              code: isSrv ? '' : CATALOG_ITEMS[i % CATALOG_ITEMS.length].code,
+              name: isSrv ? PRESERVICE_TEMPLATES[i % PRESERVICE_TEMPLATES.length].name : CATALOG_ITEMS[i % CATALOG_ITEMS.length].name,
+              description: isSrv ? PRESERVICE_TEMPLATES[i % PRESERVICE_TEMPLATES.length].desc : CATALOG_ITEMS[i % CATALOG_ITEMS.length].desc,
+              qty: (i % 3) + 1,
+              prQty: (i % 3) + 1,
+              uom: isSrv ? 'Service' : CATALOG_ITEMS[i % CATALOG_ITEMS.length].uom,
+              chosenPq,
+              chosenVendor: vendor.name,
+              unitPrice: isSrv ? 1200 : CATALOG_ITEMS[i % CATALOG_ITEMS.length].price,
+              discountPct: 0,
+              budgetCode: CATALOG_ITEMS[i % CATALOG_ITEMS.length].budgetCode,
+              totalPrice: ((i % 3) + 1) * (isSrv ? 1200 : CATALOG_ITEMS[i % CATALOG_ITEMS.length].price),
+              remark: '',
+            },
+          ];
+
+    const subTotalDue = items.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+    const discountPct = 0;
+    const discountAmt = 0;
+    const vatPct = i === 1 ? 10 : i % 4 === 0 ? 10 : 0;
+    const vatAmt = Number((((subTotalDue - discountAmt) * vatPct) / 100).toFixed(2));
+    const totalPrice = isDraft ? 0 : Number((subTotalDue - discountAmt + vatAmt).toFixed(2));
+    const createdDate = makeDate(i - 1);
+    const requestedDate = isDraft ? '-' : `2026-11-${String(((i * 3) % 24) + 5).padStart(2, '0')}`;
+    const sapStatus = isDraft ? 'Blank' : i === 6 || i === 18 ? 'Failed' : i === 2 || i === 3 ? 'Blank' : 'Posted';
+    const docNum = sapStatus === 'Posted' ? `26000${String(200 + ((i * 41) % 799)).padStart(3, '0')}` : '';
+    const postedDt = sapStatus === 'Posted' ? makeDate(i + 10) : '';
+
+    pos.push({
+      id: code,
+      formNo: isDraft ? 'Drafted' : code,
+      code,
+      createdDate,
+      expectedDate: '2026-11-30',
+      deliveryDate: '2026-11-12',
+      requestedDate,
+      docNum,
+      postedDt,
+      sapStatus,
+      company,
+      vendorId: vendor.id,
+      vendorType: vendor.type,
+      chosenVendor: vendor.name,
+      vendorContact: vendor.contact,
+      phone1: vendor.phone1,
+      phone2: vendor.phone2,
+      email: vendor.email,
+      address: vendor.address,
+      vendorRef: `TH_VN_${87560 + i}`,
+      payToName: vendor.name,
+      payToAddress: vendor.address,
+      shipToLabel: 'Head Office',
+      shipToAddress: SHIP_TO_PRESETS[0].address,
+      paymentTerm: payTerm,
+      srv: isSrv,
+      mode: isSrv ? 'Pre-Service' : 'Item',
+      paymentDue: totalPrice,
+      subTotalDue,
+      discountPct,
+      discountAmt,
+      vatPct,
+      vatAmt,
+      totalPrice,
+      requester: requester.name,
+      requesterId: requester.id,
+      requesterRole: requester.role,
+      requesterFunc: requester.func,
+      requesterPhone: requester.phone,
+      prSource,
+      chosenPq,
+      linkedPaId,
+      createdBy,
+      status,
+      claimedBy: null,
+      assignedTo: 'Kauv Seth Pisal',
+      remark: 'Example of the remark. remark written will show here.',
+      proManager: PRO_MANAGERS[1],
+      changeHistory: [],
+      items,
+      activities: [
+        {
+          title: `${createdBy} Created`,
+          actor: requester.name,
+          role: requester.role,
+          time: '2026-11-10 12:34:29',
+          status: null,
+          comment: 'This is very urgent but require to check everything carefully before approved.',
+        },
+        ...(status === 'Approved'
+          ? [
+              {
+                title: 'DMD (Approve / Edit PO)',
+                actor: 'Kauv Seth Pisal',
+                role: 'Function Manager',
+                time: `${createdDate} 15:20:00`,
+                status: 'Approved',
+                comment: 'Checked and Approved',
+              },
+            ]
+          : []),
+      ],
+      attachments:
+        i >= 43
+          ? []
+          : [
+              { name: 'Dummy_Document.pdf', size: '1.1 MB', uploadedAt: '2026-11-10 12:34:29' },
+              { name: 'Proof_of_something.jpg', size: '512 KB', uploadedAt: '2026-11-10 12:34:29' },
+            ],
+    });
+  }
+
+  return { prs, pqs, pas, pos };
+}
