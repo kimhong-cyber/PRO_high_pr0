@@ -1,4 +1,5 @@
 import { ASSETS, esc, icon, fmtMoney } from '../icons.js';
+import { VENDORS } from '../data/seed.js';
 import { state, goModule, switchTab, closeTab, openTab, openDetail, getRecord } from '../store.js';
 
 export function renderTopHeader() {
@@ -83,6 +84,33 @@ export function renderPageTabs(mod) {
       <button class="page-tabs-more" data-action="open-reset-confirm" title="Reset Demo Data (60 records)">
         ${icon.ellipsis(14)}
       </button>
+    </div>
+  `;
+}
+
+export function renderCodeCell(mod, id, label, { allowCopy = true } = {}) {
+  return `
+    <div class="code-cell">
+      <span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>
+      <span class="code-cell-actions" data-stop-row="true">
+        ${
+          allowCopy
+            ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(12)}</button>`
+            : ''
+        }
+        <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
+      </span>
+    </div>
+  `;
+}
+
+export function renderVendorCell(vendorName) {
+  const v = VENDORS.find((x) => x.name === vendorName);
+  const sapCode = v && v.type !== 'Pre Vendor' && v.sapCode ? v.sapCode : '';
+  return `
+    <div style="display:flex;flex-direction:column;justify-content:center;min-height:36px">
+      ${sapCode ? `<div style="font-size:11px;line-height:14px;color:var(--color-text-description)">${esc(sapCode)}</div>` : ''}
+      <div class="cell-ellipsis" title="${esc(vendorName)}">${esc(vendorName)}</div>
     </div>
   `;
 }
@@ -223,7 +251,47 @@ export function renderAntSelectDropdown() {
   const sm = state.selectMenu;
   if (!sm) return '';
   const top = Math.min(window.innerHeight - 270, sm.y);
-  const left = Math.max(12, Math.min(window.innerWidth - Math.max(160, sm.width) - 12, sm.x));
+  const left = Math.max(12, Math.min(window.innerWidth - Math.max(220, sm.width) - 12, sm.x));
+  if (sm.mode === 'pr-search') {
+    const pqSources = state.pqs.map((r) => r.source).filter((s) => s && s !== 'Direct');
+    const prIds = (state.prs || []).map((p) => p.id).filter(Boolean);
+    const allPrCodes = [...new Set([...pqSources, ...prIds])].sort((a, b) => b.localeCompare(a));
+    const q = (sm.prSearch || '').trim().toLowerCase();
+    const filtered = q ? allPrCodes.filter((c) => c.toLowerCase().includes(q)) : allPrCodes;
+    const curPr = state.listFilter.pq.sourcePrSearch || '';
+    return `
+      <div class="floating-menu" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;width:230px;padding:10px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+          <button type="button" class="btn btn-text btn-icon" style="width:22px;height:22px;flex-shrink:0" data-action="pq-source-pr-back" title="Back to Sources">${icon.left(11)}</button>
+          <span style="font-size:12px;font-weight:700;color:var(--color-text-secondary)">Filter by PR</span>
+        </div>
+        <div class="search-box" style="width:100%;height:28px;margin-bottom:8px;background:#fff;border-color:var(--color-border)">
+          <input type="text" placeholder="Search PR code..." value="${esc(sm.prSearch || '')}" data-action="pq-source-pr-popover-search" />
+          <span style="color:var(--color-text-description);display:inline-flex">${icon.search(13)}</span>
+        </div>
+        <div style="max-height:200px;overflow-y:auto">
+          <button type="button" class="menu-item" style="font-weight:${curPr === '' ? '600' : '400'};color:${curPr === '' ? 'var(--color-primary)' : 'inherit'}" data-action="pick-pq-source-pr" data-pr="">
+            <span style="width:14px;display:inline-flex">${curPr === '' ? icon.check(11) : ''}</span>
+            <span>All PRs</span>
+          </button>
+          ${
+            filtered.length === 0
+              ? `<div style="padding:10px 8px;text-align:center;color:var(--color-text-description);font-size:12px">No matching PR</div>`
+              : filtered
+                  .map((prCode) => {
+                    const isSel = curPr === prCode;
+                    return `
+                      <button type="button" class="menu-item" style="font-weight:${isSel ? '600' : '400'};color:${isSel ? 'var(--color-primary)' : 'inherit'}" data-action="pick-pq-source-pr" data-pr="${esc(prCode)}">
+                        <span style="width:14px;display:inline-flex">${isSel ? icon.check(11) : ''}</span>
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(prCode)}</span>
+                      </button>`;
+                  })
+                  .join('')
+          }
+        </div>
+      </div>
+    `;
+  }
   return `
     <div class="ant-select-dropdown" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;min-width:${Math.max(140, sm.width)}px">
       ${sm.options
@@ -405,7 +473,6 @@ export function renderFloatingMenu() {
   const rec = getRecord(m.module, m.id);
   const itemsByMod = {
     pr: [
-      { act: 'quick-view', label: 'Quick view', ic: icon.eye(14) },
       ...(rec?.status === 'Approved'
         ? [
             { act: 'create-pq-from', label: 'Create New Quotation', ic: icon.plus(14) },
@@ -420,12 +487,15 @@ export function renderFloatingMenu() {
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
     ],
     pq: [
-      { act: 'quick-view', label: 'Quick view', ic: icon.eye(14) },
       ...(rec?.status === 'Pending'
-        ? [{ act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) }]
+        ? [
+            { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) },
+            { act: 'create-pa-from', label: 'Create New PA', ic: icon.plus(14) },
+          ]
         : []),
       { act: 'edit', label: 'Edit', ic: icon.form(14) },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
+      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
       ...(rec?.status === 'Pending'
@@ -433,7 +503,6 @@ export function renderFloatingMenu() {
         : []),
     ],
     pa: [
-      { act: 'quick-view', label: 'Quick View', ic: icon.eye(14) },
       ...(rec?.status === 'Approved'
         ? [{ act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) }]
         : []),
@@ -442,7 +511,6 @@ export function renderFloatingMenu() {
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     po: [
-      { act: 'quick-view', label: 'Quick View', ic: icon.eye(14) },
       { act: 'edit', label: 'Edit', ic: icon.form(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
@@ -802,4 +870,63 @@ export function renderConfirmModal(modal) {
       </div>
     </div>
   `;
+}
+
+
+function getActivityTimelineColor(status) {
+  switch (status) {
+    case 'Approved':
+    case 'Selected':
+    case 'Confirmed':
+      return '#52c41a';
+    case 'Rejected':
+    case 'Voided':
+    case 'Cancelled':
+      return '#ff4d4f';
+    case 'Pending':
+    case 'In Progress':
+    case 'Drafted':
+      return '#1677ff';
+    default:
+      return 'rgba(0, 0, 0, 0.25)';
+  }
+}
+
+export function renderActivityTimeline(activities) {
+  if (!activities || activities.length === 0) return '';
+  return `<div class="activity-timeline">
+    ${activities
+      .map((act, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === activities.length - 1;
+        const dotColor = getActivityTimelineColor(act.status);
+        const isTerminalRejected = isLast && (act.status === 'Rejected' || act.status === 'Voided' || act.status === 'Cancelled');
+        const topLineStyle = !isFirst ? 'background: rgba(0, 0, 0, 0.12);' : '';
+        let bottomLineStyle = '';
+        if (!isTerminalRejected) {
+          bottomLineStyle = isLast
+            ? 'background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 100%);'
+            : 'background: rgba(0, 0, 0, 0.12);';
+        }
+        return `
+          <div class="activity-timeline-item${isLast ? ' is-last' : ''}">
+            <div class="activity-timeline-time">${esc(act.time || '')}</div>
+            <div class="activity-timeline-rail">
+              ${!isFirst ? `<span class="activity-timeline-line-top" style="${topLineStyle}"></span>` : ''}
+              <span class="activity-timeline-dot" style="border-color:${dotColor}"></span>
+              ${!isTerminalRejected ? `<span class="activity-timeline-line-bottom" style="${bottomLineStyle}"></span>` : ''}
+            </div>
+            <div class="activity-card">
+              ${act.status ? `<div style="margin-bottom:4px">${renderStatusDot(act.status)}</div>` : ''}
+              <div class="activity-title">${esc(act.title)}</div>
+              <div class="activity-meta">
+                <span>${esc(act.actor)} - ${esc(act.role)}</span>
+                <span>${icon.calendar(12)} ${esc(act.time)}</span>
+              </div>
+              <div class="activity-comment">${icon.arrowRightCircle(14)} <span>${esc(act.comment)}</span></div>
+            </div>
+          </div>`;
+      })
+      .join('')}
+  </div>`;
 }

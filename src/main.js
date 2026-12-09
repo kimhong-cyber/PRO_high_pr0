@@ -73,7 +73,9 @@ import {
   renderPQPRPickerModal,
   renderPQSelectModal,
   renderPQAdvFilterModal,
+  renderPQAddAddressModal,
   ensurePQFormState,
+  getFilteredPQs,
 } from './views/pq.js';
 import {
   renderPAList,
@@ -196,6 +198,7 @@ function renderActiveModal() {
   if (m.type === 'pr-approval') return renderPRApprovalModal(m);
   if (m.type === 'pq-pr-picker') return renderPQPRPickerModal(m);
   if (m.type === 'pq-select') return renderPQSelectModal(m);
+  if (m.type === 'pq-add-address') return renderPQAddAddressModal(m);
   if (m.type === 'pa-vendor-modal') return renderPAVendorModal(m);
   if (m.type === 'pa-vendor-info') return renderPAVendorInfoModal(m);
   if (m.type === 'pa-vendor-quote') return renderPAVendorQuoteModal(m);
@@ -327,12 +330,29 @@ function render() {
       el.scrollLeft = scrollers[el.id].left;
       el.scrollTop = scrollers[el.id].top;
     }
+    let lastLeft = el.scrollLeft;
     const syncShadow = () => {
       if (el.scrollLeft > 0) el.classList.add('is-scrolled-x');
       else el.classList.remove('is-scrolled-x');
+      if (el.scrollWidth > el.clientWidth + 1 && el.scrollLeft < el.scrollWidth - el.clientWidth - 1) {
+        el.classList.add('can-scroll-right');
+      } else {
+        el.classList.remove('can-scroll-right');
+      }
+    };
+    const onScroll = () => {
+      syncShadow();
+      if (el.scrollLeft !== lastLeft) {
+        lastLeft = el.scrollLeft;
+        el.classList.add('is-scrolling-x');
+        clearTimeout(el._scrollIdleTimer);
+        el._scrollIdleTimer = setTimeout(() => {
+          el.classList.remove('is-scrolling-x');
+        }, 300);
+      }
     };
     syncShadow();
-    el.addEventListener('scroll', syncShadow, { passive: true });
+    el.addEventListener('scroll', onScroll, { passive: true });
   });
 
   // Restore scroll & wire sticky shadow inside expanded full-view white frame
@@ -562,6 +582,9 @@ function openPQEdit(pqId) {
       leadTime: pq.leadTime,
       specifications: pq.specifications,
       quoteRemark: pq.quoteRemark,
+      source: pq.source || 'Direct',
+      parentQuoteId: pq.id,
+      quoteGroupId: pq.quoteGroupId || pq.id,
       discountPct: pq.discountPct || '',
       discountAmt: pq.discountAmt || '',
       discountMode: 'pct',
@@ -600,6 +623,9 @@ function openPQDuplicate(pqId) {
       leadTime: pq.leadTime,
       specifications: pq.specifications,
       quoteRemark: pq.quoteRemark,
+      source: pq.source || 'Direct',
+      parentQuoteId: pq.id,
+      quoteGroupId: pq.quoteGroupId || pq.id,
       discountPct: pq.discountPct || '',
       discountAmt: pq.discountAmt || '',
       discountMode: 'pct',
@@ -942,6 +968,16 @@ document.addEventListener('click', (e) => {
       break;
     }
 
+    case 'toggle-my-task': {
+      const mod = target.getAttribute('data-mod');
+      if (state.listFilter[mod]) {
+        state.listFilter[mod].myTask = !state.listFilter[mod].myTask;
+        state.listFilter[mod].page = 1;
+        notify();
+      }
+      break;
+    }
+
     case 'pr-open-create':
       openTab('pr', { id: `pr-new-${Date.now()}`, type: 'create', label: 'New PR' });
       break;
@@ -1252,6 +1288,25 @@ document.addEventListener('click', (e) => {
       break;
     }
 
+    case 'pick-pq-source-pr': {
+      e.stopPropagation();
+      state.listFilter.pq.source = 'PR';
+      state.listFilter.pq.sourcePrSearch = target.getAttribute('data-pr') || '';
+      state.listFilter.pq.page = 1;
+      state.selectMenu = null;
+      notify();
+      break;
+    }
+
+    case 'pq-source-pr-back': {
+      e.stopPropagation();
+      if (state.selectMenu) {
+        state.selectMenu.mode = null;
+        notify();
+      }
+      break;
+    }
+
     case 'pick-ant-select': {
       e.stopPropagation();
       const sm = state.selectMenu;
@@ -1262,6 +1317,14 @@ document.addEventListener('click', (e) => {
         case 'filter-select':
           state.listFilter[p.mod][p.key] = val;
           state.listFilter[p.mod].page = 1;
+          if (p.mod === 'pq' && p.key === 'source') {
+            if (val === 'PR') {
+              state.selectMenu = { ...sm, mode: 'pr-search', prSearch: state.listFilter.pq.sourcePrSearch || '' };
+              notify();
+              return;
+            }
+            state.listFilter.pq.sourcePrSearch = '';
+          }
           break;
         case 'pg-size':
           state.listFilter[p.mod].pageSize = Number(val || 20);
@@ -1353,6 +1416,22 @@ document.addEventListener('click', (e) => {
         case 'po-pick-vendor':
           if (state.modal?.picker) state.modal.picker.vendorFilter = val;
           break;
+        case 'pq-addr-select': {
+          if (state.modal?.draft) {
+            state.modal.draft[p.field] = val;
+            if (p.field === 'province') {
+              state.modal.draft.district = '';
+              state.modal.draft.commune = '';
+              state.modal.draft.village = '';
+            } else if (p.field === 'district') {
+              state.modal.draft.commune = '';
+              state.modal.draft.village = '';
+            } else if (p.field === 'commune') {
+              state.modal.draft.village = '';
+            }
+          }
+          break;
+        }
         default:
           break;
       }
@@ -1410,11 +1489,65 @@ document.addEventListener('click', (e) => {
       break;
     }
 
-    /* ---------- Table Row & Quick View Behavior ---------- */
+function togglePQCompareRow(pqId) {
+  const pq = getRecord('pq', pqId);
+  if (!pq || pq.status !== 'Pending') {
+    if (pq && pq.status !== 'Pending') {
+      addToast({ title: 'Pending Only', message: 'Only Pending quotations can be selected for Quote Compare.', type: 'info' });
+    }
+    return;
+  }
+  if (!state.pqCompareMode) state.pqCompareMode = { active: true, vendors: [] };
+  const vendors = state.pqCompareMode.vendors;
+  const vKey = pq.vendorId || pq.vendorName;
+  const existing = vendors.find((v) => v.vendorKey === vKey);
+
+  if (existing) {
+    if (existing.firstPqId === pq.id) {
+      existing.firstPqId = null;
+      if (!existing.lastPqId) vendors.splice(vendors.indexOf(existing), 1);
+      return;
+    }
+    if (existing.lastPqId === pq.id) {
+      existing.lastPqId = null;
+      if (!existing.firstPqId) vendors.splice(vendors.indexOf(existing), 1);
+      return;
+    }
+    if (pq.quoteOrder === '1st Offer' && !existing.firstPqId) {
+      existing.firstPqId = pq.id;
+    } else if (pq.quoteOrder !== '1st Offer' && !existing.lastPqId) {
+      existing.lastPqId = pq.id;
+    } else if (!existing.firstPqId) {
+      existing.firstPqId = pq.id;
+    } else {
+      existing.lastPqId = pq.id;
+    }
+  } else {
+    if (vendors.length >= 3) {
+      addToast({ title: 'Maximum 3 Vendors', message: 'You can compare up to 3 vendors at a time.', type: 'info' });
+      return;
+    }
+    vendors.push({
+      vendorKey: vKey,
+      vendorId: pq.vendorId || vKey,
+      vendorName: pq.vendorName,
+      company: pq.company || 'OFL',
+      firstPqId: pq.quoteOrder === '1st Offer' ? pq.id : null,
+      lastPqId: pq.quoteOrder !== '1st Offer' ? pq.id : null,
+    });
+  }
+}
+
+/* ---------- Table Row & Quick View Behavior ---------- */
     case 'table-row-click': {
       if (e._drawerDismissed || e._menuDismissed) break;
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
+      if (mod === 'pq' && state.pqCompareMode?.active) {
+        togglePQCompareRow(id);
+        notify();
+        break;
+      }
       if (state.drawer?.kind === 'quickview' && state.drawer.module === mod) {
         // Quick view is already open: update drawer immediately to clicked row!
         state.drawer = { kind: 'quickview', module: mod, id };
@@ -1482,6 +1615,10 @@ document.addEventListener('click', (e) => {
         openPQFromPR(id);
       } else if (mAct === 'create-po-from') {
         openPOFromSource(mod, id);
+      } else if (mAct === 'create-pa-from' && mod === 'pq' && rec.status === 'Pending') {
+        state.pqCompareMode = { active: true, vendors: [] };
+        togglePQCompareRow(id);
+        notify();
       } else if (mAct === 'open-new-tab') {
         openDetail(mod, id);
       } else if (mAct === 'edit') {
@@ -1559,9 +1696,20 @@ document.addEventListener('click', (e) => {
     }
 
     case 'copy-text': {
+      e.stopPropagation();
       const txt = target.getAttribute('data-text');
       navigator.clipboard?.writeText(txt).catch(() => {});
       addToast({ title: 'Copied', message: `${txt} copied to clipboard.`, type: 'info' });
+      break;
+    }
+
+    case 'quick-view-row': {
+      e.stopPropagation();
+      const mod = target.getAttribute('data-mod');
+      const id = target.getAttribute('data-id');
+      state.rowMenu = null;
+      state.drawer = { kind: 'quickview', module: mod, id };
+      notify();
       break;
     }
 
@@ -1913,6 +2061,74 @@ document.addEventListener('click', (e) => {
       form.vendorType = target.getAttribute('data-type');
       form.vendorId = '';
       form.vendorName = '';
+      form.contactPerson = '';
+      form.phone1 = '';
+      form.phone2 = '';
+      form.email = '';
+      form.address = '';
+      notify();
+      break;
+    }
+
+    case 'pq-set-vat-radio': {
+      const form = ensurePQFormState(target.getAttribute('data-tab-id'));
+      const val = target.value || 'No';
+      form.hasVat = val;
+      if (val === 'Yes' && !form.vatPct) form.vatPct = '10';
+      if (val === 'No') form.vatPct = '';
+      notify();
+      break;
+    }
+
+    case 'pq-open-add-address': {
+      const tabId = target.getAttribute('data-tab-id');
+      state.modal = {
+        type: 'pq-add-address',
+        tabId,
+        draft: {
+          country: 'Cambodia',
+          houseNo: '',
+          streetNo: '',
+          streetName: '',
+          province: '',
+          district: '',
+          commune: '',
+          village: '',
+          showDirections: true,
+          landmark: '',
+          directions: '',
+          latitude: '',
+          longitude: '',
+        },
+      };
+      notify();
+      break;
+    }
+
+    case 'pq-add-address-toggle-dir': {
+      if (state.modal?.draft) {
+        state.modal.draft.showDirections = state.modal.draft.showDirections === false;
+        notify();
+      }
+      break;
+    }
+
+    case 'pq-submit-add-address': {
+      if (!state.modal || state.modal.type !== 'pq-add-address') break;
+      const d = state.modal.draft || {};
+      const parts = [
+        d.houseNo ? `#${d.houseNo}` : '',
+        d.streetNo ? `St. ${d.streetNo}` : '',
+        d.streetName || '',
+        d.village || '',
+        d.commune || '',
+        d.district || '',
+        d.province || '',
+        d.country || 'Cambodia',
+      ].filter(Boolean);
+      const form = ensurePQFormState(state.modal.tabId);
+      form.address = parts.join(', ');
+      state.modal = null;
       notify();
       break;
     }
@@ -2139,6 +2355,178 @@ document.addEventListener('click', (e) => {
       selectPQ(state.modal.id, state.modal.comment);
       state.modal = null;
       notify();
+      break;
+    }
+
+    case 'pq-toggle-group': {
+      const groupKey = target.getAttribute('data-group');
+      if (!groupKey) break;
+      state.pqCollapsedGroups = state.pqCollapsedGroups || {};
+      if (state.pqCollapsedGroups[groupKey]) {
+        delete state.pqCollapsedGroups[groupKey];
+      } else {
+        const flt = state.listFilter.pq;
+        const rows = getFilteredPQs();
+        const pageSize = flt.pageSize || 20;
+        const page = Math.min(flt.page || 1, Math.max(1, Math.ceil(rows.length / pageSize)));
+        const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+        const visibleGroups = [...new Set(pageRows.map((r) => r.source || 'Direct'))];
+        const expandedCount = visibleGroups.filter((g) => !state.pqCollapsedGroups[g]).length;
+        if (expandedCount <= 1) {
+          addToast({ title: 'Cannot Collapse', message: 'At least one group must remain open.', type: 'warning' });
+          break;
+        }
+        state.pqCollapsedGroups[groupKey] = true;
+      }
+      notify();
+      break;
+    }
+
+    case 'pq-group-create-pa': {
+      state.pqCompareMode = { active: true, vendors: [] };
+      notify();
+      break;
+    }
+
+    case 'pq-compare-toggle-row':
+      togglePQCompareRow(target.getAttribute('data-id'));
+      notify();
+      break;
+
+    case 'pq-compare-clear':
+      if (state.pqCompareMode) {
+        state.pqCompareMode.vendors = [];
+        notify();
+      }
+      break;
+
+    case 'pq-compare-remove-vendor':
+      if (state.pqCompareMode) {
+        state.pqCompareMode.vendors.splice(Number(target.getAttribute('data-vidx')), 1);
+        notify();
+      }
+      break;
+
+    case 'pq-compare-clear-slot': {
+      if (!state.pqCompareMode) break;
+      const vIdx = Number(target.getAttribute('data-vidx'));
+      const slot = target.getAttribute('data-slot');
+      const v = state.pqCompareMode.vendors[vIdx];
+      if (!v) break;
+      if (slot === 'first') v.firstPqId = null;
+      else v.lastPqId = null;
+      if (!v.firstPqId && !v.lastPqId) state.pqCompareMode.vendors.splice(vIdx, 1);
+      notify();
+      break;
+    }
+
+    case 'pq-compare-swap-slots': {
+      if (!state.pqCompareMode) break;
+      const v = state.pqCompareMode.vendors[Number(target.getAttribute('data-vidx'))];
+      if (v) {
+        const tmp = v.firstPqId;
+        v.firstPqId = v.lastPqId;
+        v.lastPqId = tmp;
+        notify();
+      }
+      break;
+    }
+
+    case 'pq-compare-cancel':
+      state.pqCompareMode = null;
+      notify();
+      break;
+
+    case 'pq-compare-create-pa': {
+      const cmp = state.pqCompareMode;
+      if (!cmp || cmp.vendors.length < 2 || cmp.vendors.length > 3) break;
+      if (!cmp.vendors.every((v) => v.firstPqId && v.lastPqId)) break;
+
+      const compVendors = cmp.vendors.map((entry) => {
+        const firstQ = getRecord('pq', entry.firstPqId);
+        const lastQ = getRecord('pq', entry.lastPqId);
+        const vMeta = VENDORS.find((x) => x.id === entry.vendorId || x.name === entry.vendorName);
+        const firstItems = firstQ?.items || [];
+        const lastItems = lastQ?.items || firstItems;
+        return {
+          vendorId: entry.vendorId,
+          vendorName: entry.vendorName,
+          preVendor: vMeta ? vMeta.type === 'Pre Vendor' : Boolean(firstQ?.preVendor),
+          company: firstQ?.company || entry.company || 'OFL',
+          srv: Boolean(firstQ?.srv || lastQ?.srv),
+          firstPq: firstQ?.quoteNo || entry.firstPqId,
+          firstOrder: firstQ?.quoteOrder || '1st Offer',
+          firstAmount: firstQ?.amountDue || 0,
+          lastPq: lastQ?.quoteNo || entry.lastPqId,
+          lastOrder: lastQ?.quoteOrder || '2nd Offer',
+          lastAmount: lastQ?.amountDue || 0,
+          leadTime: lastQ?.leadTime || firstQ?.leadTime || vMeta?.leadTime || '2-3 days',
+          paymentTerm: lastQ?.paymentTerms || firstQ?.paymentTerms || vMeta?.paymentTerms || '14 days',
+          warranty: lastQ?.warranty || firstQ?.warranty || vMeta?.warranty || '1 Year',
+          tradeTerm: lastQ?.tradeTerms || firstQ?.tradeTerms || 'DDP',
+          specification: lastQ?.specifications || firstQ?.specifications || 'Meets specification',
+          attachments: firstQ?.attachments?.length ? firstQ.attachments : lastQ?.attachments || [],
+          firstPrices: firstItems.map((x) => Number(x.unitPrice || 0)),
+          lastPrices: lastItems.map((x) => Number(x.unitPrice || 0)),
+          firstItems,
+          lastItems,
+          discountType: lastQ?.discountPct ? 'pct' : 'none',
+          discountVal: lastQ?.discountPct || 0,
+          vatPct: lastQ?.vatPct ?? firstQ?.vatPct ?? 10,
+        };
+      });
+
+      const baseItems = compVendors[0]?.firstItems || [];
+      const items = baseItems.map((it, idx) => ({
+        company: it.company || compVendors[0].company || 'OFL',
+        code: it.code,
+        name: it.name,
+        description: it.description,
+        qty: it.qty || 1,
+        uom: it.uom || 'Unit',
+        previousPrice: Math.round((it.unitPrice || 100) * 1.1),
+        targetPrice: Math.round((it.unitPrice || 100) * 0.95),
+        source: it.source || 'Direct',
+        awardedVendorIdx: -1,
+        awardedOffer: 'last',
+        remark: '',
+        budgetCode: it.budgetCode || 'IT-CCP01',
+      }));
+
+      // Align vendor prices length to items length
+      compVendors.forEach((v) => {
+        v.firstPrices = items.map((it, idx) => Number(v.firstItems[idx]?.unitPrice ?? v.firstItems[0]?.unitPrice ?? 0));
+        v.lastPrices = items.map((it, idx) => Number(v.lastItems[idx]?.unitPrice ?? v.lastItems[0]?.unitPrice ?? 0));
+      });
+
+      state.pqCompareMode = null;
+      const tabId = `pa-new-${Date.now()}`;
+      openTab('pa', {
+        id: tabId,
+        type: 'create',
+        label: 'New PA',
+        initialForm: {
+          step: 'compare',
+          search: '',
+          filterVendor: '',
+          filterCompany: '',
+          filterPreVendor: false,
+          selectedVendorIds: compVendors.map((v) => v.vendorId),
+          expandedSelectedIds: {},
+          selectedOfferTab: {},
+          compTab: 'table',
+          mode: compVendors.some((v) => v.srv) ? 'Pre-Service' : 'Item',
+          compVendors,
+          items,
+          freightFee: 0,
+          clearanceFee: 0,
+          showFreightInput: false,
+          showClearanceInput: false,
+          justification: '',
+          proManagerName: '',
+          attachments: [],
+        },
+      });
       break;
     }
 
@@ -3228,6 +3616,11 @@ document.addEventListener('input', (e) => {
     state.listFilter[mod].search = el.value;
     state.listFilter[mod].page = 1;
     notify();
+  } else if (act === 'pq-source-pr-popover-search') {
+    if (state.selectMenu) {
+      state.selectMenu.prSearch = el.value;
+      notify();
+    }
   } else if (act === 'col-filter-search') {
     if (state.colFilterMenu) {
       state.colFilterMenu.search = el.value;
@@ -3258,6 +3651,10 @@ document.addEventListener('input', (e) => {
     state.modal.comment = el.value;
     const metaCounter = el.parentElement?.querySelector('.field-meta span');
     if (metaCounter) metaCounter.textContent = `${el.value.length}/500`;
+  } else if (act === 'pq-add-address-field') {
+    if (state.modal?.draft) {
+      state.modal.draft[el.getAttribute('data-field')] = el.value;
+    }
   } else if (act === 'pq-form-field') {
     const tabId = el.getAttribute('data-tab-id');
     const form = ensurePQFormState(tabId);

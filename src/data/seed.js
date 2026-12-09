@@ -78,6 +78,7 @@ export const PRESERVICE_TEMPLATES = [
 export const VENDORS = [
   {
     id: 'V-01',
+    sapCode: 'V000101',
     name: 'Leeco Technology',
     type: 'SAP Vendor',
     contact: 'Sovannarith Meas',
@@ -91,6 +92,7 @@ export const VENDORS = [
   },
   {
     id: 'V-02',
+    sapCode: 'V000102',
     name: 'CT-Shop',
     type: 'SAP Vendor',
     contact: 'Channary Sok',
@@ -130,6 +132,7 @@ export const VENDORS = [
   },
   {
     id: 'V-05',
+    sapCode: 'V000105',
     name: 'Chelsa Salcious Wholesale',
     type: 'SAP Vendor',
     contact: 'Chelsa Salcious',
@@ -143,6 +146,7 @@ export const VENDORS = [
   },
   {
     id: 'V-06',
+    sapCode: 'V000106',
     name: 'Techwiz Solution',
     type: 'SAP Vendor',
     contact: 'Vicheka Keo',
@@ -156,6 +160,7 @@ export const VENDORS = [
   },
   {
     id: 'V-07',
+    sapCode: 'V000107',
     name: 'eCam Solution., Ltd',
     type: 'SAP Vendor',
     contact: 'Ratha Chhim',
@@ -169,6 +174,7 @@ export const VENDORS = [
   },
   {
     id: 'V-08',
+    sapCode: 'V000108',
     name: 'Nexora IT Supplies',
     type: 'SAP Vendor',
     contact: 'Bopha Lim',
@@ -195,6 +201,7 @@ export const VENDORS = [
   },
   {
     id: 'V-10',
+    sapCode: 'V000110',
     name: 'CoreLink Networks',
     type: 'SAP Vendor',
     contact: 'Kosal Heng',
@@ -1003,7 +1010,10 @@ export function buildSeedData() {
       assignedTo: 'Kauv Seth Pisal',
       remark: 'Example of the remark. remark written will show here.',
       proManager: PRO_MANAGERS[1],
-      changeHistory: [],
+      changeHistory:
+        status === 'Approved' && (i === 9 || i === 10)
+          ? [`${items[0]?.name || 'Laptop'} ${(items[0]?.qty || 1) + 1} ${items[0]?.uom || 'Unit'} → ${items[0]?.name || 'Laptop'} ${items[0]?.qty || 1} ${items[0]?.uom || 'Unit'}`]
+          : [],
       items,
       activities: [
         {

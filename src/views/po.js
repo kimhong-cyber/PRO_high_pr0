@@ -14,7 +14,10 @@ import {
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import {
+  renderCodeCell,
+  renderVendorCell,
   renderStatusDot,
+  renderActivityTimeline,
   renderSortHeader,
   renderFilterHeader,
   renderPagination,
@@ -33,6 +36,7 @@ export function getFilteredPOs() {
   else if (flt.statusTab === 'In Progress') rows = rows.filter((r) => r.status === 'In Progress');
   else if (flt.statusTab === 'Approved') rows = rows.filter((r) => r.status === 'Approved');
   else if (flt.statusTab === 'Rejected') rows = rows.filter((r) => r.status === 'Rejected');
+  if (flt.myTask) rows = rows.filter((r) => r.createdBy === 'Admin Admin');
 
   if (flt.search.trim()) {
     const q = flt.search.trim().toLowerCase();
@@ -144,6 +148,10 @@ export function renderPOList() {
             <span>Advanced Filter</span>
             ${advCount > 0 ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="po">
+            ${icon.user(14)}
+            <span>My Task</span>
+          </button>
 
           ${
             flt.search || flt.dateFrom || flt.dateTo || advCount > 0 || Object.keys(flt.colFilters || {}).length > 0
@@ -158,7 +166,7 @@ export function renderPOList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:112px" />
+              <col style="width:152px" />
               <col style="width:136px" />
               <col style="width:168px" />
               <col style="width:62px" />
@@ -186,7 +194,7 @@ export function renderPOList() {
                 <th>${renderSortHeader('po', 'requestedDate', 'Requested Date')}</th>
                 <th>${renderFilterHeader('po', 'prSource', 'PR Source', { iconType: 'search' })}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created by')}</th>
-                <th>${renderFilterHeader('po', 'status', 'PO Status')}</th>
+                <th class="col-frozen-right">${renderFilterHeader('po', 'status', 'PO Status')}</th>
                 <th>DocNum</th>
                 <th>Posted Dt</th>
                 <th>${renderSortHeader('po', 'sapStatus', 'SAP Status')}</th>
@@ -213,10 +221,10 @@ export function renderPOList() {
                       </button>
                     </td>
                     <td class="col-frozen-2">
-                      <span class="cell-link" data-action="open-detail-link" data-mod="po" data-id="${esc(r.id)}">${esc(r.formNo)}</span>
+                      ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
                     <td>${esc(r.createdDate)}</td>
-                    <td title="${esc(r.chosenVendor)}"><div class="cell-ellipsis">${esc(r.chosenVendor)}</div></td>
+                    <td>${renderVendorCell(r.chosenVendor)}</td>
                     <td class="cell-center">
                       ${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}
                     </td>
@@ -232,7 +240,7 @@ export function renderPOList() {
                       }
                     </td>
                     <td>${esc(r.createdBy)}</td>
-                    <td>${renderStatusDot(r.status)}</td>
+                    <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                     <td>${esc(docNumDisplay)}</td>
                     <td>${esc(postedDtDisplay)}</td>
                     <td data-stop-row="true">
@@ -1049,7 +1057,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
               </div>
               <div class="page-title-row">
                 <h1 class="page-title">${esc(po.code)}</h1>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy PO number">${icon.copy(14)}</button>
+                ${po.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy PO number">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(po.status)}
               </div>
               <div style="display:flex;gap:14px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
@@ -1057,48 +1065,67 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                 <span>${icon.calendar(12)} Created <strong>${esc(po.createdDate)}</strong></span>
               </div>
             </div>
+            <div class="page-actions">
+              ${
+                po.status === 'Drafted'
+                  ? `<button class="btn btn-primary" data-action="po-edit-open" data-id="${esc(po.id)}">${icon.form(14)} Edit & Request</button>`
+                  : ''
+              }
+              ${
+                canClaim
+                  ? `<button class="btn btn-primary" data-action="po-confirm-claim" data-id="${esc(po.id)}">${icon.checkCircle(14)} Claim</button>`
+                  : ''
+              }
+              ${
+                isClaimed
+                  ? `<button class="btn btn-text-primary" data-action="po-confirm-unclaim" data-id="${esc(po.id)}">${icon.close(12)} Unclaim</button>
+                     <button class="btn btn-danger-outline" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                     <button class="btn btn-primary" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="approve">${icon.checkCircle(14)} Approve</button>`
+                  : ''
+              }
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
+            </div>
           </div>`
         : `<div style="margin-bottom:12px">
-            <div class="page-title-row">
-              <h2 style="margin:0;font-size:20px;font-weight:700">
-                <span class="cell-link" data-action="drawer-open-full" data-mod="po" data-id="${esc(po.id)}" title="Open Detail Page">${esc(po.code)}</span>
-              </h2>
-              <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy">${icon.copy(13)}</button>
-              ${renderStatusDot(po.status)}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <div class="page-title-row">
+                <h2 style="margin:0;font-size:20px;font-weight:700">
+                  <span class="cell-link" data-action="drawer-open-full" data-mod="po" data-id="${esc(po.id)}" title="Open Detail Page">${esc(po.code)}</span>
+                </h2>
+                ${po.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
+                ${renderStatusDot(po.status)}
+              </div>
+              <div class="page-actions">
+                ${
+                  po.status === 'Drafted'
+                    ? `<button class="btn btn-primary" data-action="po-edit-open" data-id="${esc(po.id)}">${icon.form(14)} Edit & Request</button>`
+                    : ''
+                }
+                ${
+                  canClaim
+                    ? `<button class="btn btn-primary" data-action="po-confirm-claim" data-id="${esc(po.id)}">${icon.checkCircle(14)} Claim</button>`
+                    : ''
+                }
+                ${
+                  isClaimed
+                    ? `<button class="btn btn-text-primary" data-action="po-confirm-unclaim" data-id="${esc(po.id)}">${icon.close(12)} Unclaim</button>
+                       <button class="btn btn-danger-outline" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                       <button class="btn btn-primary" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="approve">${icon.checkCircle(14)} Approve</button>`
+                    : ''
+                }
+                <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
+              </div>
             </div>
           </div>`
     }
 
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary);flex-wrap:wrap;gap:10px">
-      <div>
-        ${
-          isClaimed
-            ? `<div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
-            : ''
-        }
-      </div>
-      <div class="page-actions">
-        <button class="btn btn-text" data-action="po-export-pdf" data-id="${esc(po.id)}">${icon.pdf(14)} Export</button>
-        ${
-          po.status === 'Drafted'
-            ? `<button class="btn btn-primary" data-action="po-edit-open" data-id="${esc(po.id)}">${icon.form(14)} Edit & Request</button>`
-            : ''
-        }
-        ${
-          canClaim
-            ? `<button class="btn btn-primary" data-action="po-confirm-claim" data-id="${esc(po.id)}">${icon.checkCircle(14)} Claim</button>`
-            : ''
-        }
-        ${
-          isClaimed
-            ? `<button class="btn btn-text-primary" data-action="po-confirm-unclaim" data-id="${esc(po.id)}">${icon.close(12)} Unclaim</button>
-               <button class="btn btn-danger-outline" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
-               <button class="btn btn-primary" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="approve">${icon.checkCircle(14)} Approve</button>`
-            : ''
-        }
-        <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
-      </div>
-    </div>
+    ${
+      isClaimed
+        ? `<div style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
+            <div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>
+          </div>`
+        : ''
+    }
 
     <div class="detail-top-grid">
       <div class="info-card">
@@ -1164,11 +1191,12 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
         { key: 'form', label: 'Data Form' },
         { key: 'activities', label: 'Activities' },
         { key: 'attachment', label: 'Attachment' },
+        { key: 'change-history', label: 'Change History', hasDot: (po.changeHistory || []).length > 0 },
       ]
         .map(
           (t) => `
         <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0">
-          ${t.label}
+          ${t.label}${t.hasDot ? `<span class="tab-dot-badge" title="Changes recorded"></span>` : ''}
         </button>`
         )
         .join('')}
@@ -1300,25 +1328,9 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       </div>
     `
         : activeSub === 'activities'
+        ? renderActivityTimeline(po.activities || [])
+        : activeSub === 'attachment'
         ? `
-      <div>
-        ${(po.activities || [])
-          .map(
-            (act) => `
-          <div class="activity-card">
-            ${act.status ? `<div style="margin-bottom:6px">${renderStatusDot(act.status)}</div>` : ''}
-            <div class="activity-title">${esc(act.title)}</div>
-            <div class="activity-meta">
-              <span>${esc(act.actor)} - ${esc(act.role)}</span>
-              <span>${icon.calendar(12)} ${esc(act.time)}</span>
-            </div>
-            <div class="activity-comment">${icon.arrowRightCircle(14)} <span>${esc(act.comment)}</span></div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `
-        : `
       <div style="display:flex;flex-direction:column;gap:14px">
         ${
           !po.attachments || po.attachments.length === 0
@@ -1334,6 +1346,25 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
           </div>`
                 )
                 .join('')
+        }
+      </div>
+    `
+        : `
+      <div>
+        ${
+          !po.changeHistory || po.changeHistory.length === 0
+            ? renderEmptyState('No changes recorded', 'No items or quantities were edited during PO approval.')
+            : `<div class="ant-alert ant-alert-info" style="margin-bottom:12px">
+                <span class="ant-alert-icon">${icon.infoCircle(16)}</span>
+                <div class="ant-alert-content">
+                  <div class="ant-alert-message">DMD Edit / Change History (${po.changeHistory.length})</div>
+                  <div class="ant-alert-description">
+                    ${po.changeHistory
+                      .map((c) => `<div style="margin-top:4px">• ${esc(c)}</div>`)
+                      .join('')}
+                  </div>
+                </div>
+              </div>`
         }
       </div>
     `

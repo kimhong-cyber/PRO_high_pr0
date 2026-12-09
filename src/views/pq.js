@@ -11,10 +11,11 @@ import {
   CATALOG_ITEMS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderStatusDot, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 
 function getPQGroupKey(r) {
-  return `${r.vendorId || r.vendorName || ''}::${r.source || 'Direct'}`;
+  if (r.source && r.source !== 'Direct') return r.source;
+  return r.quoteGroupId || r.id;
 }
 
 function getQuoteOrderRank(order) {
@@ -28,6 +29,9 @@ export function getFilteredPQs() {
 
   if (flt.statusTab !== 'All') {
     rows = rows.filter((r) => r.status === flt.statusTab);
+  }
+  if (flt.myTask) {
+    rows = rows.filter((r) => r.createdBy === 'Admin Admin');
   }
 
   const q = (flt.search || '').trim().toLowerCase();
@@ -43,6 +47,10 @@ export function getFilteredPQs() {
   if (flt.quoteOrder) rows = rows.filter((r) => r.quoteOrder === flt.quoteOrder);
   if (flt.source) {
     rows = rows.filter((r) => (flt.source === 'Direct' ? r.source === 'Direct' : r.source !== 'Direct'));
+    if (flt.source === 'PR' && (flt.sourcePrSearch || '').trim()) {
+      const prQ = flt.sourcePrSearch.trim().toLowerCase();
+      rows = rows.filter((r) => String(r.source || '').toLowerCase().includes(prQ));
+    }
   }
   if (flt.dateFrom) rows = rows.filter((r) => r.issuedDate >= flt.dateFrom);
   if (flt.dateTo) rows = rows.filter((r) => r.issuedDate <= flt.dateTo);
@@ -74,7 +82,10 @@ export function getFilteredPQs() {
       return String(vx ?? '').localeCompare(String(vy ?? '')) * dir;
     });
   } else {
-    // Group rows by (vendor + PR/Direct source) and order within each group by Quote Order (1st, 2nd, 3rd, 4th...)
+    // Group rows by source (PR code) or quoteGroupId (Direct: never grouped by vendor unless explicitly duplicated).
+    // Preserve state.pqs order so newly created quotes (unshifted to index 0) bring their group to the top
+    // and appear at the top of their group, while sub-grouping PR quotes by vendor.
+    const indexMap = new Map(rows.map((r, i) => [r.id, i]));
     const grouped = new Map();
     for (const r of rows) {
       const key = getPQGroupKey(r);
@@ -83,12 +94,22 @@ export function getFilteredPQs() {
     }
     rows = [];
     for (const groupRows of grouped.values()) {
-      groupRows.sort((x, y) => {
-        const diff = getQuoteOrderRank(x.quoteOrder) - getQuoteOrderRank(y.quoteOrder);
-        if (diff !== 0) return diff;
-        return String(x.quoteNo || '').localeCompare(String(y.quoteNo || ''));
-      });
-      rows.push(...groupRows);
+      const vendorSub = new Map();
+      for (const r of groupRows) {
+        const vKey = r.vendorId || r.vendorName || '';
+        if (!vendorSub.has(vKey)) vendorSub.set(vKey, []);
+        vendorSub.get(vKey).push(r);
+      }
+      const subGroups = [...vendorSub.values()];
+      subGroups.sort((a, b) => (indexMap.get(a[0].id) ?? 0) - (indexMap.get(b[0].id) ?? 0));
+      for (const sub of subGroups) {
+        sub.sort((a, b) => {
+          const diff = getQuoteOrderRank(a.quoteOrder) - getQuoteOrderRank(b.quoteOrder);
+          if (diff !== 0) return diff;
+          return String(a.quoteNo || '').localeCompare(String(b.quoteNo || ''));
+        });
+        rows.push(...sub);
+      }
     }
   }
 
@@ -105,6 +126,17 @@ export function renderPQList() {
   const advActive = Object.values(flt.adv || {}).some(Boolean);
   const colFilterActive = Object.values(flt.colFilters || {}).some(Boolean);
   const activeDrawerId = state.drawer?.kind === 'quickview' && state.drawer.module === 'pq' ? state.drawer.id : null;
+  const cmp = state.pqCompareMode?.active ? state.pqCompareMode : null;
+  const cmpVendors = cmp?.vendors || [];
+  const selectedPqIds = new Set();
+  cmpVendors.forEach((v) => {
+    if (v.firstPqId) selectedPqIds.add(v.firstPqId);
+    if (v.lastPqId) selectedPqIds.add(v.lastPqId);
+  });
+  const canCreatePA =
+    cmpVendors.length >= 2 &&
+    cmpVendors.length <= 3 &&
+    cmpVendors.every((v) => Boolean(v.firstPqId && v.lastPqId));
 
   return `
     <div class="screen-content ${flt.expanded ? 'is-expanded' : ''}" id="screen-content-pq">
@@ -120,10 +152,14 @@ export function renderPQList() {
           <h1 class="page-title">Quotation</h1>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-action="pq-open-create">
-            ${icon.plusCircle(16)}
-            <span>Create New Quotation</span>
-          </button>
+          ${
+            !cmp
+              ? `<button class="btn btn-primary" data-action="pq-open-create">
+                  ${icon.plusCircle(16)}
+                  <span>Create New Quotation</span>
+                </button>`
+              : ''
+          }
           <button class="btn btn-text btn-icon" data-action="list-reload" data-mod="pq" title="Refresh list">${icon.reload(15)}</button>
           <button class="btn btn-text btn-icon ${flt.expanded ? 'is-active' : ''}" data-action="list-toggle-expand" data-mod="pq" title="${flt.expanded ? 'Exit full view' : 'Expand to full view'}">${flt.expanded ? icon.compress(15) : icon.expand(15)}</button>
         </div>
@@ -140,8 +176,11 @@ export function renderPQList() {
             )
             .join('')}
         </div>
+      </div>
 
-        <div class="filter-toolbar">
+      ${cmp ? `<div class="pq-compare-shell"><div style="min-width:0">` : ''}
+
+      <div class="filter-toolbar" style="margin-bottom:12px">
           <div class="search-box">
             <input type="text" placeholder="Search anything related to quotation" value="${esc(flt.search)}" data-action="filter-search" data-mod="pq" />
             <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
@@ -173,7 +212,7 @@ export function renderPQList() {
             options: [
               { value: '', label: 'All Sources' },
               { value: 'Direct', label: 'Direct' },
-              { value: 'PR', label: 'From PR' },
+              { value: 'PR', label: flt.source === 'PR' && flt.sourcePrSearch ? flt.sourcePrSearch : 'From PR' },
             ],
             variant: 'filled',
             onSelectType: 'filter-select',
@@ -194,74 +233,75 @@ export function renderPQList() {
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pq">Clear filters</button>`
               : ''
           }
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pq">
+            ${icon.user(14)}
+            <span>My Task</span>
+          </button>
         </div>
-      </div>
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pq">
-          <table class="data-table">
+          <table class="data-table pq-data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:112px" />
-              <col style="width:116px" />
+              <col style="width:152px" />
               <col style="width:165px" />
-              <col style="width:82px" />
+              <col style="width:116px" />
+              <col style="width:108px" />
               <col style="width:140px" />
               <col style="width:60px" />
               <col style="width:112px" />
               <col style="width:120px" />
               <col style="width:145px" />
-              <col style="width:108px" />
               <col style="width:84px" />
               <col style="width:118px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen"></th>
-                <th class="col-frozen-2">Quote No</th>
-                <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
+                <th class="col-frozen-2">Form No</th>
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
-                <th>${renderSortHeader('pq', 'preVendor', 'Pre Vendor')}</th>
+                <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
+                <th>Source</th>
                 <th>Vendor Ref</th>
                 <th>${renderSortHeader('pq', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pq', 'issuedDate', 'Issued Date')}</th>
                 <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
                 <th>${renderFilterHeader('pq', 'createdBy', 'Created by')}</th>
-                <th>Source</th>
                 <th>Company</th>
-                <th>${renderFilterHeader('pq', 'status', 'Status')}</th>
+                <th class="col-frozen-right">${renderFilterHeader('pq', 'status', 'Status')}</th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
-                        const isSel = activeDrawerId === r.id;
+                        const isChecked = cmp ? selectedPqIds.has(r.id) : false;
+                        const isSel = cmp ? isChecked : activeDrawerId === r.id;
+                        const isPending = r.status === 'Pending';
                         const isMenuOpen = state.rowMenu?.module === 'pq' && state.rowMenu?.id === r.id;
                         const orderColor = r.quoteOrder === '1st Offer' ? 'blue' : 'pink';
-                        const isGrouped = !(flt.sortField && flt.sortDir);
+                        const isGrouped = !(flt.sortField && flt.sortDir) && !flt.myTask;
                         const isGroupEnd =
                           isGrouped &&
                           idx < pageRows.length - 1 &&
                           getPQGroupKey(r) !== getPQGroupKey(pageRows[idx + 1]);
                         return `
-                          <tr class="${isSel ? 'is-row-selected' : ''} ${isGroupEnd ? 'pq-group-end' : ''}" data-action="table-row-click" data-mod="pq" data-id="${esc(r.id)}">
+                          <tr class="${isSel ? 'is-row-selected' : ''} ${isGroupEnd ? 'is-pq-group-end' : ''}" data-action="table-row-click" data-mod="pq" data-id="${esc(r.id)}">
                             <td class="col-frozen" data-stop-row="true">
-                              <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pq" data-id="${esc(r.id)}" title="Row options">
-                                ${icon.ellipsis(13)}
-                              </button>
+                              ${
+                                cmp
+                                  ? `<input type="checkbox" ${isChecked ? 'checked' : ''} ${!isPending ? 'disabled' : ''} data-action="pq-compare-toggle-row" data-id="${esc(r.id)}" title="${isPending ? 'Select for Quote Compare' : 'Only Pending quotations can be selected'}" style="cursor:${isPending ? 'pointer' : 'not-allowed'}" />`
+                                  : `<button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pq" data-id="${esc(r.id)}" title="Row options">
+                                      ${icon.ellipsis(13)}
+                                    </button>`
+                              }
                             </td>
-                            <td class="col-frozen-2"><span class="cell-link" data-action="open-detail-link" data-mod="pq" data-id="${esc(r.id)}">${esc(r.quoteNo)}</span></td>
+                            <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td>${renderVendorCell(r.vendorName)}</td>
                             <td>${renderStatusDot(r.quoteOrder, orderColor, { blackText: true })}</td>
-                            <td title="${esc(r.vendorName)}">${esc(r.vendorName)}</td>
-                            <td class="cell-center">${r.preVendor ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
-                            <td>${esc(r.vendorRef)}</td>
-                            <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
-                            <td>${esc(r.issuedDate)}</td>
-                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
-                            <td>${esc(r.createdBy)}</td>
                             <td data-stop-row="true">
                               ${
                                 r.source === 'Direct'
@@ -269,8 +309,13 @@ export function renderPQList() {
                                   : `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
                               }
                             </td>
+                            <td>${esc(r.vendorRef)}</td>
+                            <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
+                            <td>${esc(r.issuedDate)}</td>
+                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
+                            <td>${esc(r.createdBy)}</td>
                             <td>${esc(r.company)}</td>
-                            <td>${renderStatusDot(r.status)}</td>
+                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
                       })
                       .join('')
@@ -281,6 +326,75 @@ export function renderPQList() {
       </div>
 
       ${renderPagination('pq', rows.length, flt)}
+      ${
+        cmp
+          ? `</div>
+            <aside class="pq-compare-panel">
+              <div class="pq-compare-panel-hdr">
+                <strong style="font-size:15px">Selected for Quote Compare</strong>
+                <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description)" data-action="pq-compare-clear" title="Clear all">${icon.trash(14)}</button>
+              </div>
+              <div class="pq-compare-cards" data-scroll-key="pq-compare-cards">
+                ${
+                  cmpVendors.length === 0
+                    ? `<div style="padding:28px 12px;text-align:center;color:var(--color-text-description);font-size:13px">Select Pending quotations from 2–3 vendors (First Offer & Last Offer each) to compare.</div>`
+                    : cmpVendors
+                        .map((v, vIdx) => {
+                          const firstQ = v.firstPqId ? getRecord('pq', v.firstPqId) : null;
+                          const lastQ = v.lastPqId ? getRecord('pq', v.lastPqId) : null;
+                          return `
+                            <div class="pq-compare-card">
+                              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                                <strong style="font-size:13.5px">${esc(v.vendorName)}</strong>
+                                <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pq-compare-remove-vendor" data-vidx="${vIdx}" title="Remove vendor">${icon.minusCircle(14)}</button>
+                              </div>
+                              <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--color-text-description);margin-top:2px">
+                                ${icon.product(13)} <span>${esc(v.company || 'OFL')}</span>
+                              </div>
+                              <div class="pq-compare-split">
+                                <div class="pq-compare-slot">
+                                  ${
+                                    firstQ
+                                      ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                                          <span style="font-size:12px;font-weight:500">${esc(firstQ.quoteNo)}</span>
+                                          <button type="button" class="btn-icon-sm btn-text" style="width:16px;height:16px;color:var(--color-text-description)" data-action="pq-compare-clear-slot" data-vidx="${vIdx}" data-slot="first" title="Remove First Offer">−</button>
+                                        </div>
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;font-size:12px">
+                                          ${renderStatusDot(firstQ.quoteOrder, 'blue', { blackText: true })}
+                                          <strong>${fmtMoney(firstQ.amountDue, false)}</strong>
+                                        </div>`
+                                      : `<div class="pq-compare-slot-empty">Select a quote from vendor set as first offer</div>`
+                                  }
+                                </div>
+                                <button type="button" class="pq-compare-swap" data-action="pq-compare-swap-slots" data-vidx="${vIdx}" title="Swap First Offer & Last Offer">${icon.swap(12)}</button>
+                                <div class="pq-compare-slot">
+                                  ${
+                                    lastQ
+                                      ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                                          <span style="font-size:12px;font-weight:500">${esc(lastQ.quoteNo)}</span>
+                                          <button type="button" class="btn-icon-sm btn-text" style="width:16px;height:16px;color:var(--color-text-description)" data-action="pq-compare-clear-slot" data-vidx="${vIdx}" data-slot="last" title="Remove Last Offer">−</button>
+                                        </div>
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;font-size:12px">
+                                          ${renderStatusDot(lastQ.quoteOrder, 'pink', { blackText: true })}
+                                          <strong>${fmtMoney(lastQ.amountDue, false)}</strong>
+                                        </div>`
+                                      : `<div class="pq-compare-slot-empty">Select a quote from vendor set as last offer</div>`
+                                  }
+                                </div>
+                              </div>
+                            </div>`;
+                        })
+                        .join('')
+                }
+              </div>
+              <div class="pq-compare-footer">
+                <button type="button" class="btn" data-action="pq-compare-cancel">Cancel</button>
+                <button type="button" class="btn btn-primary" ${!canCreatePA ? 'disabled' : ''} data-action="pq-compare-create-pa">Create New PA</button>
+              </div>
+            </aside>
+          </div>`
+          : ''
+      }
     </div>
   `;
 }
@@ -298,6 +412,7 @@ export function ensurePQFormState(tabId, initialData = null) {
           phone1: '',
           phone2: '',
           email: '',
+          hasVat: 'No',
           address: '',
           issuedDate: '',
           requiredDate: '',
@@ -378,8 +493,8 @@ export function renderPQCreate(tab) {
         </div>
       </div>
 
-      <div class="detail-top-grid">
-        <div class="info-card">
+      <div class="detail-top-grid" style="align-items:stretch">
+        <div class="info-card" style="display:flex;flex-direction:column">
           <div style="font-weight:700;font-size:15px;margin-bottom:14px">Vendor Information</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div class="form-field">
@@ -389,20 +504,27 @@ export function renderPQCreate(tab) {
                 <button type="button" class="segmented-btn ${form.vendorType === 'Pre Vendor' ? 'is-active' : ''}" style="flex:1;justify-content:center" data-action="pq-set-vendor-type" data-tab-id="${esc(tab.id)}" data-type="Pre Vendor">Pre Vendor</button>
               </div>
             </div>
-            <div class="form-field">
-              <label class="form-label"><span class="req">*</span> Vendor</label>
-              ${renderAntSelect({
-                id: `pq-vendor-${tab.id}`,
-                value: form.vendorId || '',
-                placeholder: 'Choose Vendor',
-                mutedPlaceholder: true,
-                options: [{ value: '', label: 'Choose Vendor' }, ...vendorPool.map((v) => ({ value: v.id, label: v.name }))],
-                variant: 'outlined',
-                onSelectType: 'pq-pick-vendor',
-                payload: { tabId: tab.id },
-                style: 'width:100%',
-              })}
-            </div>
+            ${
+              form.vendorType === 'Pre Vendor'
+                ? `<div class="form-field">
+                    <label class="form-label"><span class="req">*</span> Supplier Name</label>
+                    <input class="input" placeholder="Enter supplier name" value="${esc(form.vendorName)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="vendorName" />
+                  </div>`
+                : `<div class="form-field">
+                    <label class="form-label"><span class="req">*</span> Vendor</label>
+                    ${renderAntSelect({
+                      id: `pq-vendor-${tab.id}`,
+                      value: form.vendorId || '',
+                      placeholder: 'Choose Vendor',
+                      mutedPlaceholder: true,
+                      options: [{ value: '', label: 'Choose Vendor' }, ...vendorPool.map((v) => ({ value: v.id, label: v.name }))],
+                      variant: 'outlined',
+                      onSelectType: 'pq-pick-vendor',
+                      payload: { tabId: tab.id },
+                      style: 'width:100%',
+                    })}
+                  </div>`
+            }
           </div>
 
           <div class="form-field">
@@ -426,14 +548,36 @@ export function renderPQCreate(tab) {
             <input class="input" placeholder="Enter vendor's email" value="${esc(form.email)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="email" />
           </div>
 
-          <div class="form-field" style="margin-bottom:0">
-            <label class="form-label">Address <span class="opt">(optional)</span></label>
-            <textarea class="textarea" style="min-height:74px" placeholder="Enter vendor's address. Ex : Sangkat Depo I, Khan Toul Kok, Phnom Penh, Cambodia" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="address">${esc(form.address)}</textarea>
+          <div class="form-field">
+            <label class="form-label">VAT</label>
+            <div style="display:flex;align-items:center;gap:24px;height:32px">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                <input type="radio" name="pq-vat-${esc(tab.id)}" value="Yes" ${form.hasVat === 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                <span>Yes</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                <input type="radio" name="pq-vat-${esc(tab.id)}" value="No" ${form.hasVat !== 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                <span>No</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-field" style="margin-bottom:0;flex:1;display:flex;flex-direction:column">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <label class="form-label" style="margin-bottom:0">Address <span class="opt">(optional)</span></label>
+              <button type="button" class="btn btn-text" style="height:20px;padding:0 4px;font-size:12px;color:var(--color-primary)" data-action="pq-open-add-address" data-tab-id="${esc(tab.id)}">+ Add address</button>
+            </div>
+            <textarea class="textarea" style="min-height:74px;flex:1" placeholder="Enter vendor's address. Ex : Sangkat Depo I, Khan Toul Kok, Phnom Penh, Cambodia" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="address">${esc(form.address)}</textarea>
           </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" style="display:flex;flex-direction:column">
           <div style="font-weight:700;font-size:15px;margin-bottom:14px">Quotation Detail</div>
+          <div class="form-field">
+            <label class="form-label"><span class="req">*</span> Vendor Ref. No</label>
+            <input class="input" placeholder="Enter vendor quotation reference" value="${esc(form.vendorRef)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="vendorRef" />
+          </div>
+
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
             ${[
               { key: 'issuedDate', label: 'Issued Date' },
@@ -459,11 +603,6 @@ export function renderPQCreate(tab) {
               .join('')}
           </div>
 
-          <div class="form-field">
-            <label class="form-label"><span class="req">*</span> Vendor Ref. No</label>
-            <input class="input" placeholder="Enter vendor quotation reference" value="${esc(form.vendorRef)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="vendorRef" />
-          </div>
-
           <div style="font-weight:700;font-size:15px;margin:14px 0 10px 0">Vendor Terms</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div class="form-field">
@@ -483,9 +622,9 @@ export function renderPQCreate(tab) {
               <input class="input" placeholder="e.g. 5 working days after confirmation" value="${esc(form.leadTime)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="leadTime" />
             </div>
           </div>
-          <div class="form-field" style="margin-bottom:0">
+          <div class="form-field" style="margin-bottom:0;flex:1;display:flex;flex-direction:column">
             <label class="form-label">Specifications <span class="opt">(optional)</span></label>
-            <textarea class="textarea" style="min-height:58px" placeholder="Enter vendor product or service specifications" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="specifications">${esc(form.specifications)}</textarea>
+            <textarea class="textarea" style="min-height:58px;flex:1" placeholder="Enter vendor product or service specifications" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="specifications">${esc(form.specifications)}</textarea>
           </div>
         </div>
       </div>
@@ -656,17 +795,16 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
               </div>
               <div class="page-title-row">
                 <h1 class="page-title">${esc(pq.quoteNo)}</h1>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pq.quoteNo)}">${icon.copy(14)}</button>
+                ${pq.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pq.quoteNo)}">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pq.status)}
               </div>
               <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
-                ${renderStatusDot(pq.quoteOrder, orderColor)}
+                ${renderStatusDot(pq.quoteOrder, orderColor, { blackText: true })}
                 <span>${icon.calendar(13)} Issued <strong>${esc(pq.issuedDate)}</strong></span>
                 <span>Created by <strong>${esc(pq.createdBy)}</strong></span>
               </div>
             </div>
             <div class="page-actions">
-              <button class="btn btn-text" data-action="pq-export-pdf" data-id="${esc(pq.id)}">${icon.pdf(14)} Export</button>
               <button class="btn btn-text" data-action="pq-duplicate" data-id="${esc(pq.id)}">${icon.copy(14)} Duplicate</button>
               ${
                 canSelect
@@ -825,24 +963,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
       </div>
     `
         : activeSub === 'activities'
-        ? `
-      <div>
-        ${pq.activities
-          .map(
-            (act) => `
-          <div class="activity-card">
-            ${act.status ? `<div style="margin-bottom:4px">${renderStatusDot(act.status)}</div>` : ''}
-            <div class="activity-title">${esc(act.title)}</div>
-            <div class="activity-meta">
-              <span>${esc(act.actor)} - ${esc(act.role)}</span>
-              <span>${icon.calendar(12)} ${esc(act.time)}</span>
-            </div>
-            <div class="activity-comment">${icon.arrowRightCircle(14)} <span>${esc(act.comment)}</span></div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `
+        ? renderActivityTimeline(pq.activities)
         : `
       <div style="display:flex;flex-direction:column;gap:14px">
         ${
@@ -1183,6 +1304,155 @@ export function renderPQAdvFilterModal(advMenu) {
       <div class="modal-footer">
         <button type="button" class="btn btn-text" data-action="adv-filter-reset" data-mod="pq">Reset</button>
         <button type="button" class="btn btn-primary" data-action="adv-filter-apply" data-mod="pq">Find</button>
+      </div>
+    </div>
+  `;
+}
+
+
+export function renderPQAddAddressModal(m) {
+  const d = m.draft || {};
+  const provinces = ['Phnom Penh', 'Kandal', 'Siem Reap', 'Battambang', 'Preah Sihanouk', 'Kampong Cham'];
+  const districts = d.province ? ['Chamkar Mon', 'Daun Penh', 'Toul Kok', 'Meanchey', 'Sen Sok', 'Chroy Changvar'] : [];
+  const communes = d.district ? ['Tumnob Tuek', 'Boeung Keng Kang I', 'Depo I', 'Tuek Thla', 'Phsar Thmei'] : [];
+  const villages = d.commune ? ['Village 1', 'Village 2', 'Village 3', 'Village 4'] : [];
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="width:740px">
+        <div class="modal-header">
+          <span>Add address</span>
+          <button class="modal-close" data-action="close-modal">${icon.close(16)}</button>
+        </div>
+        <div class="modal-body" style="padding-top:14px">
+          <div class="form-field" style="max-width:240px">
+            <label class="form-label"><span class="req">*</span> Country</label>
+            ${renderAntSelect({
+              id: 'pq-addr-country',
+              value: d.country || 'Cambodia',
+              options: ['Cambodia', 'Thailand', 'Vietnam', 'Singapore'].map((c) => ({ value: c, label: c })),
+              variant: 'outlined',
+              onSelectType: 'pq-addr-select',
+              payload: { field: 'country' },
+              style: 'width:100%',
+            })}
+          </div>
+
+          <div style="font-weight:600;font-size:14px;margin:4px 0 12px 0">Address (Latin)</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px">
+            <div class="form-field">
+              <label class="form-label">House #</label>
+              <input class="input" placeholder="Please enter" value="${esc(d.houseNo || '')}" data-action="pq-add-address-field" data-field="houseNo" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Street #</label>
+              <input class="input" placeholder="Please enter" value="${esc(d.streetNo || '')}" data-action="pq-add-address-field" data-field="streetNo" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Street name</label>
+              <input class="input" placeholder="Please enter" value="${esc(d.streetName || '')}" data-action="pq-add-address-field" data-field="streetName" />
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px">
+            <div class="form-field">
+              <label class="form-label"><span class="req">*</span> Province</label>
+              ${renderAntSelect({
+                id: 'pq-addr-province',
+                value: d.province || '',
+                placeholder: 'Choose province',
+                mutedPlaceholder: true,
+                options: [{ value: '', label: 'Choose province' }, ...provinces.map((p) => ({ value: p, label: p }))],
+                variant: 'outlined',
+                onSelectType: 'pq-addr-select',
+                payload: { field: 'province' },
+                style: 'width:100%',
+              })}
+            </div>
+            <div class="form-field">
+              <label class="form-label"><span class="req">*</span> District</label>
+              ${renderAntSelect({
+                id: 'pq-addr-district',
+                value: d.district || '',
+                placeholder: '—',
+                mutedPlaceholder: true,
+                disabled: !d.province,
+                options: [{ value: '', label: '—' }, ...districts.map((x) => ({ value: x, label: x }))],
+                variant: 'outlined',
+                onSelectType: 'pq-addr-select',
+                payload: { field: 'district' },
+                style: 'width:100%',
+              })}
+            </div>
+            <div class="form-field">
+              <label class="form-label"><span class="req">*</span> Commune</label>
+              ${renderAntSelect({
+                id: 'pq-addr-commune',
+                value: d.commune || '',
+                placeholder: '—',
+                mutedPlaceholder: true,
+                disabled: !d.district,
+                options: [{ value: '', label: '—' }, ...communes.map((x) => ({ value: x, label: x }))],
+                variant: 'outlined',
+                onSelectType: 'pq-addr-select',
+                payload: { field: 'commune' },
+                style: 'width:100%',
+              })}
+            </div>
+            <div class="form-field">
+              <label class="form-label">Village</label>
+              ${renderAntSelect({
+                id: 'pq-addr-village',
+                value: d.village || '',
+                placeholder: '—',
+                mutedPlaceholder: true,
+                disabled: !d.commune,
+                options: [{ value: '', label: '—' }, ...villages.map((x) => ({ value: x, label: x }))],
+                variant: 'outlined',
+                onSelectType: 'pq-addr-select',
+                payload: { field: 'village' },
+                style: 'width:100%',
+              })}
+            </div>
+          </div>
+
+          <div style="margin:4px 0 12px 0">
+            <button type="button" class="btn btn-text" style="padding:0;height:auto;font-size:13px;color:var(--color-text);gap:6px" data-action="pq-add-address-toggle-dir">
+              ${icon.down(11)}
+              <span>Directions and map location (optional)</span>
+            </button>
+          </div>
+
+          ${
+            d.showDirections !== false
+              ? `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-field">
+                <label class="form-label">Landmark</label>
+                <input class="input" placeholder="e.g. Opposite the Central Market" value="${esc(d.landmark || '')}" data-action="pq-add-address-field" data-field="landmark" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Directions</label>
+                <input class="input" placeholder="Please enter" value="${esc(d.directions || '')}" data-action="pq-add-address-field" data-field="directions" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px">
+              <div class="form-field" style="margin-bottom:0">
+                <label class="form-label">Latitude</label>
+                <input class="input" placeholder="Please enter" value="${esc(d.latitude || '')}" data-action="pq-add-address-field" data-field="latitude" />
+              </div>
+              <div class="form-field" style="margin-bottom:0">
+                <label class="form-label">Longitude</label>
+                <input class="input" placeholder="Please enter" value="${esc(d.longitude || '')}" data-action="pq-add-address-field" data-field="longitude" />
+              </div>
+            </div>`
+              : ''
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-action="close-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" data-action="pq-submit-add-address">Add</button>
+        </div>
       </div>
     </div>
   `;

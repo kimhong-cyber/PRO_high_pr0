@@ -58,6 +58,7 @@ function createDefaultListFilters() {
       source: '',
       dateFrom: '',
       dateTo: '',
+      myTask: false,
       adv: { vendor: '', vendorType: '', source: '', company: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -74,6 +75,7 @@ function createDefaultListFilters() {
       quoteOffer: '',
       dateFrom: '',
       dateTo: '',
+      myTask: false,
       adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -87,6 +89,7 @@ function createDefaultListFilters() {
       search: '',
       dateFrom: '',
       dateTo: '',
+      myTask: false,
       adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -133,6 +136,7 @@ export const state = {
   selectMenu: null, // { id, x, y, width, value, options, onSelectType, payload }
   dateRangeMenu: null, // { mod, x, y, from, to, calYear, calMonth }
   vendorColMenu: null, // { tabId, vidx, offer, x, y }
+  pqCompareMode: null, // { active: true, vendors: [{ vendorId, vendorName, company, firstPqId, lastPqId }] }
 
   // Right slide-over drawer
   drawer: null, // { kind: 'quickview', module, id, subTab } | { kind: 'attachment', file }
@@ -212,6 +216,7 @@ export function resetDemoData() {
   state.selectMenu = null;
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
+  state.pqCompareMode = null;
   persist();
   addToast({ title: 'Demo Data Restored', message: 'Reset to default PR, PQ, PA, and PO records.', type: 'info' });
 }
@@ -224,6 +229,7 @@ export function goModule(mod) {
   state.selectMenu = null;
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
+  state.pqCompareMode = null;
   notify();
 }
 
@@ -243,6 +249,7 @@ export function openTab(mod, tabObj) {
   state.selectMenu = null;
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
+  state.pqCompareMode = null;
   notify();
 }
 
@@ -255,6 +262,7 @@ export function switchTab(mod, tabId) {
   state.selectMenu = null;
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
+  state.pqCompareMode = null;
   notify();
 }
 
@@ -574,18 +582,40 @@ export function savePQForm(form, editId = null) {
     }
   }
 
-  // Compute offer number for same vendor + source
-  const priorCount = state.pqs.filter(
-    (q) => q.vendorName === form.vendorName && q.source === sourceLabel && q.status !== 'Voided'
-  ).length;
+  const code = nextCode('PQ', state.pqs);
+  const isDirect = sourceLabel === 'Direct';
+  const isDuplicate = Boolean(form.parentQuoteId || form.quoteGroupId);
+  let quoteGroupId = null;
+  const parentQuoteId = form.parentQuoteId || null;
+
+  if (isDirect) {
+    if (isDuplicate) {
+      quoteGroupId = form.quoteGroupId || form.parentQuoteId;
+    } else {
+      quoteGroupId = code;
+    }
+  } else {
+    quoteGroupId = form.quoteGroupId || sourceLabel;
+  }
+
+  // Compute offer number:
+  // - Standalone Direct quote: always 1st Offer
+  // - Duplicated Direct quote: count within same quoteGroupId
+  // - PR-sourced quote: count within same vendor + source
+  const priorCount = isDirect
+    ? isDuplicate
+      ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === quoteGroupId && q.status !== 'Voided').length
+      : 0
+    : state.pqs.filter((q) => q.vendorName === form.vendorName && q.source === sourceLabel && q.status !== 'Voided').length;
   const n = priorCount + 1;
   const quoteOrder = n === 1 ? '1st Offer' : n === 2 ? '2nd Offer' : n === 3 ? '3rd Offer' : `${n}th Offer`;
 
-  const code = nextCode('PQ', state.pqs);
   const newPQ = {
     id: code,
     quoteNo: code,
     quoteOrder,
+    quoteGroupId,
+    parentQuoteId,
     vendorId: form.vendorId || 'V-CUSTOM',
     vendorName: form.vendorName,
     vendorType: form.vendorType || 'SAP Vendor',

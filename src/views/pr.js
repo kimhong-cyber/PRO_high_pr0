@@ -15,7 +15,7 @@ import {
   PRESERVICE_TEMPLATES,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderStatusDot, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
+import { renderCodeCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
 export function getFilteredPRs() {
   const flt = state.listFilter.pr;
@@ -178,7 +178,7 @@ export function renderPRList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:112px" />
+              <col style="width:152px" />
               <col style="width:152px" />
               <col style="width:62px" />
               <col style="width:205px" />
@@ -201,7 +201,7 @@ export function renderPRList() {
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
                 <th>${renderSortHeader('pr', 'expectedDt', 'Expected Dt')}</th>
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
-                <th>${renderFilterHeader('pr', 'status', 'PR Status')}</th>
+                <th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>
                 <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
                 <th>DocNum</th>
                 <th>Posted Dt</th>
@@ -229,7 +229,7 @@ export function renderPRList() {
                               </button>
                             </td>
                             <td class="col-frozen-2">
-                              <span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.id)}">${esc(r.formNo)}</span>
+                              ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
                             <td title="${esc(r.requester)}">${esc(r.requester)}</td>
                             <td>${esc(r.bu)}</td>
@@ -239,7 +239,7 @@ export function renderPRList() {
                             <td class="cell-center">
                               ${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}
                             </td>
-                            <td>${renderStatusDot(r.status)}</td>
+                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                             <td>${esc(r.requestedDate)}</td>
                             <td>${esc(docNumDisplay)}</td>
                             <td>${esc(postedDtDisplay)}</td>
@@ -578,13 +578,30 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               </div>
               <div class="page-title-row">
                 <h1 class="page-title">${esc(pr.code)}</h1>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy PR number">${icon.copy(14)}</button>
+                ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy PR number">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pr.status)}
               </div>
               <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px">
                 ${icon.calendar(13)}
                 <span>Expect to received on <strong>${esc(pr.expectedDt)}</strong></span>
               </div>
+            </div>
+            <div class="page-actions">
+              ${
+                canClaim
+                  ? `<button class="btn btn-primary" data-action="pr-confirm-claim" data-id="${esc(pr.id)}">${icon.checkCircle(14)} Claim</button>`
+                  : ''
+              }
+              ${
+                isClaimed
+                  ? `<button class="btn btn-text-primary" data-action="pr-confirm-unclaim" data-id="${esc(pr.id)}">${icon.close(12)} Unclaim</button>
+                     <button class="btn btn-danger-outline" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                     <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
+                  : ''
+              }
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
+                ${icon.ellipsis(14)}
+              </button>
             </div>
           </div>`
         : `<div style="margin-bottom:14px">
@@ -593,8 +610,25 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                 <h2 style="margin:0;font-size:20px;font-weight:700">
                   <span class="cell-link" data-action="drawer-open-full" data-mod="pr" data-id="${esc(pr.id)}" title="Open Detail Page">${esc(pr.code)}</span>
                 </h2>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy">${icon.copy(13)}</button>
+                ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
                 ${renderStatusDot(pr.status)}
+              </div>
+              <div class="page-actions">
+                ${
+                  canClaim
+                    ? `<button class="btn btn-primary" data-action="pr-confirm-claim" data-id="${esc(pr.id)}">${icon.checkCircle(14)} Claim</button>`
+                    : ''
+                }
+                ${
+                  isClaimed
+                    ? `<button class="btn btn-text-primary" data-action="pr-confirm-unclaim" data-id="${esc(pr.id)}">${icon.close(12)} Unclaim</button>
+                       <button class="btn btn-danger-outline" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                       <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
+                    : ''
+                }
+                <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
+                  ${icon.ellipsis(14)}
+                </button>
               </div>
             </div>
             <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px">
@@ -603,36 +637,16 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
           </div>`
     }
 
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary);flex-wrap:wrap">
-      <div>
-        ${
-          isClaimed
-            ? `<div class="claim-banner">
-                <img src="${ASSETS.avatarAdmin}" alt="" />
-                <span>You have claimed this task.</span>
-              </div>`
-            : ''
-        }
-      </div>
-      <div class="page-actions">
-        <button class="btn btn-text" data-action="pr-export-pdf" data-id="${esc(pr.id)}">${icon.pdf(14)} Export</button>
-        ${
-          canClaim
-            ? `<button class="btn btn-primary" data-action="pr-confirm-claim" data-id="${esc(pr.id)}">${icon.checkCircle(14)} Claim</button>`
-            : ''
-        }
-        ${
-          isClaimed
-            ? `<button class="btn btn-text-primary" data-action="pr-confirm-unclaim" data-id="${esc(pr.id)}">${icon.close(12)} Unclaim</button>
-               <button class="btn btn-danger-outline" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
-               <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
-            : ''
-        }
-        <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
-          ${icon.ellipsis(14)}
-        </button>
-      </div>
-    </div>
+    ${
+      isClaimed
+        ? `<div style="padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
+            <div class="claim-banner">
+              <img src="${ASSETS.avatarAdmin}" alt="" />
+              <span>You have claimed this task.</span>
+            </div>
+          </div>`
+        : ''
+    }
 
     <div class="detail-top-grid">
       <div class="info-card">
@@ -758,27 +772,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
       </div>
     `
         : activeSub === 'activities'
-        ? `
-      <div>
-        ${pr.activities
-          .map(
-            (act) => `
-          <div class="activity-card">
-            ${act.status ? `<div style="margin-bottom:4px">${renderStatusDot(act.status)}</div>` : ''}
-            <div class="activity-title">${esc(act.title)}</div>
-            <div class="activity-meta">
-              <span>${esc(act.actor)} - ${esc(act.role)}</span>
-              <span>${icon.calendar(12)} ${esc(act.time)}</span>
-            </div>
-            <div class="activity-comment">
-              <span style="color:var(--color-text-description);margin-top:2px">${icon.arrowRightCircle(14)}</span>
-              <span>${esc(act.comment)}</span>
-            </div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `
+        ? renderActivityTimeline(pr.activities)
         : `
       <div style="display:flex;flex-direction:column;gap:14px">
         ${

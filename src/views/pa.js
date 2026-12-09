@@ -11,7 +11,7 @@ import {
   PRO_MANAGERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderStatusDot, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 import { renderPQDetailBody } from './pq.js';
 
 export function getFilteredPAs() {
@@ -20,6 +20,7 @@ export function getFilteredPAs() {
 
   if (flt.statusTab === 'Draft') rows = rows.filter((r) => r.status === 'Drafted');
   else if (flt.statusTab !== 'All') rows = rows.filter((r) => r.status === flt.statusTab);
+  if (flt.myTask) rows = rows.filter((r) => r.createdBy === 'Admin Admin');
 
   const q = (flt.search || '').trim().toLowerCase();
   if (q) {
@@ -140,6 +141,10 @@ export function renderPAList() {
             <span>Advanced Filter</span>
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pa">
+            ${icon.user(14)}
+            <span>My Task</span>
+          </button>
           ${
             flt.search || flt.company || flt.source || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pa">Clear filters</button>`
@@ -153,7 +158,7 @@ export function renderPAList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:112px" />
+              <col style="width:152px" />
               <col style="width:168px" />
               <col style="width:295px" />
               <col style="width:120px" />
@@ -176,7 +181,7 @@ export function renderPAList() {
                 <th>Company</th>
                 <th>${renderSortHeader('pa', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pa', 'createDate', 'Create Date')}</th>
-                <th>${renderFilterHeader('pa', 'status', 'Status')}</th>
+                <th class="col-frozen-right">${renderFilterHeader('pa', 'status', 'Status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -194,8 +199,8 @@ export function renderPAList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
-                            <td class="col-frozen-2"><span class="cell-link" data-action="open-detail-link" data-mod="pa" data-id="${esc(r.id)}">${esc(r.formNo)}</span></td>
-                            <td title="${esc(r.chosenVendor)}">${esc(r.chosenVendor)}</td>
+                            <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td>${renderVendorCell(r.chosenVendor)}</td>
                             <td title="${esc(r.justification)}">${esc(r.justification)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
                             <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
@@ -203,7 +208,7 @@ export function renderPAList() {
                             <td>${esc(r.company)}</td>
                             <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
                             <td>${esc(r.createDate)}</td>
-                            <td>${renderStatusDot(r.status)}</td>
+                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
                       })
                       .join('')
@@ -248,12 +253,32 @@ export function buildVendorQuotePools() {
   for (const vendorName of allVendorNames) {
     const vMeta = VENDORS.find((v) => v.name === vendorName);
     const qs = pqsByVendor[vendorName] || [];
+    const orderRank = (o) => {
+      const m = String(o || '').match(/(\d+)/);
+      return m ? Number(m[1]) : 99;
+    };
     const firstQ = qs.find((q) => q.quoteOrder === '1st Offer') || qs[0] || null;
-    const sameSourceLast = firstQ
-      ? qs.find((q) => q.id !== firstQ.id && q.source === firstQ.source && q.quoteOrder !== '1st Offer') ||
-        qs.find((q) => q.id !== firstQ.id && q.source === firstQ.source)
-      : null;
-    const lastQ = sameSourceLast || qs.find((q) => q.quoteOrder !== '1st Offer') || firstQ;
+    const sameSourceOthers = firstQ
+      ? qs
+          .filter((q) => q.id !== firstQ.id && q.source === firstQ.source)
+          .sort((a, b) => orderRank(a.quoteOrder) - orderRank(b.quoteOrder))
+      : [];
+    const fallbackOthers = firstQ
+      ? qs
+          .filter((q) => q.id !== firstQ.id)
+          .sort((a, b) => orderRank(a.quoteOrder) - orderRank(b.quoteOrder))
+      : [];
+    const candidates = sameSourceOthers.length > 0 ? sameSourceOthers : fallbackOthers;
+    const firstAmt = Number(firstQ?.amountDue || 0);
+    const lowerCandidates = candidates.filter((q) => Number(q.amountDue || 0) < firstAmt);
+    const chosenLast =
+      lowerCandidates.length > 0
+        ? lowerCandidates[lowerCandidates.length - 1]
+        : candidates.length > 0
+        ? candidates[candidates.length - 1]
+        : firstQ;
+    const sameSourceLast = sameSourceOthers.length > 0 ? chosenLast : null;
+    const lastQ = chosenLast;
 
     const company = firstQ?.company || 'OFL';
     const rawFirstItems =
@@ -301,8 +326,10 @@ export function buildVendorQuotePools() {
       company,
       srv: Boolean(firstQ?.srv),
       firstPq: firstQ?.quoteNo || 'PQ-000227',
+      firstOrder: firstQ?.quoteOrder || '1st Offer',
       firstAmount,
       lastPq: (sameSourceLast || lastQ)?.quoteNo || firstQ?.quoteNo || 'PQ-000228',
+      lastOrder: (sameSourceLast || lastQ)?.quoteOrder || lastQ?.quoteOrder || '2nd Offer',
       lastAmount,
       leadTime: refQ?.leadTime || vMeta?.leadTime || '2-3 days',
       paymentTerm: refQ?.paymentTerms || vMeta?.paymentTerms || '14 days',
@@ -323,35 +350,37 @@ export function buildVendorQuotePools() {
   return Object.values(byVendor);
 }
 
-export function ensurePAFormState(tabId) {
+export function ensurePAFormState(tabId, initialData = null) {
   if (!state.forms[tabId]) {
-    state.forms[tabId] = {
-      step: 'select-vendors', // 'select-vendors' | 'compare'
-      search: '',
-      filterVendor: '',
-      filterCompany: '',
-      filterPreVendor: false,
-      selectedVendorIds: [],
-      expandedSelectedIds: {},
-      selectedOfferTab: {},
-      compTab: 'table', // 'table' | 'attachments'
-      mode: 'Item',
-      compVendors: [],
-      items: [],
-      freightFee: 0,
-      clearanceFee: 0,
-      showFreightInput: false,
-      showClearanceInput: false,
-      justification: '',
-      proManagerName: '',
-      attachments: [],
-    };
+    state.forms[tabId] = initialData
+      ? JSON.parse(JSON.stringify(initialData))
+      : {
+          step: 'select-vendors', // 'select-vendors' | 'compare'
+          search: '',
+          filterVendor: '',
+          filterCompany: '',
+          filterPreVendor: false,
+          selectedVendorIds: [],
+          expandedSelectedIds: {},
+          selectedOfferTab: {},
+          compTab: 'table', // 'table' | 'attachments'
+          mode: 'Item',
+          compVendors: [],
+          items: [],
+          freightFee: 0,
+          clearanceFee: 0,
+          showFreightInput: false,
+          showClearanceInput: false,
+          justification: '',
+          proManagerName: '',
+          attachments: [],
+        };
   }
   return state.forms[tabId];
 }
 
 export function renderPACreate(tab) {
-  const form = ensurePAFormState(tab.id);
+  const form = ensurePAFormState(tab.id, tab.initialForm || null);
   const pools = buildVendorQuotePools();
 
   if (form.step === 'select-vendors') {
@@ -458,14 +487,14 @@ export function renderPACreate(tab) {
                                 <div>
                                   <div style="font-size:12px;line-height:20px;color:var(--color-text)">${esc(v.firstPq)}</div>
                                   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-                                    ${renderStatusDot('1st offer', 'blue')}
+                                    ${renderStatusDot(v.firstOrder || '1st Offer', 'blue', { blackText: true })}
                                     <span style="font-size:14px;font-weight:400;color:var(--color-text)">${fmtMoneyTight(v.firstAmount)}</span>
                                   </div>
                                 </div>
                                 <div style="border-left:1px dashed var(--color-border-secondary);padding-left:8px">
                                   <div style="font-size:12px;line-height:20px;color:var(--color-text)">${esc(v.lastPq)}</div>
                                   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-                                    ${renderStatusDot('Last offer', 'pink')}
+                                    ${renderStatusDot(v.lastOrder || '2nd Offer', 'pink', { blackText: true })}
                                     <span style="font-size:14px;font-weight:400;color:var(--color-text)">${fmtMoneyTight(v.lastAmount)}</span>
                                   </div>
                                 </div>
@@ -619,7 +648,6 @@ export function renderPACreate(tab) {
           <h1 class="page-title">Create New Purchase Approval</h1>
         </div>
         <div class="page-actions">
-          <span class="create-sticky-meta">${vendors.length} vendor${vendors.length === 1 ? '' : 's'} · ${fmtMoney(grandTotal)}</span>
           <button class="btn btn-text-primary" data-action="pa-cancel-form" data-tab-id="${esc(tab.id)}">Cancel</button>
           <button class="btn btn-primary-outline" data-action="pa-save-draft" data-tab-id="${esc(tab.id)}">${icon.check(13)} Save as Draft</button>
           <button class="btn btn-primary" ${!canSubmit ? 'disabled' : ''} data-action="pa-submit-form" data-tab-id="${esc(tab.id)}">${icon.check(13)} Submit</button>
@@ -1028,7 +1056,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
               </div>
               <div class="page-title-row">
                 <h1 class="page-title">${esc(pa.code)}</h1>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}">${icon.copy(14)}</button>
+                ${pa.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pa.status)}
               </div>
               <div style="display:flex;gap:14px;font-size:13px;color:var(--color-text-secondary);margin-top:4px">
@@ -1036,41 +1064,49 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                 <span>${icon.calendar(13)} Created <strong>${esc(pa.createDate)}</strong></span>
               </div>
             </div>
+            <div class="page-actions">
+              ${canClaim ? `<button class="btn btn-primary" data-action="pa-confirm-claim" data-id="${esc(pa.id)}">${icon.checkCircle(14)} Claim</button>` : ''}
+              ${
+                isClaimed
+                  ? `<button class="btn btn-text-primary" data-action="pa-confirm-unclaim" data-id="${esc(pa.id)}">${icon.close(12)} Unclaim</button>
+                     <button class="btn btn-danger-outline" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                     <button class="btn btn-primary" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="approve">${icon.checkCircle(14)} Reviewed</button>`
+                  : ''
+              }
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
+            </div>
           </div>`
         : `<div style="margin-bottom:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
               <div class="page-title-row">
                 <h2 style="margin:0;font-size:20px;font-weight:700">
                   <span class="cell-link" data-action="drawer-open-full" data-mod="pa" data-id="${esc(pa.id)}" title="Open Detail Page">${esc(pa.code)}</span>
                 </h2>
-                <button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}" title="Copy">${icon.copy(13)}</button>
+                ${pa.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
                 ${renderStatusDot(pa.status)}
+              </div>
+              <div class="page-actions">
+                ${canClaim ? `<button class="btn btn-primary" data-action="pa-confirm-claim" data-id="${esc(pa.id)}">${icon.checkCircle(14)} Claim</button>` : ''}
+                ${
+                  isClaimed
+                    ? `<button class="btn btn-text-primary" data-action="pa-confirm-unclaim" data-id="${esc(pa.id)}">${icon.close(12)} Unclaim</button>
+                       <button class="btn btn-danger-outline" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+                       <button class="btn btn-primary" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="approve">${icon.checkCircle(14)} Reviewed</button>`
+                    : ''
+                }
+                <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
               </div>
             </div>
           </div>`
     }
 
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary);flex-wrap:wrap;gap:10px">
-      <div>
-        ${
-          isClaimed
-            ? `<div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
-            : ''
-        }
-      </div>
-      <div class="page-actions">
-        <button class="btn btn-text" data-action="pa-export-pdf" data-id="${esc(pa.id)}">${icon.pdf(14)} Export</button>
-        ${canClaim ? `<button class="btn btn-primary" data-action="pa-confirm-claim" data-id="${esc(pa.id)}">${icon.checkCircle(14)} Claim</button>` : ''}
-        ${
-          isClaimed
-            ? `<button class="btn btn-text-primary" data-action="pa-confirm-unclaim" data-id="${esc(pa.id)}">${icon.close(12)} Unclaim</button>
-               <button class="btn btn-danger-outline" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
-               <button class="btn btn-primary" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="approve">${icon.checkCircle(14)} Reviewed</button>`
-            : ''
-        }
-        <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
-      </div>
-    </div>
+    ${
+      isClaimed
+        ? `<div style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
+            <div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>
+          </div>`
+        : ''
+    }
 
     <div class="detail-top-grid">
       <div class="info-card">
@@ -1351,24 +1387,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
     `;
           })()
         : activeSub === 'activities'
-        ? `
-      <div>
-        ${pa.activities
-          .map(
-            (act) => `
-          <div class="activity-card">
-            ${act.status ? `<div style="margin-bottom:4px">${renderStatusDot(act.status)}</div>` : ''}
-            <div class="activity-title">${esc(act.title)}</div>
-            <div class="activity-meta">
-              <span>${esc(act.actor)} - ${esc(act.role)}</span>
-              <span>${icon.calendar(12)} ${esc(act.time)}</span>
-            </div>
-            <div class="activity-comment">${icon.arrowRightCircle(14)} <span>${esc(act.comment)}</span></div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    `
+        ? renderActivityTimeline(pa.activities)
         : `
       <div style="display:flex;flex-direction:column;gap:14px">
         ${
@@ -1575,14 +1594,14 @@ export function renderPAVendorModal(modal) {
                       <div>
                         <div style="font-size:12px;color:var(--color-text)">${esc(v.firstPq)}</div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-                          ${renderStatusDot('1st offer', 'blue')}
+                          ${renderStatusDot(v.firstOrder || '1st Offer', 'blue', { blackText: true })}
                           <span style="font-size:14px;font-weight:400;color:var(--color-text)">${fmtMoneyTight(v.firstAmount)}</span>
                         </div>
                       </div>
                       <div style="border-left:1px dashed var(--color-border-secondary);padding-left:8px">
                         <div style="font-size:12px;color:var(--color-text)">${esc(v.lastPq)}</div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-                          ${renderStatusDot('Last offer', 'pink')}
+                          ${renderStatusDot(v.lastOrder || '2nd Offer', 'pink', { blackText: true })}
                           <span style="font-size:14px;font-weight:400;color:var(--color-text)">${fmtMoneyTight(v.lastAmount)}</span>
                         </div>
                       </div>
