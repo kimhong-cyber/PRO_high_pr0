@@ -587,7 +587,7 @@ a:hover {
   transition: box-shadow 0.2s;
 }
 .list-sticky-controls.is-stuck {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
+  box-shadow: none;
   margin-left: -24px;
   margin-right: -24px;
   padding-left: 24px;
