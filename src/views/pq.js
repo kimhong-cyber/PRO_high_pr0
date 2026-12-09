@@ -176,11 +176,8 @@ export function renderPQList() {
             )
             .join('')}
         </div>
-      </div>
 
-      ${cmp ? `<div class="pq-compare-shell"><div style="min-width:0">` : ''}
-
-      <div class="filter-toolbar" style="margin-bottom:12px">
+        <div class="filter-toolbar" style="margin-top:12px;margin-bottom:0">
           <div class="search-box">
             <input type="text" placeholder="Search anything related to quotation" value="${esc(flt.search)}" data-action="filter-search" data-mod="pq" />
             <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
@@ -238,6 +235,9 @@ export function renderPQList() {
             <span>My Task</span>
           </button>
         </div>
+      </div>
+
+      ${cmp ? `<div class="pq-compare-shell"><div style="min-width:0">` : ''}
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pq">

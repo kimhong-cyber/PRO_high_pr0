@@ -383,6 +383,7 @@ function render() {
   window.scrollTo(winScrollX, winScrollY);
 
   // Sync sticky bars & back-to-top button after re-render
+  initStickyTableHeaders();
   syncWindowScrollUI();
 
   // Restore focus seamlessly while typing
@@ -416,20 +417,58 @@ function render() {
 
 subscribe(render);
 
+function initStickyTableHeaders() {
+  const sticky = document.getElementById('sticky-controls');
+  const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
+  const stickyTop = isExpanded ? 0 : 35;
+  const headTop = sticky ? stickyTop + sticky.offsetHeight : 35;
+
+  document.querySelectorAll('.table-outer').forEach((outer) => {
+    const scrollEl = outer.querySelector('.table-scroll');
+    const tbl = scrollEl?.querySelector('table.data-table');
+    if (!scrollEl || !tbl) return;
+    const thead = tbl.querySelector('thead');
+    const colgroup = tbl.querySelector('colgroup');
+    if (!thead) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'table-sticky-head-wrap';
+    wrap.style.top = `${headTop}px`;
+
+    const headTbl = document.createElement('table');
+    headTbl.className = tbl.className;
+    if (colgroup) headTbl.appendChild(colgroup.cloneNode(true));
+    headTbl.appendChild(thead);
+    wrap.appendChild(headTbl);
+
+    outer.insertBefore(wrap, scrollEl);
+    wrap.scrollLeft = scrollEl.scrollLeft;
+
+    let syncing = false;
+    scrollEl.addEventListener('scroll', () => {
+      if (syncing) return;
+      syncing = true;
+      wrap.scrollLeft = scrollEl.scrollLeft;
+      syncing = false;
+    }, { passive: true });
+    wrap.addEventListener('scroll', () => {
+      if (syncing) return;
+      syncing = true;
+      scrollEl.scrollLeft = wrap.scrollLeft;
+      syncing = false;
+    }, { passive: true });
+  });
+}
+
 function syncWindowScrollUI() {
   const sticky = document.getElementById('sticky-controls');
   if (sticky) {
     if (window.scrollY > 90) sticky.classList.add('is-stuck');
     else sticky.classList.remove('is-stuck');
   }
-  const createSticky = document.getElementById('create-sticky-header');
-  if (createSticky) {
-    if (window.scrollY > 56) createSticky.classList.add('is-stuck');
-    else createSticky.classList.remove('is-stuck');
-  }
   const scrollTopBtn = document.getElementById('scroll-top-btn');
   if (scrollTopBtn) {
-    if (createSticky && window.scrollY > 240) scrollTopBtn.classList.add('is-visible');
+    if (window.scrollY > 240) scrollTopBtn.classList.add('is-visible');
     else scrollTopBtn.classList.remove('is-visible');
   }
 }
