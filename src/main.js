@@ -420,8 +420,12 @@ subscribe(render);
 function initStickyTableHeaders() {
   const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
-  const stickyTop = isExpanded ? -20 : 35;
-  const headTop = sticky ? stickyTop + sticky.offsetHeight : 35;
+  const expandedHeader = isExpanded ? document.querySelector('.screen-content.is-expanded .page-header') : null;
+  const stickyTop = isExpanded ? (expandedHeader ? expandedHeader.offsetHeight : 0) : 35;
+  if (sticky) {
+    sticky.style.top = isExpanded ? `${stickyTop}px` : '';
+  }
+  const headTop = sticky ? stickyTop + sticky.offsetHeight : stickyTop;
 
   document.querySelectorAll('.table-outer').forEach((outer) => {
     const scrollEl = outer.querySelector('.table-scroll');
