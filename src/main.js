@@ -420,7 +420,7 @@ subscribe(render);
 function initStickyTableHeaders() {
   const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
-  const stickyTop = isExpanded ? 0 : 35;
+  const stickyTop = isExpanded ? -20 : 35;
   const headTop = sticky ? stickyTop + sticky.offsetHeight : 35;
 
   document.querySelectorAll('.table-outer').forEach((outer) => {
@@ -544,9 +544,19 @@ document.addEventListener('keydown', (e) => {
   else if (state.rowMenu) state.rowMenu = null;
   else if (state.vendorColMenu) state.vendorColMenu = null;
   else if (state.drawer) state.drawer = null;
-  else if (state.listFilter[state.module]?.expanded) state.listFilter[state.module].expanded = false;
+  else if (state.listFilter[state.module]?.expanded) {
+    state.listFilter[state.module].expanded = false;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
   else return;
   notify();
+});
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && state.listFilter[state.module]?.expanded) {
+    state.listFilter[state.module].expanded = false;
+    notify();
+  }
 });
 
 // Helper to create duplicate / edit form payloads
@@ -1041,7 +1051,13 @@ document.addEventListener('click', (e) => {
 
     case 'list-toggle-expand': {
       const mod = target.getAttribute('data-mod');
-      state.listFilter[mod].expanded = !state.listFilter[mod].expanded;
+      const nextExpanded = !state.listFilter[mod].expanded;
+      state.listFilter[mod].expanded = nextExpanded;
+      if (nextExpanded) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
       notify();
       break;
     }
