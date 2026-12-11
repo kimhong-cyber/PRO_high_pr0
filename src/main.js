@@ -1650,10 +1650,11 @@ function togglePQCompareRow(pqId) {
       state.selectMenu = null;
       state.dateRangeMenu = null;
       state.vendorColMenu = null;
-      if (state.rowMenu && state.rowMenu.module === mod && state.rowMenu.id === id) {
+      const fromTable = Boolean(target.closest('.data-table'));
+      if (state.rowMenu && state.rowMenu.module === mod && state.rowMenu.id === id && state.rowMenu.fromTable === fromTable) {
         state.rowMenu = null;
       } else {
-        state.rowMenu = { module: mod, id, x: rect.left, y: rect.bottom + 4 };
+        state.rowMenu = { module: mod, id, fromTable, x: rect.left, y: rect.bottom + 4 };
       }
       notify();
       break;
@@ -1682,7 +1683,6 @@ function togglePQCompareRow(pqId) {
         openDetail(mod, id);
       } else if (mAct === 'edit') {
         if (mod === 'pr') openPREdit(id);
-        else if (mod === 'po') openPOEdit(id);
         else if (mod === 'pq') {
           state.modal = {
             type: 'confirm',

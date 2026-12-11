@@ -511,13 +511,15 @@ export function renderFloatingMenu() {
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     po: [
-      { act: 'edit', label: 'Edit', ic: icon.form(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
   };
-  const items = itemsByMod[m.module] || [];
+  const items = [
+    ...(m.fromTable ? [{ act: 'quick-view', label: 'Quick View', ic: icon.eye(14) }] : []),
+    ...(itemsByMod[m.module] || []),
+  ];
   const top = Math.min(window.innerHeight - items.length * 36 - 24, m.y);
   const left = Math.min(window.innerWidth - 240, m.x);
 
