@@ -486,16 +486,21 @@ function initStickyTableHeaders() {
   });
 }
 
+let _lastStuck = null;
+let _lastTopVisible = null;
 function syncWindowScrollUI() {
-  const sticky = document.getElementById('sticky-controls');
-  if (sticky) {
-    if (window.scrollY > 90) sticky.classList.add('is-stuck');
-    else sticky.classList.remove('is-stuck');
+  const y = window.scrollY;
+  const isStuck = y > 90;
+  if (isStuck !== _lastStuck) {
+    _lastStuck = isStuck;
+    const sticky = document.getElementById('sticky-controls');
+    if (sticky) sticky.classList.toggle('is-stuck', isStuck);
   }
-  const scrollTopBtn = document.getElementById('scroll-top-btn');
-  if (scrollTopBtn) {
-    if (window.scrollY > 240) scrollTopBtn.classList.add('is-visible');
-    else scrollTopBtn.classList.remove('is-visible');
+  const topVisible = y > 240;
+  if (topVisible !== _lastTopVisible) {
+    _lastTopVisible = topVisible;
+    const scrollTopBtn = document.getElementById('scroll-top-btn');
+    if (scrollTopBtn) scrollTopBtn.classList.toggle('is-visible', topVisible);
   }
 }
 
