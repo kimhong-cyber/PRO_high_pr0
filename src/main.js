@@ -338,30 +338,23 @@ function render() {
       el.scrollLeft = scrollers[el.id].left;
       el.scrollTop = scrollers[el.id].top;
     }
-    let lastLeft = el.scrollLeft;
     let maxScroll = el.scrollWidth - el.clientWidth;
+    let wasScrolledX = null;
+    let wasCanRight = null;
     const syncShadow = () => {
-      if (el.scrollLeft > 0) el.classList.add('is-scrolled-x');
-      else el.classList.remove('is-scrolled-x');
-      if (maxScroll > 1 && el.scrollLeft < maxScroll - 1) {
-        el.classList.add('can-scroll-right');
-      } else {
-        el.classList.remove('can-scroll-right');
+      const sx = el.scrollLeft > 0;
+      if (sx !== wasScrolledX) {
+        wasScrolledX = sx;
+        el.classList.toggle('is-scrolled-x', sx);
       }
-    };
-    const onScroll = () => {
-      syncShadow();
-      if (el.scrollLeft !== lastLeft) {
-        lastLeft = el.scrollLeft;
-        el.classList.add('is-scrolling-x');
-        clearTimeout(el._scrollIdleTimer);
-        el._scrollIdleTimer = setTimeout(() => {
-          el.classList.remove('is-scrolling-x');
-        }, 300);
+      const cr = maxScroll > 1 && el.scrollLeft < maxScroll - 1;
+      if (cr !== wasCanRight) {
+        wasCanRight = cr;
+        el.classList.toggle('can-scroll-right', cr);
       }
     };
     syncShadow();
-    el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('scroll', syncShadow, { passive: true });
     window.addEventListener('resize', () => {
       maxScroll = el.scrollWidth - el.clientWidth;
       syncShadow();
@@ -461,17 +454,21 @@ function initStickyTableHeaders() {
     outer.insertBefore(wrap, scrollEl);
     wrap.scrollLeft = scrollEl.scrollLeft;
 
+    let lastSyncedLeft = scrollEl.scrollLeft;
     const syncWrapClasses = () => {
-      wrap.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
-      wrap.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
+      const sx = scrollEl.classList.contains('is-scrolled-x');
+      const cr = scrollEl.classList.contains('can-scroll-right');
+      if (wrap.classList.contains('is-scrolled-x') !== sx) wrap.classList.toggle('is-scrolled-x', sx);
+      if (wrap.classList.contains('can-scroll-right') !== cr) wrap.classList.toggle('can-scroll-right', cr);
     };
     syncWrapClasses();
 
     let syncing = false;
     scrollEl.addEventListener('scroll', () => {
-      if (!syncing) {
+      if (!syncing && scrollEl.scrollLeft !== lastSyncedLeft) {
         syncing = true;
-        wrap.scrollLeft = scrollEl.scrollLeft;
+        lastSyncedLeft = scrollEl.scrollLeft;
+        wrap.scrollLeft = lastSyncedLeft;
         syncing = false;
       }
       syncWrapClasses();

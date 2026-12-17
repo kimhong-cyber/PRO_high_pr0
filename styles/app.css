@@ -590,7 +590,7 @@ a:hover {
   padding-top: 4px;
   padding-bottom: 12px;
   margin-bottom: 0;
-  transition: box-shadow 0.2s;
+  will-change: transform;
 }
 .list-sticky-controls.is-stuck {
   box-shadow: none;
@@ -774,6 +774,7 @@ a:hover {
   overflow-y: hidden;
   scrollbar-width: none;
   background: var(--table-header-bg);
+  will-change: transform;
 }
 .table-sticky-head-wrap::-webkit-scrollbar {
   display: none;
@@ -952,7 +953,6 @@ a:hover {
   width: 12px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
   background: linear-gradient(to left, rgba(0, 0, 0, 0.08), transparent);
 }
 .table-scroll.can-scroll-right .col-frozen-right::before,
@@ -1085,7 +1085,6 @@ a:hover {
   width: 12px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
   background: linear-gradient(to right, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0));
 }
 .table-scroll.is-scrolled-x .col-frozen-2::after,
