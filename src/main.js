@@ -339,10 +339,11 @@ function render() {
       el.scrollTop = scrollers[el.id].top;
     }
     let lastLeft = el.scrollLeft;
+    let maxScroll = el.scrollWidth - el.clientWidth;
     const syncShadow = () => {
       if (el.scrollLeft > 0) el.classList.add('is-scrolled-x');
       else el.classList.remove('is-scrolled-x');
-      if (el.scrollWidth > el.clientWidth + 1 && el.scrollLeft < el.scrollWidth - el.clientWidth - 1) {
+      if (maxScroll > 1 && el.scrollLeft < maxScroll - 1) {
         el.classList.add('can-scroll-right');
       } else {
         el.classList.remove('can-scroll-right');
@@ -361,6 +362,10 @@ function render() {
     };
     syncShadow();
     el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => {
+      maxScroll = el.scrollWidth - el.clientWidth;
+      syncShadow();
+    }, { passive: true });
   });
 
   // Restore scroll & wire sticky shadow inside expanded full-view white frame
@@ -464,17 +469,19 @@ function initStickyTableHeaders() {
 
     let syncing = false;
     scrollEl.addEventListener('scroll', () => {
+      if (!syncing) {
+        syncing = true;
+        wrap.scrollLeft = scrollEl.scrollLeft;
+        syncing = false;
+      }
       syncWrapClasses();
-      if (syncing) return;
-      syncing = true;
-      wrap.scrollLeft = scrollEl.scrollLeft;
-      syncing = false;
     }, { passive: true });
     wrap.addEventListener('scroll', () => {
-      if (syncing) return;
-      syncing = true;
-      scrollEl.scrollLeft = wrap.scrollLeft;
-      syncing = false;
+      if (!syncing) {
+        syncing = true;
+        scrollEl.scrollLeft = wrap.scrollLeft;
+        syncing = false;
+      }
     }, { passive: true });
   });
 }
