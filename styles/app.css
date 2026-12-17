@@ -956,7 +956,8 @@ a:hover {
   transition: opacity 0.2s ease;
   background: linear-gradient(to left, rgba(0, 0, 0, 0.08), transparent);
 }
-.table-scroll.is-scrolling-x.can-scroll-right .col-frozen-right::before {
+.table-scroll.can-scroll-right .col-frozen-right::before,
+.table-sticky-head-wrap.can-scroll-right .col-frozen-right::before {
   opacity: 1;
 }
 .data-table thead th.col-frozen-right {
@@ -1088,7 +1089,8 @@ a:hover {
   transition: opacity 0.2s ease;
   background: linear-gradient(to right, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0));
 }
-.table-scroll.is-scrolling-x.is-scrolled-x .col-frozen-2::after {
+.table-scroll.is-scrolled-x .col-frozen-2::after,
+.table-sticky-head-wrap.is-scrolled-x .col-frozen-2::after {
   opacity: 1;
 }
 

@@ -456,8 +456,15 @@ function initStickyTableHeaders() {
     outer.insertBefore(wrap, scrollEl);
     wrap.scrollLeft = scrollEl.scrollLeft;
 
+    const syncWrapClasses = () => {
+      wrap.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
+      wrap.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
+    };
+    syncWrapClasses();
+
     let syncing = false;
     scrollEl.addEventListener('scroll', () => {
+      syncWrapClasses();
       if (syncing) return;
       syncing = true;
       wrap.scrollLeft = scrollEl.scrollLeft;
