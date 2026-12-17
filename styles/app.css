@@ -414,11 +414,16 @@ a:hover {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 12px;
+  padding: 16px 24px 12px 24px;
+  margin: 0 -24px;
   flex-wrap: wrap;
   position: sticky;
-  left: 24px;
-  width: calc(100vw - 48px);
+  top: 35px;
+  left: 0;
+  width: 100vw;
+  box-sizing: border-box;
+  z-index: 32;
+  background: #ffffff;
 }
 
 .breadcrumb {
@@ -606,21 +611,17 @@ a:hover {
 .list-sticky-controls {
   position: sticky;
   top: 35px;
-  left: 24px;
-  width: calc(100vw - 48px);
+  left: 0;
+  width: 100vw;
+  margin: 0 -24px;
+  padding: 4px 24px 12px 24px;
+  box-sizing: border-box;
   z-index: 30;
   background: #ffffff;
-  padding-top: 4px;
-  padding-bottom: 12px;
-  margin-bottom: 0;
   will-change: transform;
 }
 .list-sticky-controls.is-stuck {
   box-shadow: none;
-  margin-left: -24px;
-  margin-right: -24px;
-  padding-left: 24px;
-  padding-right: 24px;
 }
 
 /* Status Tabs */

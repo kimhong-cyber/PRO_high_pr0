@@ -431,10 +431,15 @@ subscribe(render);
 function initStickyTableHeaders() {
   const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
-  const expandedHeader = isExpanded ? document.querySelector('.screen-content.is-expanded .page-header') : null;
-  const stickyTop = isExpanded ? (expandedHeader ? expandedHeader.offsetHeight : 0) : 35;
+  const pageHeader = document.querySelector('.screen-content .page-header');
+  const baseTop = isExpanded ? 0 : 35;
+  const headerH = pageHeader ? pageHeader.offsetHeight : 0;
+  const stickyTop = baseTop + headerH;
+  if (pageHeader) {
+    pageHeader.style.top = `${baseTop}px`;
+  }
   if (sticky) {
-    sticky.style.top = isExpanded ? `${stickyTop}px` : '';
+    sticky.style.top = `${stickyTop}px`;
   }
   const headTop = sticky ? stickyTop + sticky.offsetHeight : stickyTop;
   document.documentElement.style.setProperty('--sticky-head-top', `${headTop}px`);
