@@ -31,6 +31,9 @@ export function getFilteredPOs() {
   const flt = state.listFilter.po;
   let rows = [...state.pos];
 
+  if (state.currentUser?.role === 'officer') {
+    rows = rows.filter((r) => r.createdBy === state.currentUser.name);
+  }
   if (flt.statusTab === 'Draft') rows = rows.filter((r) => r.status === 'Drafted');
   else if (flt.statusTab === 'Pending') rows = rows.filter((r) => r.status === 'Pending');
   else if (flt.statusTab === 'In Progress') rows = rows.filter((r) => r.status === 'In Progress');

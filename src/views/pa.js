@@ -18,6 +18,9 @@ export function getFilteredPAs() {
   const flt = state.listFilter.pa;
   let rows = [...state.pas];
 
+  if (state.currentUser?.role === 'officer') {
+    rows = rows.filter((r) => r.createdBy === state.currentUser.name);
+  }
   if (flt.statusTab === 'Draft') rows = rows.filter((r) => r.status === 'Drafted');
   else if (flt.statusTab !== 'All') rows = rows.filter((r) => r.status === flt.statusTab);
   if (flt.myTask) rows = rows.filter((r) => r.createdBy === 'Admin Admin');
@@ -704,7 +707,7 @@ export function renderPACreate(tab) {
         </div>
       `
           : `
-        <div class="compare-table-wrap">
+        <div class="compare-table-wrap" data-scroll-key="pa-compare-create">
           <table class="compare-table">
             <thead>
               <tr>
@@ -1037,8 +1040,9 @@ export function renderPACreate(tab) {
 export function renderPADetailBody(pa, { isDrawer = false } = {}) {
   const subKey = isDrawer ? `drawer:pa:${pa.id}` : `pa:${pa.id}`;
   const activeSub = state.detailSubTab[subKey] || 'summary';
-  const canClaim = pa.status === 'Pending' && !pa.claimedBy;
-  const isClaimed = pa.status === 'Pending' && Boolean(pa.claimedBy);
+  const canApprovePA = state.currentUser?.role !== 'officer';
+  const canClaim = canApprovePA && pa.status === 'Pending' && !pa.claimedBy;
+  const isClaimed = canApprovePA && pa.status === 'Pending' && Boolean(pa.claimedBy);
 
   return `
     ${
@@ -1244,7 +1248,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
             const totSave = (pa.summaryItems || []).reduce((s, it) => s + (Number(it.previousPrice || it.unitPrice || 0) - Number(it.unitPrice || 0)) * Number(it.qty || 1), 0);
             const totPct = totPrev > 0 ? Math.abs((totSave / totPrev) * 100).toFixed(2) : '0.00';
             return `
-      <div class="compare-table-wrap">
+      <div class="compare-table-wrap" data-scroll-key="pa-compare-detail">
         <table class="compare-table">
           <thead>
             <tr>

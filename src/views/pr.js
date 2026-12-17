@@ -11,21 +11,83 @@ import {
   BUDGET_CODES,
   UOMS,
   ITEM_CATEGORIES,
+  PROCUREMENT_CATEGORIES,
   CATALOG_ITEMS,
   PRESERVICE_TEMPLATES,
+  PROCUREMENT_OFFICERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import { renderCodeCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
+function getPRStage(pr) {
+  if (!pr || pr.status === 'Drafted' || pr.status === 'Rejected') return null;
+  const code = pr.code;
+  const po = (state.pos || []).find((o) => o.prSource === code && o.status !== 'Rejected');
+  if (po) return { mod: 'po', id: po.id, docCode: po.code, label: 'In PO', color: '#0958d9', bg: '#e6f4ff', border: '#91caff' };
+  const pa = (state.pas || []).find((a) => a.prSource === code && a.status !== 'Rejected');
+  if (pa) return { mod: 'pa', id: pa.id, docCode: pa.code, label: 'In PA', color: '#0958d9', bg: '#e6f4ff', border: '#91caff' };
+  const pq = (state.pqs || []).find((q) => q.source === code && q.status !== 'Voided');
+  if (pq) return { mod: 'pq', id: pq.id, docCode: pq.quoteNo, label: 'Quoting', color: '#0958d9', bg: '#e6f4ff', border: '#91caff' };
+  return null;
+}
+
+function renderPRStageBadge(pr) {
+  const st = getPRStage(pr);
+  if (!st) return '';
+  return `<span style="display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:600;color:${st.color};background:${st.bg};border:1px solid ${st.border};white-space:nowrap;margin-left:6px">${esc(st.label)}</span>`;
+}
+
+function hasUnseenRedDot(pr, curRole, curName) {
+  if (!pr || pr.status !== 'Approved' || getPRStage(pr)) return false;
+  if (curRole === 'manager') return !pr.assignedOfficer && !pr.managerSeen;
+  if (curRole === 'officer') return pr.assignedOfficer === curName && !pr.officerSeen;
+  return false;
+}
+
+function renderPRDetailStageTag(pr) {
+  const st = getPRStage(pr);
+  if (!st) return '';
+  const isRequester = (state.currentUser?.role || 'admin') === 'requester';
+  return `
+    <div style="margin-top:6px">
+      <span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;color:#0958d9;background:#e6f4ff;border:1px solid #91caff">
+        <span>This PR is currently at</span>
+        ${
+          isRequester
+            ? `<strong>${esc(st.docCode)}</strong>`
+            : `<button type="button" style="color:#0958d9;font-weight:600;text-decoration:underline;background:none;border:none;padding:0;cursor:pointer;font-size:12px;line-height:20px" data-action="open-detail-link" data-mod="${st.mod}" data-id="${esc(st.id)}">${esc(st.docCode)}</button>`
+        }
+      </span>
+    </div>
+  `;
+}
+
 export function getFilteredPRs() {
   const flt = state.listFilter.pr;
   let rows = [...state.prs];
+
+  // Role-based record visibility
+  const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || 'Admin Admin';
+  // Draft PRs can only be seen by the requester who drafted them
+  rows = rows.filter((r) => r.status !== 'Drafted' || r.requester === curName);
+  if (flt.myTask && curRole !== 'requester') {
+    rows = rows.filter((r) => r.requester === curName);
+  } else if (curRole === 'requester') {
+    rows = rows.filter((r) => r.requester === curName);
+  } else if (curRole === 'officer') {
+    rows = rows.filter((r) => r.assignedOfficer === curName && r.status === 'Approved');
+  } else if (curRole === 'manager') {
+    rows = rows.filter((r) => r.status === 'Approved');
+  }
 
   // Status tab
   if (flt.statusTab === 'Draft') rows = rows.filter((r) => r.status === 'Drafted');
   else if (flt.statusTab === 'Pending') rows = rows.filter((r) => r.status === 'Pending');
   else if (flt.statusTab === 'Approved') rows = rows.filter((r) => r.status === 'Approved');
   else if (flt.statusTab === 'Rejected') rows = rows.filter((r) => r.status === 'Rejected');
+  else if (flt.statusTab === 'Closed') rows = rows.filter((r) => r.status === 'Closed');
+  else if (flt.statusTab === 'Unassigned') rows = rows.filter((r) => !r.assignedOfficer);
 
   // Search
   const q = (flt.search || '').trim().toLowerCase();
@@ -39,6 +101,10 @@ export function getFilteredPRs() {
   }
   if (flt.company) rows = rows.filter((r) => r.bu === flt.company);
   if (flt.func) rows = rows.filter((r) => r.func === flt.func);
+  if (flt.officer) {
+    rows = rows.filter((r) => (flt.officer === '__unassigned__' ? !r.assignedOfficer : r.assignedOfficer === flt.officer));
+  }
+  if (flt.category) rows = rows.filter((r) => r.category === flt.category);
   if (flt.dateFrom) rows = rows.filter((r) => r.expectedDt >= flt.dateFrom);
   if (flt.dateTo) rows = rows.filter((r) => r.expectedDt <= flt.dateTo);
 
@@ -51,7 +117,6 @@ export function getFilteredPRs() {
   if (a.reqDateFrom) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate >= a.reqDateFrom);
   if (a.reqDateTo) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate <= a.reqDateTo);
   if (a.prStatus) rows = rows.filter((r) => r.status === a.prStatus);
-  if (a.sapStatus) rows = rows.filter((r) => r.sapStatus === a.sapStatus);
 
   // Column header filters
   const cf = flt.colFilters || {};
@@ -73,6 +138,12 @@ export function getFilteredPRs() {
       }
       return String(vx).localeCompare(String(vy)) * dir;
     });
+  } else if (curRole === 'manager' || curRole === 'officer') {
+    rows.sort((a, b) => {
+      const aNew = hasUnseenRedDot(a, curRole, curName) ? 1 : 0;
+      const bNew = hasUnseenRedDot(b, curRole, curName) ? 1 : 0;
+      return bNew - aNew;
+    });
   }
 
   return rows;
@@ -90,6 +161,13 @@ export function renderPRList() {
   const advActive = Object.values(flt.adv || {}).some(Boolean);
   const colFilterActive = Object.values(flt.colFilters || {}).some(Boolean);
   const activeDrawerId = state.drawer?.kind === 'quickview' && state.drawer.module === 'pr' ? state.drawer.id : null;
+  const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || 'Admin Admin';
+  const showRequesterCol = curRole !== 'requester';
+  const showOfficerCol = curRole !== 'officer';
+  const showCategoryCol = curRole !== 'requester';
+  const showStatusCol = curRole !== 'officer' && curRole !== 'manager';
+  const unseenUnassignedCount = state.prs.filter((p) => hasUnseenRedDot(p, 'manager', curName)).length;
 
   return `
     <div class="screen-content ${flt.expanded ? 'is-expanded' : ''}" id="screen-content-pr">
@@ -119,17 +197,27 @@ export function renderPRList() {
       </div>
 
       <div class="list-sticky-controls" id="sticky-controls">
-        <div class="status-tabs">
-          ${['All', 'Draft', 'Pending', 'Approved', 'Rejected']
-            .map(
-              (tab) => `
-            <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${tab}">
-              <span>${tab}</span>
-              ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
-            </button>`
-            )
-            .join('')}
-        </div>
+        ${(() => {
+          if (curRole === 'officer') return '';
+          const prTabs =
+            curRole === 'manager'
+              ? ['All', 'Unassigned']
+              : curRole === 'requester'
+              ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
+              : ['All', 'Pending', 'Approved', 'Rejected', 'Closed'];
+          return `<div class="status-tabs">
+            ${prTabs
+              .map(
+                (tab) => `
+              <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${tab}">
+                <span>${tab}</span>
+                ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
+                ${tab === 'Unassigned' && curRole === 'manager' && unseenUnassignedCount > 0 ? `<span class="tab-badge">${unseenUnassignedCount}</span>` : ''}
+              </button>`
+              )
+              .join('')}
+          </div>`;
+        })()}
 
         <div class="filter-toolbar">
           <div class="search-box">
@@ -156,6 +244,34 @@ export function renderPRList() {
             payload: { mod: 'pr', key: 'func' },
             style: 'min-width:115px',
           })}
+          ${
+            state.currentUser?.role === 'admin' || state.currentUser?.role === 'manager'
+              ? renderAntSelect({
+                  id: 'pr-flt-officer',
+                  value: flt.officer || '',
+                  placeholder: 'Procurement Officer',
+                  options: [
+                    { value: '', label: 'All Officers' },
+                    { value: '__unassigned__', label: 'Unassigned' },
+                    ...PROCUREMENT_OFFICERS.map((o) => ({ value: o, label: o })),
+                  ],
+                  variant: 'filled',
+                  onSelectType: 'filter-select',
+                  payload: { mod: 'pr', key: 'officer' },
+                  style: 'min-width:145px',
+                })
+              : ''
+          }
+          ${renderAntSelect({
+            id: 'pr-flt-category',
+            value: flt.category || '',
+            placeholder: 'Category',
+            options: [{ value: '', label: 'All Categories' }, ...PROCUREMENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))],
+            variant: 'filled',
+            onSelectType: 'filter-select',
+            payload: { mod: 'pr', key: 'category' },
+            style: 'min-width:130px',
+          })}
           <button class="date-range-trigger ${flt.dateFrom || flt.dateTo ? 'is-active' : ''}" data-action="open-date-range" data-mod="pr">
             <span>${flt.dateFrom || flt.dateTo ? `${flt.dateFrom || '...'} → ${flt.dateTo || '...'}` : 'Expected Date Range'}</span>
             <span style="color:var(--color-text-description);display:inline-flex">${icon.calendar(14)}</span>
@@ -166,7 +282,15 @@ export function renderPRList() {
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           ${
-            flt.search || flt.company || flt.func || flt.dateFrom || flt.dateTo || advActive || colFilterActive
+            curRole !== 'requester'
+              ? `<button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
+                  ${icon.user(14)}
+                  <span>My PR</span>
+                </button>`
+              : ''
+          }
+          ${
+            flt.search || flt.company || flt.func || flt.officer || flt.category || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pr">Clear filters</button>`
               : ''
           }
@@ -179,13 +303,15 @@ export function renderPRList() {
             <colgroup>
               <col style="width:50px" />
               <col style="width:152px" />
-              <col style="width:152px" />
+              ${showRequesterCol ? '<col style="width:152px" />' : ''}
+              ${showOfficerCol ? '<col style="width:156px" />' : ''}
+              ${showCategoryCol ? '<col style="width:172px" />' : ''}
               <col style="width:62px" />
               <col style="width:205px" />
               <col style="width:128px" />
-              <col style="width:116px" />
+              <col style="width:124px" />
               <col style="width:62px" />
-              <col style="width:116px" />
+              ${showStatusCol ? '<col style="width:116px" />' : ''}
               <col style="width:136px" />
               <col style="width:108px" />
               <col style="width:112px" />
@@ -195,13 +321,15 @@ export function renderPRList() {
               <tr>
                 <th class="col-frozen"></th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'Form No')}</th>
-                <th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>
+                ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
+                ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
+                ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>BU</th>
                 <th>Reson</th>
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
-                <th>${renderSortHeader('pr', 'expectedDt', 'Expected Dt')}</th>
+                <th>${renderSortHeader('pr', 'expectedDt', 'Expected Date')}</th>
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
-                <th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>
+                ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
                 <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
                 <th>DocNum</th>
                 <th>Posted Dt</th>
@@ -211,7 +339,7 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${11 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
@@ -229,9 +357,36 @@ export function renderPRList() {
                               </button>
                             </td>
                             <td class="col-frozen-2">
-                              ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                              <div style="display:inline-flex;align-items:center;gap:6px">
+                                ${
+                                  curRole === 'manager' || curRole === 'officer'
+                                    ? `<span style="width:6px;height:6px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
+                                        ${
+                                          hasUnseenRedDot(r, curRole, curName)
+                                            ? `<span class="pr-unseen-dot" title="${curRole === 'manager' ? 'New unassigned PR' : 'Newly assigned PR'}" style="width:6px;height:6px;border-radius:50%;background:#ff4d4f;display:block"></span>`
+                                            : ''
+                                        }
+                                      </span>`
+                                    : ''
+                                }
+                                ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                              </div>
                             </td>
-                            <td title="${esc(r.requester)}">${esc(r.requester)}</td>
+                            ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
+                            ${
+                              showOfficerCol
+                                ? `<td data-stop-row="true">
+                                    ${
+                                      curRole === 'admin' || curRole === 'manager'
+                                        ? `<button type="button" class="btn btn-text" style="padding:0 4px;height:24px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:${r.assignedOfficer ? 'var(--color-text)' : 'rgba(0,0,0,0.45)'}" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
+                                            ${r.assignedOfficer ? esc(r.assignedOfficer) : `${icon.form(12)}<span>Unassigned</span>`}
+                                          </button>`
+                                        : `<span>${r.assignedOfficer ? esc(r.assignedOfficer) : '<span style="color:rgba(0,0,0,0.35)">Unassigned</span>'}</span>`
+                                    }
+                                  </td>`
+                                : ''
+                            }
+                            ${showCategoryCol ? `<td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>` : ''}
                             <td>${esc(r.bu)}</td>
                             <td title="${esc(r.reason)}">${esc(r.reason)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
@@ -239,7 +394,7 @@ export function renderPRList() {
                             <td class="cell-center">
                               ${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}
                             </td>
-                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
+                            ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
                             <td>${esc(r.requestedDate)}</td>
                             <td>${esc(docNumDisplay)}</td>
                             <td>${esc(postedDtDisplay)}</td>
@@ -559,8 +714,9 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   const subKey = isDrawer ? `drawer:pr:${pr.id}` : `pr:${pr.id}`;
   const activeSub = state.detailSubTab[subKey] || 'form';
 
-  const canClaim = pr.status === 'Pending' && !pr.claimedBy;
-  const isClaimed = pr.status === 'Pending' && Boolean(pr.claimedBy);
+  const isAdmin = (state.currentUser?.role || 'admin') === 'admin';
+  const canClaim = isAdmin && pr.status === 'Pending' && !pr.claimedBy;
+  const isClaimed = isAdmin && pr.status === 'Pending' && Boolean(pr.claimedBy);
 
   return `
     ${
@@ -581,10 +737,16 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                 ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy PR number">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pr.status)}
               </div>
-              <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px">
+              <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
                 ${icon.calendar(13)}
                 <span>Expect to received on <strong>${esc(pr.expectedDt)}</strong></span>
+                ${
+                  state.currentUser?.role === 'officer' || state.currentUser?.role === 'manager'
+                    ? `<span>· Assigned to <strong>${esc(pr.assignedOfficer || 'Unassigned')}</strong></span>`
+                    : ''
+                }
               </div>
+              ${renderPRDetailStageTag(pr)}
             </div>
             <div class="page-actions">
               ${
@@ -631,9 +793,15 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                 </button>
               </div>
             </div>
-            <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px">
-              Expect to received on <strong>${esc(pr.expectedDt)}</strong>
+            <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span>Expect to received on <strong>${esc(pr.expectedDt)}</strong></span>
+              ${
+                state.currentUser?.role === 'officer' || state.currentUser?.role === 'manager'
+                  ? `<span>· Assigned to <strong>${esc(pr.assignedOfficer || 'Unassigned')}</strong></span>`
+                  : ''
+              }
             </div>
+            ${renderPRDetailStageTag(pr)}
           </div>`
     }
 
@@ -648,7 +816,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         : ''
     }
 
-    <div class="detail-top-grid">
+    <div class="detail-top-grid" style="${pr.status === 'Approved' ? 'grid-template-columns:1fr' : ''}">
       <div class="info-card">
         <div class="info-kv-grid">
           <div class="info-k info-k-bar"><strong>Requester</strong></div>
@@ -665,21 +833,25 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         </div>
       </div>
 
-      <div class="info-card">
-        <div class="info-kv-grid">
-          <div class="info-k info-k-bar"><strong>Sub Function Propose</strong></div>
-          <div>
-            Assigned to ${esc(pr.assignedTo)} &nbsp;
-            <span class="status-dot-wrap"><span class="status-dot dot-green"></span><span class="text-status-green">Active</span></span>
-          </div>
+      ${
+        pr.status !== 'Approved'
+          ? `<div class="info-card">
+              <div class="info-kv-grid">
+                <div class="info-k info-k-bar"><strong>Sub Function Propose</strong></div>
+                <div>
+                  Assigned to ${esc(pr.assignedTo)} &nbsp;
+                  <span class="status-dot-wrap"><span class="status-dot dot-green"></span><span class="text-status-green">Active</span></span>
+                </div>
 
-          <div class="info-k">Task Started Date</div>
-          <div class="info-v-muted">${esc(pr.taskStartedDate)}</div>
+                <div class="info-k">Task Started Date</div>
+                <div class="info-v-muted">${esc(pr.taskStartedDate)}</div>
 
-          <div class="info-k">Task End Date</div>
-          <div class="info-v-muted">${esc(pr.taskEndDate)}</div>
-        </div>
-      </div>
+                <div class="info-k">Task End Date</div>
+                <div class="info-v-muted">${esc(pr.taskEndDate)}</div>
+              </div>
+            </div>`
+          : ''
+      }
     </div>
 
     <div class="status-tabs" style="margin-bottom:16px">
@@ -817,12 +989,17 @@ export function renderPRItemPickerModal(modal) {
     ? PRESERVICE_TEMPLATES
     : CATALOG_ITEMS.filter((it) => (picker.kind === 'Service' ? it.kind === 'Service' : it.kind === 'Item'));
 
+  const activeCatObj = ITEM_CATEGORIES.find((c) => c.id === picker.category);
+  const subCats = !isPreServiceMode && activeCatObj?.subCategories ? activeCatObj.subCategories : [];
   const q = (picker.search || '').trim().toLowerCase();
   const filtered = sourceList.filter((it) => {
     if (!isPreServiceMode && picker.category && picker.category !== 'Items' && it.category !== picker.category) {
       return false;
     }
-    if (q && !`${it.name} ${it.code} ${it.category}`.toLowerCase().includes(q)) return false;
+    if (!isPreServiceMode && picker.subCategory && it.subCategory !== picker.subCategory) {
+      return false;
+    }
+    if (q && !`${it.name} ${it.code} ${it.category} ${it.subCategory || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -855,9 +1032,25 @@ export function renderPRItemPickerModal(modal) {
                         <button type="button" class="btn btn-primary-outline" style="height:28px;font-size:13px" data-action="picker-add-custom-preservice">+ Add Custom Pre-Service</button>
                       </div>`
                 }
-                <div class="search-box" style="width:100%;background:#fff;border-color:var(--color-border)">
-                  <span style="color:var(--color-text-description);margin-right:6px;display:inline-flex">${icon.search(14)}</span>
-                  <input type="text" placeholder="Search items or Service" value="${esc(picker.search)}" data-action="picker-search" />
+                <div style="display:flex;align-items:center;gap:8px;width:100%">
+                  <div class="search-box" style="flex:1;background:#fff;border-color:var(--color-border)">
+                    <span style="color:var(--color-text-description);margin-right:6px;display:inline-flex">${icon.search(14)}</span>
+                    <input type="text" placeholder="Search items or Service" value="${esc(picker.search)}" data-action="picker-search" />
+                  </div>
+                  ${
+                    subCats.length > 1
+                      ? renderAntSelect({
+                          id: 'pr-picker-subcat',
+                          value: picker.subCategory || '',
+                          placeholder: 'All Sub-Categories',
+                          options: [{ value: '', label: 'All Sub-Categories' }, ...subCats.map((s) => ({ value: s, label: s }))],
+                          variant: 'outlined',
+                          onSelectType: 'picker-set-subcat',
+                          payload: {},
+                          style: 'min-width:170px',
+                        })
+                      : ''
+                  }
                 </div>
               </div>
 
@@ -1101,18 +1294,6 @@ export function renderPRAdvFilterModal(advMenu) {
             onSelectType: 'adv-draft-field',
             payload: { key: 'prStatus' },
             style: 'min-width:112px',
-          })}
-          <span style="color:var(--color-text-description)">SAP status is</span>
-          ${renderAntSelect({
-            id: 'adv-pr-sap',
-            value: draft.sapStatus,
-            placeholder: 'SAP status',
-            options: [{ value: '', label: 'All SAP Statuses' }, ...['Posted', 'Blank', 'Failed'].map((s) => ({ value: s, label: s }))],
-            variant: 'outlined',
-            height: 30,
-            onSelectType: 'adv-draft-field',
-            payload: { key: 'sapStatus' },
-            style: 'min-width:116px',
           })}
         </div>
       </div>

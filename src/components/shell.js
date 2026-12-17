@@ -39,9 +39,9 @@ export function renderTopHeader() {
         </button>
       </nav>
       <div class="app-header-right">
-        <div class="app-user" data-action="open-user-menu" title="Account & Prototype Settings">
-          <img src="${ASSETS.avatarAdmin}" alt="Admin Admin" />
-          <span class="app-user-name">Admin Admin</span>
+        <div class="app-user" data-action="open-user-menu" title="Switch Prototype Role">
+          <img src="${ASSETS.avatarAdmin}" alt="${esc(state.currentUser?.label || state.currentUser?.name || 'Admin Admin')}" />
+          <span class="app-user-name">${esc(state.currentUser?.label || state.currentUser?.name || 'Admin Admin')}</span>
         </div>
         <button
           type="button"
@@ -480,6 +480,9 @@ export function renderFloatingMenu() {
           ]
         : []),
       ...(rec?.status === 'Pending' ? [{ act: 'edit', label: 'Edit', ic: icon.form(14) }] : []),
+      ...(state.currentUser?.role === 'admin' || state.currentUser?.role === 'manager'
+        ? [{ act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14) }]
+        : []),
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
@@ -622,58 +625,192 @@ export function renderAttachmentDrawer(file) {
   `;
 }
 
-export function renderFlowModal(mod, rec) {
-  const stages =
-    mod === 'pr'
-      ? [
-          { name: 'Requester Submitted', actor: rec.requester, done: rec.status !== 'Drafted' },
-          { name: 'Sub Function Propose', actor: 'Huon Vongnorin', done: rec.status === 'Approved' || rec.status === 'Closed' || rec.status === 'Rejected' },
-          { name: 'Function Manager Propose', actor: 'Lim Eric', done: rec.status === 'Approved' || rec.status === 'Closed' },
-          { name: 'SAP Posting', actor: rec.sapStatus === 'Posted' ? `DocNum ${rec.docNum}` : rec.sapStatus, done: rec.sapStatus === 'Posted' },
-        ]
-      : mod === 'pq'
-      ? [
-          { name: 'Quotation Logged', actor: rec.createdBy, done: true },
-          { name: 'Offer Round', actor: rec.quoteOrder, done: true },
-          { name: 'Evaluation / PA', actor: rec.status === 'Selected' ? 'Selected Direct' : rec.status, done: rec.status === 'Selected' },
-        ]
-      : mod === 'pa'
-      ? [
-          { name: 'Quote Comparison Created', actor: rec.createdBy, done: rec.status !== 'Drafted' },
-          { name: 'Sub Function Review', actor: rec.assignedTo || 'Kauv Seth Pisal', done: rec.status === 'Approved' || rec.status === 'Rejected' },
-          { name: 'PRO Unit Manager', actor: rec.proManager?.name || 'Thol Khom', done: rec.status === 'Approved' },
-          { name: 'Ready for PO', actor: 'Purchase Order', done: rec.status === 'Approved' },
-        ]
-      : [
-          { name: 'Purchase Order Created', actor: rec.createdBy, done: rec.status !== 'Drafted' },
-          { name: 'DMD (Approve / Edit PO)', actor: rec.assignedTo || 'Kauv Seth Pisal', done: rec.status === 'Approved' || rec.status === 'Rejected' },
-          { name: 'Order Finalized', actor: rec.chosenVendor || 'Vendor', done: rec.status === 'Approved' },
-        ];
+function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
+  let prCode = null;
+  if (mod === 'pr') prCode = rec.code;
+  else if (mod === 'pq') prCode = rec.source && rec.source !== 'Direct' ? rec.source : null;
+  else prCode = rec.prSource && rec.prSource !== 'Direct' ? rec.prSource : null;
+
+  const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
+  const linkedPQs = prCode
+    ? state.pqs.filter((q) => q.source === prCode && q.status !== 'Voided')
+    : mod === 'pq'
+    ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === (rec.quoteGroupId || rec.id))
+    : [];
+  const linkedPA = prCode
+    ? state.pas.find((a) => a.prSource === prCode)
+    : mod === 'pa'
+    ? rec
+    : mod === 'po' && rec.paSource
+    ? state.pas.find((a) => a.code === rec.paSource)
+    : null;
+  const linkedPO = prCode
+    ? state.pos.find((o) => o.prSource === prCode)
+    : mod === 'po'
+    ? rec
+    : linkedPA
+    ? state.pos.find((o) => o.paSource === linkedPA.code)
+    : null;
+
+  const winningPqId =
+    linkedPO?.chosenPq ||
+    linkedPA?.chosenPq ||
+    linkedPQs.find((q) => q.status === 'Selected')?.quoteNo ||
+    linkedPQs.find((q) => q.status === 'Selected')?.id ||
+    '';
+  const winningVendor =
+    linkedPO?.chosenVendor ||
+    linkedPA?.chosenVendor ||
+    linkedPQs.find((q) => q.quoteNo === winningPqId || q.id === winningPqId)?.vendorName ||
+    '';
+
+  const vendorMap = new Map();
+  linkedPQs.forEach((q) => {
+    const k = q.vendorName || 'Vendor';
+    if (!vendorMap.has(k)) {
+      const vInfo = VENDORS.find((v) => v.name === k);
+      vendorMap.set(k, {
+        vendorName: k,
+        vendorCode: vInfo?.sapCode || (q.preVendor ? 'Pre Vendor' : q.vendorId || ''),
+        pqs: [],
+      });
+    }
+    vendorMap.get(k).pqs.push(q);
+  });
+  const vendorGroups = [...vendorMap.values()];
+  const totalPqRows = Math.max(1, linkedPQs.length);
+  const pqRowH = 68;
+  const H = Math.max(240, totalPqRows * pqRowH + 40);
+
+  const prX = 32;
+  const prW = 148;
+  const prH = 42;
+  const prY = H / 2 - prH / 2;
+
+  const vX = 248;
+  const vW = 176;
+  const vH = 52;
+
+  const pqX = 492;
+  const pqW = 166;
+  const pqH = 52;
+
+  const paX = 726;
+  const paW = 152;
+  const paH = 42;
+  const paY = H / 2 - paH / 2;
+
+  const poX = 942;
+  const poW = 168;
+  const poH = 64;
+  const poY = H / 2 - poH / 2;
+
+  const totalW = linkedPO ? poX + poW + 32 : linkedPA ? paX + paW + 32 : pqX + pqW + 32;
+
+  const edges = [];
+  const ports = [];
+  const vendorNodes = [];
+  const pqNodes = [];
+
+  const bezier = (x1, y1, x2, y2, active) => {
+    const dx = (x2 - x1) * 0.5;
+    edges.push(
+      `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${active ? '#1677ff' : 'rgba(0,0,0,0.25)'}" stroke-width="${active ? '2' : '1.2'}" ${active ? 'stroke-dasharray="5 4"' : ''} />`
+    );
+    ports.push(`<circle cx="${x1}" cy="${y1}" r="2.5" fill="#262626" />`);
+    ports.push(`<circle cx="${x2}" cy="${y2}" r="2.5" fill="#262626" />`);
+  };
+
+  let curPqIdx = 0;
+  vendorGroups.forEach((vg) => {
+    const startIdx = curPqIdx;
+    const endIdx = curPqIdx + vg.pqs.length - 1;
+    const firstCenterY = 20 + startIdx * pqRowH + pqH / 2;
+    const lastCenterY = 20 + endIdx * pqRowH + pqH / 2;
+    const vCenterY = (firstCenterY + lastCenterY) / 2;
+    const vY = vCenterY - vH / 2;
+    const isWinVendor = winningVendor && vg.vendorName === winningVendor;
+
+    vendorNodes.push({ ...vg, x: vX, y: vY, w: vW, h: vH });
+    bezier(prX + prW, H / 2, vX, vCenterY, isWinVendor);
+
+    vg.pqs.forEach((q) => {
+      const qCenterY = 20 + curPqIdx * pqRowH + pqH / 2;
+      const qY = qCenterY - pqH / 2;
+      const isWinPq = winningPqId && (q.id === winningPqId || q.quoteNo === winningPqId);
+      const orderSub = String(q.quoteOrder || '1st Offer').replace(/Offer/i, 'quotation');
+      pqNodes.push({ q, orderSub, x: pqX, y: qY, w: pqW, h: pqH });
+      bezier(vX + vW, vCenterY, pqX, qCenterY, isWinPq);
+      if (linkedPA) {
+        bezier(pqX + pqW, qCenterY, paX, H / 2, isWinPq);
+      }
+      curPqIdx++;
+    });
+  });
+
+  if (linkedPA && linkedPO) {
+    bezier(paX + paW, H / 2, poX, H / 2, true);
+  }
 
   return `
     <div class="modal-backdrop" data-action="close-modal-backdrop">
-      <div class="modal-card" style="width:620px">
+      <div class="modal-card" style="width:1160px;max-width:95vw">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">Workflow Progress — ${esc(rec.code || rec.quoteNo || rec.formNo)}</h3>
-            <p class="modal-subtitle">Current Status: ${esc(rec.status)}</p>
+            <h3 class="modal-title">${esc(titlePrefix)} — ${esc(rec.code || rec.quoteNo || rec.formNo)}</h3>
+            <p class="modal-subtitle">End-to-end linkage across Purchase Requisition → Quotation → Purchase Approval → Purchase Order</p>
           </div>
           <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
         </div>
         <div class="modal-body">
-          ${stages
-            .map(
-              (st, idx) => `
-            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--color-border-secondary);border-radius:8px;margin-bottom:10px;background:${st.done ? '#f6ffed' : '#fafafa'}">
-              <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${st.done ? '#52c41a' : '#d9d9d9'};color:#fff;font-weight:700;font-size:13px">${idx + 1}</div>
-              <div style="flex:1">
-                <div style="font-weight:700">${esc(st.name)}</div>
-                <div style="font-size:12px;color:var(--color-text-description)">${esc(st.actor)}</div>
+          <div class="flow-graph-scroll">
+            <div class="flow-graph-canvas" style="width:${totalW}px;height:${H}px">
+              <svg width="${totalW}" height="${H}" style="position:absolute;inset:0;pointer-events:none">
+                ${edges.join('')}
+                ${ports.join('')}
+              </svg>
+              <div class="flow-node flow-node-pr" style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
+                ${esc(linkedPR ? linkedPR.code : 'Direct Quote')}
               </div>
-              <span style="font-size:12px;font-weight:600;color:${st.done ? '#389e0d' : 'rgba(0,0,0,0.45)'}">${st.done ? 'Completed' : 'Pending'}</span>
-            </div>`
-            )
-            .join('')}
+              ${vendorNodes
+                .map(
+                  (v) => `
+                <div class="flow-node flow-node-vendor" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px">
+                  <div style="display:flex;align-items:center;gap:5px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                    <svg width="13" height="13" viewBox="0 0 1024 1024" fill="currentColor" style="flex-shrink:0"><path d="M882 272.1V144c0-17.7-14.3-32-32-32H174c-17.7 0-32 14.3-32 32v128.1c-16.7 1-30 14.9-30 31.9v131.7a177 177 0 0 0 14.4 70.4c4.3 10.2 9.6 19.8 15.6 28.9v345c0 17.7 14.3 32 32 32h676c17.7 0 32-14.3 32-32V535a175 175 0 0 0 15.6-28.9c9.5-22.3 14.4-46 14.4-70.4V304c0-17-13.3-30.9-30-31.9zM212 184h600v88H212v-88zm596 656H216V596.2c26.2 14 55.8 21.8 86.8 21.8 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 3.1 0 6.2-.1 9.2-.3V840z"/></svg>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.vendorName)}</span>
+                  </div>
+                  <div class="flow-node-sub">${esc(v.vendorCode)}</div>
+                </div>`
+                )
+                .join('')}
+              ${pqNodes
+                .map(
+                  (p) => `
+                <div class="flow-node flow-node-box" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+                  <div style="font-weight:500">${esc(p.q.quoteNo)}</div>
+                  <div class="flow-node-sub">${esc(p.orderSub)}</div>
+                </div>`
+                )
+                .join('')}
+              ${
+                linkedPA
+                  ? `<div class="flow-node flow-node-box" style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
+                      <div style="font-weight:500">${esc(linkedPA.code)}</div>
+                    </div>`
+                  : ''
+              }
+              ${
+                linkedPO
+                  ? `<div class="flow-node flow-node-box" style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
+                      <div style="font-weight:500">${esc(linkedPO.code)}</div>
+                      <div class="flow-node-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(linkedPO.chosenVendor || '')}</div>
+                      ${linkedPO.chosenPq ? `<div class="flow-node-sub">from ${esc(linkedPO.chosenPq)}</div>` : ''}
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" data-action="close-modal">Close</button>
@@ -683,98 +820,12 @@ export function renderFlowModal(mod, rec) {
   `;
 }
 
+export function renderFlowModal(mod, rec) {
+  return renderUnifiedFlowModal(mod, rec, 'View Flow');
+}
+
 export function renderDiagramModal(mod, rec) {
-  let prCode = rec.code;
-  if (mod === 'pq') prCode = rec.source !== 'Direct' ? rec.source : null;
-  if (mod === 'pa' || mod === 'po') prCode = rec.prSource !== 'Direct' ? rec.prSource : null;
-
-  const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
-  const linkedPQs = prCode
-    ? state.pqs.filter((q) => q.source === prCode).slice(0, 6)
-    : mod === 'pq'
-    ? [rec]
-    : [];
-  const linkedPAs = prCode ? state.pas.filter((a) => a.prSource === prCode).slice(0, 3) : mod === 'pa' ? [rec] : [];
-  const linkedPOs = prCode ? state.pos.filter((o) => o.prSource === prCode).slice(0, 3) : mod === 'po' ? [rec] : [];
-
-  return `
-    <div class="modal-backdrop" data-action="close-modal-backdrop">
-      <div class="modal-card" style="width:940px">
-        <div class="modal-header">
-          <div>
-            <h3 class="modal-title">Procurement Flow Diagram — ${esc(rec.code || rec.quoteNo)}</h3>
-            <p class="modal-subtitle">End-to-end linkage across Purchase Requisition → Quotation → Purchase Approval → Purchase Order</p>
-          </div>
-          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
-        </div>
-        <div class="modal-body">
-          <div class="diagram-canvas">
-            <div class="diagram-node ${mod === 'pr' ? 'is-current' : ''}">
-              <div style="font-size:11px;color:var(--color-text-description)">Purchase Requisition</div>
-              <div style="font-weight:700;margin:4px 0">${esc(linkedPR ? linkedPR.code : 'Direct Quote')}</div>
-              <div style="font-size:12px">${linkedPR ? esc(linkedPR.mode + ' • ' + linkedPR.status) : 'No PR Source'}</div>
-            </div>
-            <div style="color:#8c8c8c">→</div>
-            <div style="display:flex;flex-direction:column;gap:8px;min-width:210px">
-              ${
-                linkedPQs.length
-                  ? linkedPQs
-                      .map(
-                        (q) => `
-                  <div class="diagram-node ${mod === 'pq' && q.id === rec.id ? 'is-current' : q.status === 'Selected' ? 'is-highlight' : ''}" style="padding:8px 10px;text-align:left">
-                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:12px">
-                      <span>${esc(q.quoteNo)}</span>
-                      <span>${esc(q.quoteOrder)}</span>
-                    </div>
-                    <div style="font-size:12px;color:var(--color-text-secondary)">${esc(q.vendorName)} • ${fmtMoney(q.amountDue)}</div>
-                  </div>`
-                      )
-                      .join('')
-                  : `<div class="diagram-node" style="color:var(--color-text-description)">No Quotations linked yet</div>`
-              }
-            </div>
-            <div style="color:#8c8c8c">→</div>
-            <div style="display:flex;flex-direction:column;gap:8px;min-width:170px">
-              ${
-                linkedPAs.length
-                  ? linkedPAs
-                      .map(
-                        (a) => `
-                  <div class="diagram-node ${mod === 'pa' && a.id === rec.id ? 'is-current' : a.status === 'Approved' ? 'is-highlight' : ''}">
-                    <div style="font-size:11px;color:var(--color-text-description)">Purchase Approval</div>
-                    <div style="font-weight:700;margin:3px 0">${esc(a.code)}</div>
-                    <div style="font-size:12px">${esc(a.chosenVendor)} (${esc(a.status)})</div>
-                  </div>`
-                      )
-                      .join('')
-                  : `<div class="diagram-node" style="color:var(--color-text-description)">Pending PA</div>`
-              }
-            </div>
-            <div style="color:#8c8c8c">→</div>
-            <div style="display:flex;flex-direction:column;gap:8px;min-width:170px">
-              ${
-                linkedPOs.length
-                  ? linkedPOs
-                      .map(
-                        (o) => `
-                  <div class="diagram-node ${mod === 'po' && o.id === rec.id ? 'is-current' : o.status === 'Approved' ? 'is-highlight' : ''}">
-                    <div style="font-size:11px;color:var(--color-text-description)">Purchase Order</div>
-                    <div style="font-weight:700;margin:3px 0">${esc(o.code)}</div>
-                    <div style="font-size:12px">${esc(o.chosenVendor)} (${esc(o.status)})</div>
-                  </div>`
-                      )
-                      .join('')
-                  : `<div class="diagram-node" style="border-style:dashed;color:var(--color-text-description)">No PO linked yet</div>`
-              }
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-primary" data-action="close-modal">Close</button>
-        </div>
-      </div>
-    </div>
-  `;
+  return renderUnifiedFlowModal(mod, rec, 'Procurement Flow Diagram');
 }
 
 export function renderPdfPreviewModal(mod, rec) {
@@ -931,4 +982,105 @@ export function renderActivityTimeline(activities) {
       })
       .join('')}
   </div>`;
+}
+
+
+export function renderRoleSwitcherModal() {
+  const cur = state.currentUser || { role: 'admin', name: 'Admin Admin', label: 'Admin Admin' };
+  const roles = [
+    {
+      role: 'admin',
+      name: 'Admin Admin',
+      label: 'Admin Admin',
+      desc: 'Can see everything and perform all actions across PR, Quotation, PA, and PO.',
+    },
+    {
+      role: 'requester',
+      name: 'Heng Dara',
+      label: 'Requester',
+      desc: 'Can only see Purchase Requisition. PR table shows only PRs requested by this requester.',
+    },
+    {
+      role: 'officer',
+      name: 'Hongchuon Naron',
+      label: 'Procurement Officer',
+      desc: 'Works on Approved PRs assigned by the Procurement Manager.',
+    },
+    {
+      role: 'manager',
+      name: 'Thol Khom',
+      label: 'Procurement Manager',
+      desc: 'Sees everything (PR, Quotation, PA, PO) and can assign Procurement Officers to PRs.',
+    },
+  ];
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="width:500px">
+        <div class="modal-header">
+          <span>Switch Prototype Role</span>
+          <button class="modal-close" data-action="close-modal">${icon.close(16)}</button>
+        </div>
+        <div class="modal-body" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+          ${roles
+            .map((r) => {
+              const isActive = cur.role === r.role;
+              return `
+                <div style="border:1px solid ${isActive ? 'var(--color-primary)' : 'var(--color-border-secondary)'};background:${isActive ? 'var(--color-primary-bg)' : '#ffffff'};border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                    <strong style="font-size:14px">${esc(r.label)}</strong>
+                    <button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-default'}" style="height:28px;padding:0 12px;font-size:13px" data-action="switch-user-role" data-role="${r.role}" data-name="${esc(r.name)}" data-label="${esc(r.label)}">
+                      ${isActive ? 'Active' : 'Select'}
+                    </button>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--color-text-secondary)">${esc(r.desc)}</div>
+                </div>`;
+            })
+            .join('')}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-action="close-modal">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPRAssignOfficerModal(m) {
+  const pr = getRecord('pr', m.id);
+  if (!pr) return '';
+  const officers = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith'];
+  const selected = m.selectedOfficer ?? pr.assignedOfficer ?? '';
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-card" style="width:440px">
+        <div class="modal-header">
+          <span>Assign Procurement Officer — ${esc(pr.code)}</span>
+          <button class="modal-close" data-action="close-modal">${icon.close(16)}</button>
+        </div>
+        <div class="modal-body" style="padding:16px 20px">
+          <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">
+            Requester: <strong>${esc(pr.requester)}</strong> · BU: <strong>${esc(pr.bu)}</strong>
+          </div>
+          <div class="form-field" style="margin-bottom:0">
+            <label class="form-label">Select Procurement Officer</label>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+              ${officers
+                .map(
+                  (off) => `
+                <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid ${selected === off ? 'var(--color-primary)' : 'var(--color-border-secondary)'};background:${selected === off ? 'var(--color-primary-bg)' : '#fff'};border-radius:8px;cursor:pointer">
+                  <input type="radio" name="pr-assign-officer" value="${esc(off)}" ${selected === off ? 'checked' : ''} data-action="pr-pick-assign-officer" />
+                  <span style="font-size:14px;font-weight:${selected === off ? '600' : '400'}">${esc(off)}</span>
+                </label>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-action="close-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" data-action="pr-submit-assign-officer" data-id="${esc(pr.id)}">Assign</button>
+        </div>
+      </div>
+    </div>
+  `;
 }

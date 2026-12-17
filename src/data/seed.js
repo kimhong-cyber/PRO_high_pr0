@@ -7,65 +7,126 @@ export const PRO_MANAGERS = [
   { name: 'Thol Khom', code: '003015' },
   { name: 'Pheun Reach', code: '003190' },
 ];
+export const PROCUREMENT_OFFICERS = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith'];
 
 export const ITEM_CATEGORIES = [
-  { id: 'Items', label: 'Items', isGroupHeader: true },
-  { id: 'Raw Materials', label: 'Raw Materials' },
-  { id: 'Services', label: 'Services' },
-  { id: 'Merchandise Goods', label: 'Merchandise Goods' },
-  { id: 'AUC-IT Equipment', label: 'AUC-IT Equipment', defaultActive: true },
-  { id: 'AUC-Furniture', label: 'AUC-Furniture' },
-  { id: 'AUC-Leasehold Improv', label: 'AUC-Leasehold Improv' },
-  { id: 'AUC-Software', label: 'AUC-Software' },
-  { id: 'AUC-Trademark', label: 'AUC-Trademark' },
-  { id: 'Fixed Asset Item', label: 'Fixed Asset Item' },
-  { id: 'Cleaning Supplies', label: 'Cleaning Supplies' },
-  { id: 'Refreshment Supplies', label: 'Refreshment Supplies' },
-  { id: 'Uniform', label: 'Uniform' },
-  { id: 'Inventory', label: 'Inventory' },
+  { id: 'Items', label: 'All Categories', isGroupHeader: true, subCategories: [] },
+  {
+    id: 'Raw Materials Food',
+    label: 'Raw Materials Food',
+    subCategories: ['Fresh', 'Main Ingredients', 'Functional Additives and Texturizers', 'Seasoning and Flavor'],
+  },
+  {
+    id: 'Restaurant Food and Beverages',
+    label: 'Restaurant Food and Beverages',
+    subCategories: ['Food', 'Beverages'],
+  },
+  {
+    id: 'Raw Materials Packaging',
+    label: 'Raw Materials Packaging',
+    subCategories: ['Paper and Cardboard', 'Plastics'],
+  },
+  {
+    id: 'Packaging Materials',
+    label: 'Packaging Materials',
+    subCategories: ['Paper and Paperboard Packaging', 'Plastic Packaging', 'Metal Packaging', 'Seasonal Packaging'],
+  },
+  {
+    id: 'Operations Support',
+    label: 'Operations Support',
+    subCategories: ['Operating Supplies', 'Operating Tools & Smallwares'],
+  },
+  {
+    id: 'Spare Parts',
+    label: 'Spare Parts',
+    subCategories: ['Vehicles', 'Machineries'],
+  },
+  {
+    id: 'Capital Expenditure (CapEx)',
+    label: 'Capital Expenditure (CapEx)',
+    subCategories: ['Construction', 'Machinery and Equipment', 'Vehicles & Fleet'],
+  },
+  {
+    id: 'Trading Goods',
+    label: 'Trading Goods',
+    subCategories: ['Beverages', 'Processed and Packaged Foods', 'Seasonings/Flavorings'],
+  },
+  {
+    id: 'Services',
+    label: 'Services',
+    subCategories: ['Garages Service', 'Logistics & Transportation', 'Professional Services'],
+  },
+  {
+    id: 'Sales and Marketing Materials',
+    label: 'Sales and Marketing Materials',
+    subCategories: ['Marketing Materials', 'Trade Materials'],
+  },
+  {
+    id: 'IT Infrastructure & Software',
+    label: 'IT Infrastructure & Software',
+    defaultActive: true,
+    subCategories: ['IT Hardware', 'IT Software'],
+  },
 ];
 
+export const PROCUREMENT_CATEGORIES = ITEM_CATEGORIES.filter((c) => !c.isGroupHeader);
+
 export const CATALOG_ITEMS = [
-  // AUC-IT Equipment
-  { code: 'FI04000001', name: 'Laptop', category: 'AUC-IT Equipment', kind: 'Item', price: 1200, uom: 'Unit', defaultBudget: 'IT-CCP01' },
-  { code: 'IT000087', name: 'Microsoft Surface Pen', category: 'AUC-IT Equipment', kind: 'Item', price: 77, uom: 'Unit', defaultBudget: 'IT-CCP01' },
-  { code: 'IT000088', name: 'Microsoft Surface Wireless Mouse', category: 'AUC-IT Equipment', kind: 'Item', price: 20, uom: 'Unit', defaultBudget: 'IT-CCP01' },
-  { code: 'IT000091', name: 'Speed Doom CCTV', category: 'AUC-IT Equipment', kind: 'Item', price: 105, uom: 'Unit', defaultBudget: 'IT-INF02' },
-  { code: 'IT000092', name: 'CCTV Bullet', category: 'AUC-IT Equipment', kind: 'Item', price: 81, uom: 'EA', defaultBudget: 'IT-INF02' },
-  { code: 'IT000093', name: 'IT Trunk', category: 'AUC-IT Equipment', kind: 'Item', price: 0.21, uom: 'M', defaultBudget: 'IT-INF02' },
-  { code: 'IT000094', name: 'Electrical Port Panel', category: 'AUC-IT Equipment', kind: 'Item', price: 8.5, uom: 'Unit', defaultBudget: 'IT-INF02' },
-  { code: 'FI04000002', name: 'Computer (1set)', category: 'AUC-IT Equipment', kind: 'Item', price: 1200, uom: 'Set', defaultBudget: 'IT-CCP01' },
-  // Merchandise Goods
-  { code: 'FG000001', name: 'Vital 350mL, OEM (AM)', category: 'Merchandise Goods', kind: 'Item', price: 1.93, uom: 'Case', defaultBudget: 'OPS-012' },
-  { code: 'FG000002', name: 'Vital 500mL, Bottled Water', category: 'Merchandise Goods', kind: 'Item', price: 2.40, uom: 'Case', defaultBudget: 'OPS-012' },
-  // AUC-Furniture
-  { code: 'FN01000012', name: 'Ergonomic Office Chair', category: 'AUC-Furniture', kind: 'Item', price: 185, uom: 'Unit', defaultBudget: 'ADM-005' },
-  { code: 'FN01000015', name: 'Executive Work Desk 160cm', category: 'AUC-Furniture', kind: 'Item', price: 320, uom: 'Unit', defaultBudget: 'ADM-005' },
-  // AUC-Software
-  { code: 'SW02000004', name: 'Adobe Creative Cloud Annual License', category: 'AUC-Software', kind: 'Item', price: 660, uom: 'License', defaultBudget: 'MKT-004' },
-  { code: 'SW02000009', name: 'Microsoft 365 Business Premium', category: 'AUC-Software', kind: 'Item', price: 264, uom: 'License', defaultBudget: 'IT-CCP01' },
-  // Cleaning Supplies
-  { code: 'CI04000047', name: 'Mop - Head', category: 'Cleaning Supplies', kind: 'Item', price: 12, uom: 'Unit', defaultBudget: 'ADM-005' },
-  { code: 'CI04000048', name: 'Industrial Floor Sanitizer 5L', category: 'Cleaning Supplies', kind: 'Item', price: 18, uom: 'Unit', defaultBudget: 'ADM-005' },
-  // Refreshment Supplies
-  { code: 'RF01000003', name: 'Arabica Espresso Beans 1kg', category: 'Refreshment Supplies', kind: 'Item', price: 24, uom: 'Pack', defaultBudget: 'HRM-003' },
-  // Uniform
-  { code: 'UN01000011', name: 'Corporate Polo Shirt (Embroidered)', category: 'Uniform', kind: 'Item', price: 15, uom: 'EA', defaultBudget: 'HRM-003' },
-  // Raw Materials
-  { code: 'RM03000021', name: 'PET Preform 28mm Clear', category: 'Raw Materials', kind: 'Item', price: 420, uom: 'Box', defaultBudget: 'OPS-012' },
-  // Fixed Asset Item
-  { code: 'FA05000007', name: 'Network Rack 42U Cabinet', category: 'Fixed Asset Item', kind: 'Item', price: 890, uom: 'Unit', defaultBudget: 'IT-INF02' },
-  // AUC-Leasehold Improv
-  { code: 'LH01000003', name: 'Acoustic Partition Glass Panel', category: 'AUC-Leasehold Improv', kind: 'Item', price: 450, uom: 'Unit', defaultBudget: 'ADM-005' },
-  // AUC-Trademark
-  { code: 'TM01000001', name: 'Brand Trademark Filing Package', category: 'AUC-Trademark', kind: 'Item', price: 750, uom: 'Unit', defaultBudget: 'MKT-004' },
-  // Inventory
-  { code: 'IN01000008', name: 'Thermal Barcode Label Roll', category: 'Inventory', kind: 'Item', price: 9.5, uom: 'Box', defaultBudget: 'OPS-012' },
+  // IT Infrastructure & Software
+  { code: 'FI04000001', name: 'Laptop', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 1200, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000087', name: 'Microsoft Surface Pen', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 77, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000088', name: 'Microsoft Surface Wireless Mouse', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 20, uom: 'Unit', defaultBudget: 'IT-CCP01' },
+  { code: 'IT000091', name: 'Speed Doom CCTV', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 105, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  { code: 'IT000092', name: 'CCTV Bullet', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 81, uom: 'EA', defaultBudget: 'IT-INF02' },
+  { code: 'IT000093', name: 'IT Trunk', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 0.21, uom: 'M', defaultBudget: 'IT-INF02' },
+  { code: 'IT000094', name: 'Electrical Port Panel', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 8.5, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  { code: 'FI04000002', name: 'Computer (1set)', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 1200, uom: 'Set', defaultBudget: 'IT-CCP01' },
+  { code: 'FA05000007', name: 'Network Rack 42U Cabinet', category: 'IT Infrastructure & Software', subCategory: 'IT Hardware', kind: 'Item', price: 890, uom: 'Unit', defaultBudget: 'IT-INF02' },
+  { code: 'SW02000004', name: 'Adobe Creative Cloud Annual License', category: 'IT Infrastructure & Software', subCategory: 'IT Software', kind: 'Item', price: 660, uom: 'License', defaultBudget: 'MKT-004' },
+  { code: 'SW02000009', name: 'Microsoft 365 Business Premium', category: 'IT Infrastructure & Software', subCategory: 'IT Software', kind: 'Item', price: 264, uom: 'License', defaultBudget: 'IT-CCP01' },
+  // Raw Materials Food
+  { code: 'RMF00001', name: 'Fresh Chicken Breast (Chilled)', category: 'Raw Materials Food', subCategory: 'Fresh', kind: 'Item', price: 4.5, uom: 'Unit', defaultBudget: 'OPS-012' },
+  { code: 'RMF00002', name: 'Refined Palm Frying Oil 20L', category: 'Raw Materials Food', subCategory: 'Main Ingredients', kind: 'Item', price: 28, uom: 'Unit', defaultBudget: 'OPS-012' },
+  { code: 'RMF00003', name: 'Food Grade Stabilizer Blend', category: 'Raw Materials Food', subCategory: 'Functional Additives and Texturizers', kind: 'Item', price: 45, uom: 'Pack', defaultBudget: 'OPS-012' },
+  { code: 'RMF00004', name: 'Dehydrated Garlic Powder 5kg', category: 'Raw Materials Food', subCategory: 'Seasoning and Flavor', kind: 'Item', price: 32, uom: 'Pack', defaultBudget: 'OPS-012' },
+  // Restaurant Food and Beverages
+  { code: 'RF01000003', name: 'Arabica Espresso Beans 1kg', category: 'Restaurant Food and Beverages', subCategory: 'Beverages', kind: 'Item', price: 24, uom: 'Pack', defaultBudget: 'HRM-003' },
+  { code: 'RF01000005', name: 'Frozen French Fries 10kg', category: 'Restaurant Food and Beverages', subCategory: 'Food', kind: 'Item', price: 22, uom: 'Box', defaultBudget: 'OPS-012' },
+  // Raw Materials Packaging
+  { code: 'RM03000021', name: 'PET Preform 28mm Clear', category: 'Raw Materials Packaging', subCategory: 'Plastics', kind: 'Item', price: 420, uom: 'Box', defaultBudget: 'OPS-012' },
+  { code: 'RM03000025', name: 'Corrugated Kraft Liner Roll', category: 'Raw Materials Packaging', subCategory: 'Paper and Cardboard', kind: 'Item', price: 195, uom: 'Unit', defaultBudget: 'OPS-012' },
+  // Packaging Materials
+  { code: 'PK01000001', name: 'Corrugated Shipping Carton 40x30', category: 'Packaging Materials', subCategory: 'Paper and Paperboard Packaging', kind: 'Item', price: 0.85, uom: 'EA', defaultBudget: 'OPS-012' },
+  { code: 'PK01000002', name: 'HDPE Rigid Bottle 500mL', category: 'Packaging Materials', subCategory: 'Plastic Packaging', kind: 'Item', price: 0.18, uom: 'EA', defaultBudget: 'OPS-012' },
+  { code: 'PK01000003', name: 'Aluminum Beverage Can 330mL', category: 'Packaging Materials', subCategory: 'Metal Packaging', kind: 'Item', price: 0.14, uom: 'EA', defaultBudget: 'OPS-012' },
+  { code: 'PK01000004', name: 'Festive Gift Box Packaging', category: 'Packaging Materials', subCategory: 'Seasonal Packaging', kind: 'Item', price: 3.5, uom: 'EA', defaultBudget: 'MKT-004' },
+  // Operations Support
+  { code: 'CI04000047', name: 'Mop - Head', category: 'Operations Support', subCategory: 'Operating Supplies', kind: 'Item', price: 12, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'CI04000048', name: 'Industrial Floor Sanitizer 5L', category: 'Operations Support', subCategory: 'Operating Supplies', kind: 'Item', price: 18, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'IN01000008', name: 'Thermal Barcode Label Roll', category: 'Operations Support', subCategory: 'Operating Supplies', kind: 'Item', price: 9.5, uom: 'Box', defaultBudget: 'OPS-012' },
+  { code: 'UN01000011', name: 'Corporate Polo Shirt (Embroidered)', category: 'Operations Support', subCategory: 'Operating Supplies', kind: 'Item', price: 15, uom: 'EA', defaultBudget: 'HRM-003' },
+  { code: 'FN01000012', name: 'Ergonomic Office Chair', category: 'Operations Support', subCategory: 'Operating Tools & Smallwares', kind: 'Item', price: 185, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'FN01000015', name: 'Executive Work Desk 160cm', category: 'Operations Support', subCategory: 'Operating Tools & Smallwares', kind: 'Item', price: 320, uom: 'Unit', defaultBudget: 'ADM-005' },
+  // Spare Parts
+  { code: 'SP01000001', name: 'Truck Alternator Assembly 24V', category: 'Spare Parts', subCategory: 'Vehicles', kind: 'Item', price: 245, uom: 'Unit', defaultBudget: 'OPS-012' },
+  { code: 'SP01000002', name: 'Conveyor Drive Belt V-Type', category: 'Spare Parts', subCategory: 'Machineries', kind: 'Item', price: 68, uom: 'Unit', defaultBudget: 'OPS-012' },
+  // Capital Expenditure (CapEx)
+  { code: 'LH01000003', name: 'Acoustic Partition Glass Panel', category: 'Capital Expenditure (CapEx)', subCategory: 'Construction', kind: 'Item', price: 450, uom: 'Unit', defaultBudget: 'ADM-005' },
+  { code: 'CX01000002', name: 'Industrial Bottling Filler Unit', category: 'Capital Expenditure (CapEx)', subCategory: 'Machinery and Equipment', kind: 'Item', price: 14500, uom: 'Unit', defaultBudget: 'OPS-012' },
+  { code: 'CX01000003', name: 'Delivery Refrigerated Van', category: 'Capital Expenditure (CapEx)', subCategory: 'Vehicles & Fleet', kind: 'Item', price: 32000, uom: 'Unit', defaultBudget: 'OPS-012' },
+  // Trading Goods
+  { code: 'FG000001', name: 'Vital 350mL, OEM (AM)', category: 'Trading Goods', subCategory: 'Beverages', kind: 'Item', price: 1.93, uom: 'Case', defaultBudget: 'OPS-012' },
+  { code: 'FG000002', name: 'Vital 500mL, Bottled Water', category: 'Trading Goods', subCategory: 'Beverages', kind: 'Item', price: 2.40, uom: 'Case', defaultBudget: 'OPS-012' },
+  { code: 'TG000003', name: 'Instant Noodle Pack (24x)', category: 'Trading Goods', subCategory: 'Processed and Packaged Foods', kind: 'Item', price: 8.5, uom: 'Case', defaultBudget: 'OPS-012' },
+  { code: 'TG000004', name: 'Oyster Cooking Sauce 750mL', category: 'Trading Goods', subCategory: 'Seasonings/Flavorings', kind: 'Item', price: 14.2, uom: 'Case', defaultBudget: 'OPS-012' },
+  // Sales and Marketing Materials
+  { code: 'TM01000001', name: 'Product Brochure & Flyer Pack', category: 'Sales and Marketing Materials', subCategory: 'Marketing Materials', kind: 'Item', price: 220, uom: 'Pack', defaultBudget: 'MKT-004' },
+  { code: 'SM01000002', name: 'In-Store POSM Display Stand', category: 'Sales and Marketing Materials', subCategory: 'Trade Materials', kind: 'Item', price: 140, uom: 'Unit', defaultBudget: 'MKT-004' },
   // Services (recorded in SAP)
-  { code: 'SV01000001', name: 'Annual Firewall Security Maintenance', category: 'Services', kind: 'Service', price: 1450, uom: 'Service', defaultBudget: 'IT-INF02' },
-  { code: 'SV01000002', name: 'Office HVAC Preventive Servicing', category: 'Services', kind: 'Service', price: 680, uom: 'Service', defaultBudget: 'ADM-005' },
-  { code: 'SV01000003', name: 'Fleet GPS Calibration & Support', category: 'Services', kind: 'Service', price: 320, uom: 'Service', defaultBudget: 'OPS-012' },
-  { code: 'SV01000004', name: 'Warehouse Pest Control Contract', category: 'Services', kind: 'Service', price: 240, uom: 'Service', defaultBudget: 'OPS-012' },
+  { code: 'SV01000001', name: 'Annual Firewall Security Maintenance', category: 'Services', subCategory: 'Professional Services', kind: 'Service', price: 1450, uom: 'Service', defaultBudget: 'IT-INF02' },
+  { code: 'SV01000002', name: 'Office HVAC Preventive Servicing', category: 'Services', subCategory: 'Professional Services', kind: 'Service', price: 680, uom: 'Service', defaultBudget: 'ADM-005' },
+  { code: 'SV01000003', name: 'Fleet Engine Diagnostics & Overhaul', category: 'Services', subCategory: 'Garages Service', kind: 'Service', price: 320, uom: 'Service', defaultBudget: 'OPS-012' },
+  { code: 'SV01000004', name: 'Outsource Freight Delivery Contract', category: 'Services', subCategory: 'Logistics & Transportation', kind: 'Service', price: 540, uom: 'Service', defaultBudget: 'OPS-012' },
 ];
 
 export const PRESERVICE_TEMPLATES = [
@@ -216,6 +277,7 @@ export const VENDORS = [
 ];
 
 const REQUESTERS = [
+  { name: 'Heng Dara', id: '005102', role: 'Operations Executive', func: 'OPS', phone: '012889900' },
   { name: 'Chea Sokdara', id: '004921', role: 'Supervisor, Graphic Design', func: 'MKT', phone: '098765434' },
   { name: 'Sokha Chenda', id: '004112', role: 'IT Infrastructure Lead', func: 'ICT', phone: '012445678' },
   { name: 'Vannak Sophal', id: '003884', role: 'Operations Coordinator', func: 'OPS', phone: '093812345' },
@@ -451,6 +513,10 @@ export function buildSeedData() {
       sapStatus,
       claimedBy: i === 2 ? 'Admin Admin' : null,
       assignedTo: 'Kauv Seth Pisal',
+      assignedOfficer: isDraft ? '' : i % 4 === 0 ? '' : PROCUREMENT_OFFICERS[i % PROCUREMENT_OFFICERS.length],
+      managerSeen: isDraft ? true : i % 4 !== 0,
+      officerSeen: i % 3 !== 0,
+      category: isSrv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === items[0]?.code)?.category || 'IT Infrastructure & Software'),
       taskStartedDate: `${expectedDt} 10:55:11`,
       taskEndDate: `${expectedDt} 10:55:11`,
       items,
@@ -558,6 +624,7 @@ export function buildSeedData() {
       id: code,
       quoteNo: code,
       quoteOrder,
+      category: CATALOG_ITEMS.find((c) => c.code === baseItems[0]?.code)?.category || 'IT Infrastructure & Software',
       vendorId: vendor.id,
       vendorName: vendor.name,
       vendorType: vendor.type,

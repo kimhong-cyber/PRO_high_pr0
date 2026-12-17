@@ -1,6 +1,8 @@
 import { ASSETS } from '../icons.js';
+import { state } from '../store.js';
 
 export function renderProHome() {
+  const isRequester = state.currentUser?.role === 'requester';
   const cards = [
     {
       mod: 'pr',
@@ -28,9 +30,11 @@ export function renderProHome() {
     },
   ];
 
+  const visibleCards = isRequester ? cards.filter((c) => c.mod === 'pr') : cards;
+
   return `
     <main class="pro-home">
-      ${cards
+      ${visibleCards
         .map(
           (c) => `
         <button class="pro-card" data-action="enter-module" data-mod="${c.mod}">

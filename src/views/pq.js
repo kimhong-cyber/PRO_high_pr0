@@ -9,6 +9,7 @@ import {
   COMPANIES,
   VENDORS,
   CATALOG_ITEMS,
+  PROCUREMENT_CATEGORIES,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import { renderCodeCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
@@ -44,7 +45,8 @@ export function getFilteredPQs() {
     );
   }
   if (flt.company) rows = rows.filter((r) => r.company === flt.company);
-  if (flt.quoteOrder) rows = rows.filter((r) => r.quoteOrder === flt.quoteOrder);
+  if (flt.createdBy) rows = rows.filter((r) => r.createdBy === flt.createdBy);
+  if (flt.category) rows = rows.filter((r) => r.category === flt.category);
   if (flt.source) {
     rows = rows.filter((r) => (flt.source === 'Direct' ? r.source === 'Direct' : r.source !== 'Direct'));
     if (flt.source === 'PR' && (flt.sourcePrSearch || '').trim()) {
@@ -193,13 +195,13 @@ export function renderPQList() {
             style: 'min-width:105px',
           })}
           ${renderAntSelect({
-            id: 'pq-flt-order',
-            value: flt.quoteOrder,
-            placeholder: 'Quote Order',
-            options: [{ value: '', label: 'All Orders' }, ...['1st Offer', '2nd Offer', '3rd Offer', '4th Offer'].map((o) => ({ value: o, label: o }))],
+            id: 'pq-flt-created',
+            value: flt.createdBy || '',
+            placeholder: 'All Officer',
+            options: [{ value: '', label: 'All Officer' }, ...[...new Set(state.pqs.map((q) => q.createdBy).filter(Boolean))].sort().map((u) => ({ value: u, label: u }))],
             variant: 'filled',
             onSelectType: 'filter-select',
-            payload: { mod: 'pq', key: 'quoteOrder' },
+            payload: { mod: 'pq', key: 'createdBy' },
             style: 'min-width:124px',
           })}
           ${renderAntSelect({
@@ -216,6 +218,16 @@ export function renderPQList() {
             payload: { mod: 'pq', key: 'source' },
             style: 'min-width:100px',
           })}
+          ${renderAntSelect({
+            id: 'pq-flt-category',
+            value: flt.category || '',
+            placeholder: 'Category',
+            options: [{ value: '', label: 'All Categories' }, ...PROCUREMENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))],
+            variant: 'filled',
+            onSelectType: 'filter-select',
+            payload: { mod: 'pq', key: 'category' },
+            style: 'min-width:130px',
+          })}
           <button class="date-range-trigger ${flt.dateFrom || flt.dateTo ? 'is-active' : ''}" data-action="open-date-range" data-mod="pq">
             <span>${flt.dateFrom || flt.dateTo ? `${flt.dateFrom || '...'} → ${flt.dateTo || '...'}` : 'Issued Date Range'}</span>
             <span style="color:var(--color-text-description);display:inline-flex">${icon.calendar(14)}</span>
@@ -226,7 +238,7 @@ export function renderPQList() {
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           ${
-            flt.search || flt.company || flt.quoteOrder || flt.source || flt.dateFrom || flt.dateTo || advActive || colFilterActive
+            flt.search || flt.company || flt.createdBy || flt.source || flt.category || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pq">Clear filters</button>`
               : ''
           }
@@ -248,6 +260,7 @@ export function renderPQList() {
               <col style="width:165px" />
               <col style="width:116px" />
               <col style="width:108px" />
+              <col style="width:172px" />
               <col style="width:140px" />
               <col style="width:60px" />
               <col style="width:112px" />
@@ -263,6 +276,7 @@ export function renderPQList() {
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
                 <th>Source</th>
+                <th>${renderFilterHeader('pq', 'category', 'Category')}</th>
                 <th>Vendor Ref</th>
                 <th>${renderSortHeader('pq', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pq', 'issuedDate', 'Issued Date')}</th>
@@ -275,7 +289,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -309,6 +323,7 @@ export function renderPQList() {
                                   : `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
                               }
                             </td>
+                            <td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>
                             <td>${esc(r.vendorRef)}</td>
                             <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
                             <td>${esc(r.issuedDate)}</td>

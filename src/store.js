@@ -1,4 +1,4 @@
-import { buildSeedData, PRO_MANAGERS } from './data/seed.js';
+import { buildSeedData, PRO_MANAGERS, PROCUREMENT_OFFICERS, CATALOG_ITEMS } from './data/seed.js';
 import { nowTimestamp, todayDate } from './icons.js';
 
 const STORAGE_KEY = 'ies_pro_prototype_v1';
@@ -22,6 +22,25 @@ function loadPersisted() {
             }
           });
         }
+        parsed.prs.forEach((pr, idx) => {
+          if (pr.assignedOfficer === undefined) {
+            pr.assignedOfficer = pr.status === 'Drafted' ? '' : idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
+          }
+          if (pr.managerSeen === undefined) {
+            pr.managerSeen = Boolean(pr.assignedOfficer) || pr.status === 'Drafted';
+          }
+          if (pr.officerSeen === undefined) {
+            pr.officerSeen = false;
+          }
+          if (!pr.category) {
+            pr.category = pr.srv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === pr.items?.[0]?.code)?.category || 'IT Infrastructure & Software');
+          }
+        });
+        parsed.pqs.forEach((pq) => {
+          if (!pq.category) {
+            pq.category = CATALOG_ITEMS.find((c) => c.code === pq.items?.[0]?.code)?.category || 'IT Infrastructure & Software';
+          }
+        });
         return parsed;
       }
     }
@@ -40,8 +59,11 @@ function createDefaultListFilters() {
       search: '',
       company: '',
       func: '',
+      officer: '',
+      category: '',
       dateFrom: '',
       dateTo: '',
+      myTask: false,
       adv: { requester: '', company: '', func: '', mode: '', reqDateFrom: '', reqDateTo: '', prStatus: '', sapStatus: '' },
       colFilters: {},
       sortField: '',
@@ -54,8 +76,9 @@ function createDefaultListFilters() {
       statusTab: 'All',
       search: '',
       company: '',
-      quoteOrder: '',
+      createdBy: '',
       source: '',
+      category: '',
       dateFrom: '',
       dateTo: '',
       myTask: false,
@@ -122,6 +145,9 @@ export const state = {
   },
 
   listFilter: createDefaultListFilters(),
+
+  // Active prototype role/user
+  currentUser: { role: 'admin', name: 'Admin Admin', label: 'Admin Admin' },
 
   // Draft/Form working states keyed by tabId
   forms: {},
@@ -217,12 +243,17 @@ export function resetDemoData() {
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
   state.pqCompareMode = null;
+  state.currentUser = { role: 'admin', name: 'Admin Admin', label: 'Admin Admin' };
   persist();
   addToast({ title: 'Demo Data Restored', message: 'Reset to default PR, PQ, PA, and PO records.', type: 'info' });
 }
 
 export function goModule(mod) {
   state.module = mod;
+  if (mod && state.activeTab[mod]) {
+    state.activeTab[mod] = `${mod}-list`;
+  }
+  state.drawer = null;
   state.rowMenu = null;
   state.colFilterMenu = null;
   state.advFilterMenu = null;
@@ -373,10 +404,10 @@ export function savePRForm(form, asDraft = false, editId = null) {
     id: code,
     formNo: asDraft ? 'Drafted' : code,
     code,
-    requester: 'Admin Admin',
-    requesterId: '004921',
-    requesterRole: 'Procurement Admin',
-    requesterPhone: '098765434',
+    requester: state.currentUser?.name || 'Admin Admin',
+    requesterId: state.currentUser?.role === 'requester' ? '005102' : '004921',
+    requesterRole: state.currentUser?.role === 'requester' ? 'Operations Executive' : 'Procurement Admin',
+    requesterPhone: state.currentUser?.role === 'requester' ? '012889900' : '098765434',
     bu: form.company || 'OFL',
     func: 'PRO',
     reason: form.reason || '',
@@ -394,6 +425,10 @@ export function savePRForm(form, asDraft = false, editId = null) {
     sapStatus: 'Blank',
     claimedBy: null,
     assignedTo: 'Kauv Seth Pisal',
+    assignedOfficer: '',
+    managerSeen: false,
+    officerSeen: false,
+    category: isSrv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === items[0]?.code)?.category || items[0]?.category || 'IT Infrastructure & Software'),
     taskStartedDate: ts,
     taskEndDate: ts,
     items,
@@ -444,6 +479,69 @@ export function postPRToSAP(prId) {
     linkModule: 'pr',
     linkId: pr.id,
   });
+}
+
+export function setCurrentUser(user) {
+  state.currentUser = { ...user };
+  state.module = 'home';
+  state.activeTab = { pr: 'pr-list', pq: 'pq-list', pa: 'pa-list', po: 'po-list' };
+  state.drawer = null;
+  state.modal = null;
+  state.rowMenu = null;
+  state.colFilterMenu = null;
+  state.advFilterMenu = null;
+  state.selectMenu = null;
+  state.dateRangeMenu = null;
+  state.vendorColMenu = null;
+  state.pqCompareMode = null;
+  state.listFilter.pr.page = 1;
+  state.listFilter.pr.statusTab = 'All';
+  state.listFilter.pr.myTask = false;
+  notify();
+}
+
+export function markPRManagerSeen(prId) {
+  if (state.currentUser?.role !== 'manager') return;
+  const pr = state.prs.find((p) => p.id === prId);
+  if (pr && !pr.managerSeen) {
+    pr.managerSeen = true;
+    persist();
+  }
+}
+
+export function markPROfficerSeen(prId) {
+  if (state.currentUser?.role !== 'officer') return;
+  const pr = state.prs.find((p) => p.id === prId);
+  if (pr && !pr.officerSeen) {
+    pr.officerSeen = true;
+    persist();
+  }
+}
+
+export function assignPROfficer(prId, officerName) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  pr.assignedOfficer = officerName || '';
+  pr.managerSeen = true;
+  pr.officerSeen = false;
+  if (officerName) {
+    pr.activities.push({
+      title: `Assigned to ${officerName}`,
+      actor: state.currentUser?.name || 'Thol Khom',
+      role: 'Procurement Manager',
+      time: nowTimestamp(),
+      status: 'Pending',
+      comment: `Assigned PR to Procurement Officer ${officerName}.`,
+    });
+  }
+  persist();
+  addToast({
+    title: officerName ? `${pr.code} Assigned` : `${pr.code} Unassigned`,
+    message: officerName ? `Assigned ${pr.code} to ${officerName}.` : `Removed Procurement Officer assignment from ${pr.code}.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+  });
+  notify();
 }
 
 export function claimPR(prId) {
@@ -614,6 +712,7 @@ export function savePQForm(form, editId = null) {
     id: code,
     quoteNo: code,
     quoteOrder,
+    category: CATALOG_ITEMS.find((c) => c.code === items[0]?.code)?.category || items[0]?.category || 'IT Infrastructure & Software',
     quoteGroupId,
     parentQuoteId,
     vendorId: form.vendorId || 'V-CUSTOM',
@@ -641,7 +740,7 @@ export function savePQForm(form, editId = null) {
     vatPct,
     vatAmt,
     amountDue,
-    createdBy: 'Admin Admin',
+    createdBy: state.currentUser?.name || 'Admin Admin',
     source: sourceLabel,
     company,
     status: 'Pending',
@@ -761,7 +860,7 @@ export function savePAForm(form, asDraft = false) {
     freightFee: Number(form.freightFee || 0),
     clearanceFee: Number(form.clearanceFee || 0),
     prSource: awardedItems[0]?.source || 'PR-000014',
-    createdBy: 'Admin Admin',
+    createdBy: state.currentUser?.name || 'Admin Admin',
     requesterName: 'Chea Sokdara',
     requesterId: '004921',
     requesterRole: 'Supervisor, Graphic Design',
@@ -823,6 +922,31 @@ export function approvePA(paId, comment, files = []) {
   if (!pa) return;
   pa.status = 'Approved';
   pa.claimedBy = null;
+
+  // Update Quotation statuses: winning vendor's chosen PQ -> Selected, rest in comparison -> Rejected
+  const winningPqIds = new Set(
+    [pa.chosenPq, ...(pa.summaryItems || []).map((x) => x.chosenPq)].filter(Boolean)
+  );
+  const comparedPqIds = new Set();
+  (pa.compVendors || pa.vendors || []).forEach((v) => {
+    if (v.firstPq) comparedPqIds.add(v.firstPq);
+    if (v.lastPq) comparedPqIds.add(v.lastPq);
+  });
+  state.pqs.forEach((pq) => {
+    const inComparison =
+      winningPqIds.has(pq.id) ||
+      winningPqIds.has(pq.quoteNo) ||
+      comparedPqIds.has(pq.id) ||
+      comparedPqIds.has(pq.quoteNo) ||
+      (pa.prSource && pa.prSource !== 'Direct' && pq.source === pa.prSource);
+    if (!inComparison) return;
+    if (winningPqIds.has(pq.id) || winningPqIds.has(pq.quoteNo)) {
+      pq.status = 'Selected';
+    } else if (pq.status !== 'Voided') {
+      pq.status = 'Rejected';
+    }
+  });
+
   pa.activities.push({
     title: 'PRO Unit Manager Reviewed',
     actor: 'Admin Admin',
@@ -997,7 +1121,7 @@ export function savePOForm(form, asDraft = false, editId = null) {
     prSource,
     chosenPq,
     linkedPaId: form.linkedPaId || null,
-    createdBy: 'Admin Admin',
+    createdBy: state.currentUser?.name || 'Admin Admin',
     status: asDraft ? 'Drafted' : 'Pending',
     claimedBy: null,
     assignedTo: 'Kauv Seth Pisal',

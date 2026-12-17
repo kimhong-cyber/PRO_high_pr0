@@ -18,6 +18,10 @@ import {
   addToast,
   dismissToast,
   resetDemoData,
+  setCurrentUser,
+  markPRManagerSeen,
+  markPROfficerSeen,
+  assignPROfficer,
   savePRForm,
   postPRToSAP,
   claimPR,
@@ -53,6 +57,8 @@ import {
   renderDiagramModal,
   renderPdfPreviewModal,
   renderConfirmModal,
+  renderRoleSwitcherModal,
+  renderPRAssignOfficerModal,
 } from './components/shell.js';
 import { renderProHome } from './views/home.js';
 import {
@@ -206,6 +212,8 @@ function renderActiveModal() {
   if (m.type === 'po-picker') return renderPOPickerModal(m);
   if (m.type === 'po-approval') return renderPOApprovalModal(m);
   if (m.type === 'confirm') return renderConfirmModal(m);
+  if (m.type === 'role-switcher') return renderRoleSwitcherModal();
+  if (m.type === 'pr-assign-officer') return renderPRAssignOfficerModal(m);
   if (m.type === 'flow') return renderFlowModal(m.mod, getRecord(m.mod, m.id));
   if (m.type === 'diagram') return renderDiagramModal(m.mod, getRecord(m.mod, m.id));
   if (m.type === 'pdf') return renderPdfPreviewModal(m.mod, getRecord(m.mod, m.id));
@@ -980,6 +988,20 @@ document.addEventListener('click', (e) => {
     }
 
     case 'open-user-menu':
+      state.modal = { type: 'role-switcher' };
+      notify();
+      break;
+
+    case 'switch-user-role': {
+      const role = target.getAttribute('data-role') || 'admin';
+      const name = target.getAttribute('data-name') || 'Admin Admin';
+      const label = target.getAttribute('data-label') || name;
+      setCurrentUser({ role, name, label });
+      state.modal = null;
+      notify();
+      break;
+    }
+
     case 'open-reset-confirm':
       state.modal = {
         type: 'confirm',
@@ -1026,6 +1048,34 @@ document.addEventListener('click', (e) => {
       if (state.listFilter[mod]) {
         state.listFilter[mod].myTask = !state.listFilter[mod].myTask;
         state.listFilter[mod].page = 1;
+        notify();
+      }
+      break;
+    }
+
+    case 'pr-open-assign-officer': {
+      e.stopPropagation();
+      const id = target.getAttribute('data-id');
+      const pr = getRecord('pr', id);
+      if (!pr) break;
+      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Hongchuon Naron' };
+      notify();
+      break;
+    }
+
+    case 'pr-pick-assign-officer': {
+      if (state.modal?.type === 'pr-assign-officer') {
+        state.modal.selectedOfficer = target.value;
+        notify();
+      }
+      break;
+    }
+
+    case 'pr-submit-assign-officer': {
+      if (state.modal?.type === 'pr-assign-officer') {
+        const id = target.getAttribute('data-id');
+        assignPROfficer(id, state.modal.selectedOfficer || 'Hongchuon Naron');
+        state.modal = null;
         notify();
       }
       break;
@@ -1108,6 +1158,9 @@ document.addEventListener('click', (e) => {
       flt.search = '';
       flt.company = '';
       flt.func = '';
+      flt.officer = '';
+      flt.category = '';
+      flt.createdBy = '';
       flt.quoteOrder = '';
       flt.source = '';
       flt.dateFrom = '';
@@ -1475,6 +1528,9 @@ document.addEventListener('click', (e) => {
         case 'po-pick-vendor':
           if (state.modal?.picker) state.modal.picker.vendorFilter = val;
           break;
+        case 'picker-set-subcat':
+          if (state.modal?.picker) state.modal.picker.subCategory = val;
+          break;
         case 'pq-addr-select': {
           if (state.modal?.draft) {
             state.modal.draft[p.field] = val;
@@ -1602,6 +1658,10 @@ function togglePQCompareRow(pqId) {
       if (e._drawerDismissed || e._menuDismissed) break;
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
+      if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
       if (mod === 'pq' && state.pqCompareMode?.active) {
         togglePQCompareRow(id);
         notify();
@@ -1622,6 +1682,10 @@ function togglePQCompareRow(pqId) {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
+      if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
       if (state.drawer?.kind === 'quickview' && state.drawer.module === mod) {
         state.drawer = { kind: 'quickview', module: mod, id };
         notify();
@@ -1669,6 +1733,10 @@ function togglePQCompareRow(pqId) {
       if (!rec) break;
 
       if (mAct === 'quick-view') {
+        if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
         state.drawer = { kind: 'quickview', module: mod, id };
         notify();
       } else if (mAct === 'create-pq-from' && mod === 'pr') {
@@ -1680,7 +1748,14 @@ function togglePQCompareRow(pqId) {
         togglePQCompareRow(id);
         notify();
       } else if (mAct === 'open-new-tab') {
+        if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
         openDetail(mod, id);
+      } else if (mAct === 'assign-officer' && mod === 'pr') {
+        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Hongchuon Naron' };
+        notify();
       } else if (mAct === 'edit') {
         if (mod === 'pr') openPREdit(id);
         else if (mod === 'pq') {
@@ -1766,6 +1841,10 @@ function togglePQCompareRow(pqId) {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
+      if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
       state.rowMenu = null;
       state.drawer = { kind: 'quickview', module: mod, id };
       notify();
@@ -1886,7 +1965,8 @@ function togglePQCompareRow(pqId) {
         tabId,
         picker: {
           kind: 'Item',
-          category: 'AUC-IT Equipment',
+          category: 'IT Infrastructure & Software',
+          subCategory: '',
           search: '',
           selected: form.items.map((it) => ({ ...it })),
         },
@@ -1898,12 +1978,14 @@ function togglePQCompareRow(pqId) {
     case 'picker-set-kind':
       state.modal.picker.kind = target.getAttribute('data-kind');
       if (state.modal.picker.kind === 'Service') state.modal.picker.category = 'Services';
-      else state.modal.picker.category = 'AUC-IT Equipment';
+      else state.modal.picker.category = 'IT Infrastructure & Software';
+      state.modal.picker.subCategory = '';
       notify();
       break;
 
     case 'picker-set-cat':
       state.modal.picker.category = target.getAttribute('data-cat');
+      state.modal.picker.subCategory = '';
       notify();
       break;
 

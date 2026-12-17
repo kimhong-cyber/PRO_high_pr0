@@ -2930,3 +2930,71 @@ select {
 .data-table.pq-data-table tbody tr.is-pq-group-end td.col-frozen-right {
   border-bottom: 2px solid var(--table-border-color);
 }
+
+
+/* Quick View Drawer responsive layout */
+.drawer-panel .detail-top-grid,
+.drawer-panel .split-reason-card,
+.drawer-panel .po-dmd-summary-grid {
+  grid-template-columns: 1fr !important;
+}
+.drawer-panel .split-reason-col + .split-reason-col {
+  border-left: none;
+  border-top: 1px solid var(--color-border-secondary);
+}
+.drawer-panel .line-table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* View Flow Dotted Node-Graph Canvas */
+.flow-graph-scroll {
+  overflow: auto;
+  background-color: #fafafa;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: 8px;
+}
+.flow-graph-canvas {
+  position: relative;
+  min-height: 240px;
+}
+.flow-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  padding: 6px 10px;
+}
+.flow-node-pr {
+  background: #b5f5ec;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.88);
+}
+.flow-node-vendor {
+  background: #f5f5f5;
+  border: 1px dashed #d9d9d9;
+  border-radius: 16px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.88);
+}
+.flow-node-box {
+  background: #ffffff;
+  border: 1px solid #595959;
+  border-radius: 4px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.88);
+}
+.flow-node-sub {
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.45);
+  line-height: 15px;
+  margin-top: 2px;
+}
