@@ -332,31 +332,36 @@ function render() {
     }
   });
 
-  // Restore scroll positions + attach horizontal shadow listener
+  // Update frozen column shadows based on window / expanded scrollX
   document.querySelectorAll('.table-scroll').forEach((el) => {
-    if (scrollers[el.id]) {
-      el.scrollLeft = scrollers[el.id].left;
-      el.scrollTop = scrollers[el.id].top;
-    }
-    let maxScroll = el.scrollWidth - el.clientWidth;
+    const expScreen = document.querySelector('.screen-content.is-expanded');
+    const getScrollX = () => (expScreen ? expScreen.scrollLeft : window.scrollX);
+    const getMaxX = () =>
+      expScreen
+        ? expScreen.scrollWidth - expScreen.clientWidth
+        : document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+    let maxScroll = getMaxX();
     let wasScrolledX = null;
     let wasCanRight = null;
     const syncShadow = () => {
-      const sx = el.scrollLeft > 0;
+      const sxVal = getScrollX();
+      const sx = sxVal > 0;
       if (sx !== wasScrolledX) {
         wasScrolledX = sx;
         el.classList.toggle('is-scrolled-x', sx);
       }
-      const cr = maxScroll > 1 && el.scrollLeft < maxScroll - 1;
+      const cr = maxScroll > 1 && sxVal < maxScroll - 1;
       if (cr !== wasCanRight) {
         wasCanRight = cr;
         el.classList.toggle('can-scroll-right', cr);
       }
     };
     syncShadow();
-    el.addEventListener('scroll', syncShadow, { passive: true });
+    const scrollTarget = expScreen || window;
+    scrollTarget.addEventListener('scroll', syncShadow, { passive: true });
     window.addEventListener('resize', () => {
-      maxScroll = el.scrollWidth - el.clientWidth;
+      maxScroll = getMaxX();
       syncShadow();
     }, { passive: true });
   });
@@ -432,55 +437,7 @@ function initStickyTableHeaders() {
     sticky.style.top = isExpanded ? `${stickyTop}px` : '';
   }
   const headTop = sticky ? stickyTop + sticky.offsetHeight : stickyTop;
-
-  document.querySelectorAll('.table-outer').forEach((outer) => {
-    const scrollEl = outer.querySelector('.table-scroll');
-    const tbl = scrollEl?.querySelector('table.data-table');
-    if (!scrollEl || !tbl) return;
-    const thead = tbl.querySelector('thead');
-    const colgroup = tbl.querySelector('colgroup');
-    if (!thead) return;
-
-    const wrap = document.createElement('div');
-    wrap.className = 'table-sticky-head-wrap';
-    wrap.style.top = `${headTop}px`;
-
-    const headTbl = document.createElement('table');
-    headTbl.className = tbl.className;
-    if (colgroup) headTbl.appendChild(colgroup.cloneNode(true));
-    headTbl.appendChild(thead);
-    wrap.appendChild(headTbl);
-
-    outer.insertBefore(wrap, scrollEl);
-    wrap.scrollLeft = scrollEl.scrollLeft;
-
-    let lastSyncedLeft = scrollEl.scrollLeft;
-    const syncWrapClasses = () => {
-      const sx = scrollEl.classList.contains('is-scrolled-x');
-      const cr = scrollEl.classList.contains('can-scroll-right');
-      if (wrap.classList.contains('is-scrolled-x') !== sx) wrap.classList.toggle('is-scrolled-x', sx);
-      if (wrap.classList.contains('can-scroll-right') !== cr) wrap.classList.toggle('can-scroll-right', cr);
-    };
-    syncWrapClasses();
-
-    let syncing = false;
-    scrollEl.addEventListener('scroll', () => {
-      if (!syncing && scrollEl.scrollLeft !== lastSyncedLeft) {
-        syncing = true;
-        lastSyncedLeft = scrollEl.scrollLeft;
-        wrap.scrollLeft = lastSyncedLeft;
-        syncing = false;
-      }
-      syncWrapClasses();
-    }, { passive: true });
-    wrap.addEventListener('scroll', () => {
-      if (!syncing) {
-        syncing = true;
-        scrollEl.scrollLeft = wrap.scrollLeft;
-        syncing = false;
-      }
-    }, { passive: true });
-  });
+  document.documentElement.style.setProperty('--sticky-head-top', `${headTop}px`);
 }
 
 let _lastStuck = null;
