@@ -488,7 +488,8 @@ export function buildSeedData() {
       });
     }
 
-    prs.push({
+      const canHaveOfficer = status === 'Approved' || status === 'Closed';
+      prs.push({
       id: code,
       formNo: isDraft ? 'Drafted' : code,
       code,
@@ -513,8 +514,9 @@ export function buildSeedData() {
       sapStatus,
       claimedBy: i === 2 ? 'Admin Admin' : null,
       assignedTo: 'Kauv Seth Pisal',
-      assignedOfficer: isDraft ? '' : i % 4 === 0 ? '' : PROCUREMENT_OFFICERS[i % PROCUREMENT_OFFICERS.length],
-      managerSeen: isDraft ? true : i % 4 !== 0,
+      assignedOfficer: canHaveOfficer && i % 4 !== 0 ? PROCUREMENT_OFFICERS[i % PROCUREMENT_OFFICERS.length] : '',
+      assignedOfficerDate: canHaveOfficer && i % 4 !== 0 ? `${makeDate(i + 6)} 09:35:10` : '',
+      managerSeen: !canHaveOfficer ? true : i % 4 !== 0,
       officerSeen: i % 3 !== 0,
       category: isSrv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === items[0]?.code)?.category || 'IT Infrastructure & Software'),
       taskStartedDate: `${expectedDt} 10:55:11`,

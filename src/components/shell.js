@@ -480,7 +480,7 @@ export function renderFloatingMenu() {
           ]
         : []),
       ...(rec?.status === 'Pending' ? [{ act: 'edit', label: 'Edit', ic: icon.form(14) }] : []),
-      ...(state.currentUser?.role === 'admin' || state.currentUser?.role === 'manager'
+      ...(rec?.status === 'Approved' && (state.currentUser?.role === 'admin' || state.currentUser?.role === 'manager')
         ? [{ act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14) }]
         : []),
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },

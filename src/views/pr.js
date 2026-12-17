@@ -377,11 +377,13 @@ export function renderPRList() {
                               showOfficerCol
                                 ? `<td data-stop-row="true">
                                     ${
-                                      curRole === 'admin' || curRole === 'manager'
+                                      r.status === 'Pending'
+                                        ? `<span style="color:rgba(0,0,0,0.45)">Pending</span>`
+                                        : curRole === 'admin' || curRole === 'manager'
                                         ? `<button type="button" class="btn btn-text" style="padding:0 4px;height:24px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:${r.assignedOfficer ? 'var(--color-text)' : 'rgba(0,0,0,0.45)'}" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
                                             ${r.assignedOfficer ? esc(r.assignedOfficer) : `${icon.form(12)}<span>Unassigned</span>`}
                                           </button>`
-                                        : `<span>${r.assignedOfficer ? esc(r.assignedOfficer) : '<span style="color:rgba(0,0,0,0.35)">Unassigned</span>'}</span>`
+                                        : `<span>${r.assignedOfficer ? esc(r.assignedOfficer) : `<span style="color:rgba(0,0,0,0.45)">${curRole === 'requester' ? 'Pending' : 'Unassigned'}</span>`}</span>`
                                     }
                                   </td>`
                                 : ''
@@ -816,7 +818,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         : ''
     }
 
-    <div class="detail-top-grid" style="${pr.status === 'Approved' ? 'grid-template-columns:1fr' : ''}">
+    <div class="detail-top-grid" style="${pr.status === 'Approved' && !pr.assignedOfficer ? 'grid-template-columns:1fr' : ''}">
       <div class="info-card">
         <div class="info-kv-grid">
           <div class="info-k info-k-bar"><strong>Requester</strong></div>
@@ -834,7 +836,29 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
       </div>
 
       ${
-        pr.status !== 'Approved'
+        pr.status === 'Approved' && pr.assignedOfficer
+          ? (() => {
+              const officerPhones = {
+                'Hongchuon Naron': '092112233',
+                'Dav Lina': '093445566',
+                'Um Phanith': '017889900',
+              };
+              const officerPhone = officerPhones[pr.assignedOfficer] || '092112233';
+              const assignedDate = pr.assignedOfficerDate || pr.taskEndDate || pr.requestedDateTime || '';
+              return `<div class="info-card">
+                <div class="info-kv-grid">
+                  <div class="info-k info-k-bar"><strong>Procurement Officer</strong></div>
+                  <div>${esc(pr.assignedOfficer)}</div>
+
+                  <div class="info-k">Assigned date :</div>
+                  <div class="info-v-muted">${esc(assignedDate)}</div>
+
+                  <div class="info-k">Contact :</div>
+                  <div><a href="tel:${esc(officerPhone)}">${icon.phone(12)} ${esc(officerPhone)}</a></div>
+                </div>
+              </div>`;
+            })()
+          : pr.status !== 'Approved'
           ? `<div class="info-card">
               <div class="info-kv-grid">
                 <div class="info-k info-k-bar"><strong>Sub Function Propose</strong></div>

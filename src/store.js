@@ -23,11 +23,16 @@ function loadPersisted() {
           });
         }
         parsed.prs.forEach((pr, idx) => {
-          if (pr.assignedOfficer === undefined) {
-            pr.assignedOfficer = pr.status === 'Drafted' ? '' : idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
+          const canHaveOfficer = pr.status === 'Approved' || pr.status === 'Closed';
+          if (!canHaveOfficer) {
+            pr.assignedOfficer = '';
+            pr.assignedOfficerDate = '';
+          } else if (pr.assignedOfficer === undefined) {
+            pr.assignedOfficer = idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
+            pr.assignedOfficerDate = pr.assignedOfficer ? `${pr.requestedDate || '2026-11-10'} 09:35:10` : '';
           }
           if (pr.managerSeen === undefined) {
-            pr.managerSeen = Boolean(pr.assignedOfficer) || pr.status === 'Drafted';
+            pr.managerSeen = Boolean(pr.assignedOfficer) || !canHaveOfficer;
           }
           if (pr.officerSeen === undefined) {
             pr.officerSeen = false;
@@ -522,6 +527,7 @@ export function assignPROfficer(prId, officerName) {
   const pr = state.prs.find((p) => p.id === prId);
   if (!pr) return;
   pr.assignedOfficer = officerName || '';
+  pr.assignedOfficerDate = officerName ? nowTimestamp() : '';
   pr.managerSeen = true;
   pr.officerSeen = false;
   if (officerName) {
