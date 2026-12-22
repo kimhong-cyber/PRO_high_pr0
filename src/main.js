@@ -332,12 +332,19 @@ function render() {
     }
   });
 
-  // Update frozen column shadows based on window / expanded scrollX
+  // Restore table-scroll & update frozen column shadows
   document.querySelectorAll('.table-scroll').forEach((el) => {
+    if (el.id && scrollers[el.id]) {
+      el.scrollLeft = scrollers[el.id].left;
+      el.scrollTop = scrollers[el.id].top;
+    }
     const expScreen = document.querySelector('.screen-content.is-expanded');
-    const getScrollX = () => (expScreen ? expScreen.scrollLeft : window.scrollX);
+    const isSelfScroll = Boolean(el.closest('.pq-compare-shell'));
+    const getScrollX = () => (isSelfScroll ? el.scrollLeft : expScreen ? expScreen.scrollLeft : window.scrollX);
     const getMaxX = () =>
-      expScreen
+      isSelfScroll
+        ? el.scrollWidth - el.clientWidth
+        : expScreen
         ? expScreen.scrollWidth - expScreen.clientWidth
         : document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
@@ -358,7 +365,7 @@ function render() {
       }
     };
     syncShadow();
-    const scrollTarget = expScreen || window;
+    const scrollTarget = isSelfScroll ? el : expScreen || window;
     scrollTarget.addEventListener('scroll', syncShadow, { passive: true });
     window.addEventListener('resize', () => {
       maxScroll = getMaxX();
@@ -370,6 +377,7 @@ function render() {
   const expScreen = document.querySelector('.screen-content.is-expanded');
   if (expScreen) {
     if (expScreen.id && scrollers[expScreen.id]) {
+      expScreen.scrollLeft = scrollers[expScreen.id].left;
       expScreen.scrollTop = scrollers[expScreen.id].top;
     }
     const syncExpSticky = () => {
@@ -1099,6 +1107,8 @@ document.addEventListener('click', (e) => {
       const tab = target.getAttribute('data-tab');
       state.listFilter[mod].statusTab = tab;
       state.listFilter[mod].page = 1;
+      if (!state.listFilter[mod].seenTabs) state.listFilter[mod].seenTabs = {};
+      state.listFilter[mod].seenTabs[tab] = true;
       notify();
       break;
     }
@@ -1671,6 +1681,23 @@ function togglePQCompareRow(pqId) {
         state.drawer = null;
         openDetail(mod, id);
       }
+      break;
+    }
+
+    case 'flow-open-detail': {
+      e.preventDefault();
+      e.stopPropagation();
+      if ((state.currentUser?.role || 'admin') === 'requester') break;
+      const mod = target.getAttribute('data-mod');
+      const id = target.getAttribute('data-id');
+      if (!mod || !id) break;
+      state.modal = null;
+      state.drawer = null;
+      if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
+      openDetail(mod, id);
       break;
     }
 

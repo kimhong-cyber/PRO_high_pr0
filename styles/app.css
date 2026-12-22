@@ -3081,6 +3081,15 @@ select {
   font-size: 13px;
   color: rgba(0, 0, 0, 0.88);
 }
+.flow-node.is-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.flow-node.is-clickable:hover {
+  border-color: #1677ff;
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.22);
+  transform: translateY(-1px);
+}
 .flow-node-sub {
   font-size: 11px;
   color: rgba(0, 0, 0, 0.45);

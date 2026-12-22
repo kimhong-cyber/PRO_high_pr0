@@ -626,25 +626,33 @@ export function renderAttachmentDrawer(file) {
 }
 
 function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
+  const canNavigateFlow = (state.currentUser?.role || 'admin') !== 'requester';
   let prCode = null;
   if (mod === 'pr') prCode = rec.code;
   else if (mod === 'pq') prCode = rec.source && rec.source !== 'Direct' ? rec.source : null;
   else prCode = rec.prSource && rec.prSource !== 'Direct' ? rec.prSource : null;
 
   const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
-  const linkedPQs = prCode
+  const prUnstarted = Boolean(linkedPR && (!linkedPR.assignedOfficer || linkedPR.status !== 'Approved'));
+  const linkedPQs = prUnstarted
+    ? []
+    : prCode
     ? state.pqs.filter((q) => q.source === prCode && q.status !== 'Voided')
     : mod === 'pq'
     ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === (rec.quoteGroupId || rec.id))
     : [];
-  const linkedPA = prCode
+  const linkedPA = prUnstarted
+    ? null
+    : prCode
     ? state.pas.find((a) => a.prSource === prCode)
     : mod === 'pa'
     ? rec
     : mod === 'po' && rec.paSource
     ? state.pas.find((a) => a.code === rec.paSource)
     : null;
-  const linkedPO = prCode
+  const linkedPO = prUnstarted
+    ? null
+    : prCode
     ? state.pos.find((o) => o.prSource === prCode)
     : mod === 'po'
     ? rec
@@ -705,7 +713,13 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   const poH = 64;
   const poY = H / 2 - poH / 2;
 
-  const totalW = linkedPO ? poX + poW + 32 : linkedPA ? paX + paW + 32 : pqX + pqW + 32;
+  const totalW = linkedPO
+    ? poX + poW + 32
+    : linkedPA
+    ? paX + paW + 32
+    : linkedPQs.length > 0
+    ? pqX + pqW + 32
+    : prX + prW + 32;
 
   const edges = [];
   const ports = [];
@@ -769,7 +783,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
                 ${edges.join('')}
                 ${ports.join('')}
               </svg>
-              <div class="flow-node flow-node-pr" style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
+              <div class="flow-node flow-node-pr ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
                 ${esc(linkedPR ? linkedPR.code : 'Direct Quote')}
               </div>
               ${vendorNodes
@@ -787,7 +801,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
               ${pqNodes
                 .map(
                   (p) => `
-                <div class="flow-node flow-node-box" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+                <div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pq" data-id="${esc(p.q.id)}" title="Open ${esc(p.q.quoteNo)}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
                   <div style="font-weight:500">${esc(p.q.quoteNo)}</div>
                   <div class="flow-node-sub">${esc(p.orderSub)}</div>
                 </div>`
@@ -795,14 +809,14 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
                 .join('')}
               ${
                 linkedPA
-                  ? `<div class="flow-node flow-node-box" style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
+                  ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pa" data-id="${esc(linkedPA.id)}" title="Open ${esc(linkedPA.code)}"` : ''} style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
                       <div style="font-weight:500">${esc(linkedPA.code)}</div>
                     </div>`
                   : ''
               }
               ${
                 linkedPO
-                  ? `<div class="flow-node flow-node-box" style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
+                  ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="po" data-id="${esc(linkedPO.id)}" title="Open ${esc(linkedPO.code)}"` : ''} style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
                       <div style="font-weight:500">${esc(linkedPO.code)}</div>
                       <div class="flow-node-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(linkedPO.chosenVendor || '')}</div>
                       ${linkedPO.chosenPq ? `<div class="flow-node-sub">from ${esc(linkedPO.chosenPq)}</div>` : ''}

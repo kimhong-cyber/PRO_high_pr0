@@ -20,7 +20,7 @@ import { state, getRecord } from '../store.js';
 import { renderCodeCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
 function getPRStage(pr) {
-  if (!pr || pr.status !== 'Approved') return null;
+  if (!pr || pr.status !== 'Approved' || !pr.assignedOfficer) return null;
   const code = pr.code;
   const po = (state.pos || []).find((o) => o.prSource === code && o.status !== 'Rejected');
   if (po) return { mod: 'po', id: po.id, docCode: po.code, label: 'In PO', color: '#0958d9', bg: '#e6f4ff', border: '#91caff' };
@@ -42,24 +42,6 @@ function hasUnseenRedDot(pr, curRole, curName) {
   if (curRole === 'manager') return !pr.assignedOfficer && !pr.managerSeen;
   if (curRole === 'officer') return pr.assignedOfficer === curName && !pr.officerSeen;
   return false;
-}
-
-function renderPRDetailStageTag(pr) {
-  const st = getPRStage(pr);
-  if (!st) return '';
-  const isRequester = (state.currentUser?.role || 'admin') === 'requester';
-  return `
-    <div style="margin-top:6px">
-      <span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;color:#0958d9;background:#e6f4ff;border:1px solid #91caff">
-        <span>This PR is currently at</span>
-        ${
-          isRequester
-            ? `<strong>${esc(st.docCode)}</strong>`
-            : `<button type="button" style="color:#0958d9;font-weight:600;text-decoration:underline;background:none;border:none;padding:0;cursor:pointer;font-size:12px;line-height:20px" data-action="open-detail-link" data-mod="${st.mod}" data-id="${esc(st.id)}">${esc(st.docCode)}</button>`
-        }
-      </span>
-    </div>
-  `;
 }
 
 export function getFilteredPRs() {
@@ -198,9 +180,7 @@ export function renderPRList() {
         ${(() => {
           if (curRole === 'officer') return '';
           const prTabs =
-            curRole === 'manager'
-              ? ['All', 'Unassigned', 'Pending', 'Approved', 'Rejected', 'Closed']
-              : curRole === 'requester'
+            curRole === 'requester'
               ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
               : ['All', 'Pending', 'Approved', 'Rejected', 'Closed'];
           return `<div class="status-tabs">
@@ -209,8 +189,8 @@ export function renderPRList() {
                 (tab) => `
               <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${tab}">
                 <span>${tab}</span>
-                ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
-                ${tab === 'Unassigned' && curRole === 'manager' && unseenUnassignedCount > 0 ? `<span class="tab-badge">${unseenUnassignedCount}</span>` : ''}
+                ${tab === 'Pending' && pendingCount > 0 && !flt.seenTabs?.Pending ? `<span class="tab-badge">${pendingCount}</span>` : ''}
+                ${tab === 'Unassigned' && curRole === 'manager' && unseenUnassignedCount > 0 && !flt.seenTabs?.Unassigned ? `<span class="tab-badge">${unseenUnassignedCount}</span>` : ''}
               </button>`
               )
               .join('')}
@@ -714,9 +694,11 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   const subKey = isDrawer ? `drawer:pr:${pr.id}` : `pr:${pr.id}`;
   const activeSub = state.detailSubTab[subKey] || 'form';
 
-  const isAdmin = (state.currentUser?.role || 'admin') === 'admin';
+  const curRole = state.currentUser?.role || 'admin';
+  const isAdmin = curRole === 'admin';
   const canClaim = isAdmin && pr.status === 'Pending' && !pr.claimedBy;
   const isClaimed = isAdmin && pr.status === 'Pending' && Boolean(pr.claimedBy);
+  const canAssignOfficer = pr.status === 'Approved' && (curRole === 'manager' || isAdmin);
 
   return `
     ${
@@ -746,7 +728,6 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                     : ''
                 }
               </div>
-              ${renderPRDetailStageTag(pr)}
             </div>
             <div class="page-actions">
               ${
@@ -759,6 +740,11 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   ? `<button class="btn btn-text-primary" data-action="pr-confirm-unclaim" data-id="${esc(pr.id)}">${icon.close(12)} Unclaim</button>
                      <button class="btn btn-danger-outline" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
                      <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
+                  : ''
+              }
+              ${
+                canAssignOfficer
+                  ? `<button class="btn btn-primary" data-action="pr-open-assign-officer" data-id="${esc(pr.id)}">${icon.user(14)} ${pr.assignedOfficer ? 'Reassign Officer' : 'Assign Officer'}</button>`
                   : ''
               }
               <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
@@ -788,7 +774,12 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                        <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
                     : ''
                 }
-                <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
+                ${
+                canAssignOfficer
+                  ? `<button class="btn btn-primary" data-action="pr-open-assign-officer" data-id="${esc(pr.id)}">${icon.user(14)} ${pr.assignedOfficer ? 'Reassign Officer' : 'Assign Officer'}</button>`
+                  : ''
+              }
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
                   ${icon.ellipsis(14)}
                 </button>
               </div>
@@ -801,7 +792,6 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   : ''
               }
             </div>
-            ${renderPRDetailStageTag(pr)}
           </div>`
     }
 
