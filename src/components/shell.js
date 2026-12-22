@@ -471,18 +471,13 @@ export function renderFloatingMenu() {
   const m = state.rowMenu;
   if (!m) return '';
   const rec = getRecord(m.module, m.id);
+  const curRole = state.currentUser?.role || 'admin';
   const itemsByMod = {
     pr: [
-      ...(rec?.status === 'Approved'
-        ? [
-            { act: 'create-pq-from', label: 'Create New Quotation', ic: icon.plus(14) },
-            { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) },
-          ]
-        : []),
-      ...(rec?.status === 'Pending' ? [{ act: 'edit', label: 'Edit', ic: icon.form(14) }] : []),
-      ...(rec?.status === 'Approved' && (state.currentUser?.role === 'admin' || state.currentUser?.role === 'manager')
-        ? [{ act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14) }]
-        : []),
+      { act: 'create-pq-from', label: 'Create New Quotation', ic: icon.plus(14), disabled: rec?.status !== 'Approved' || curRole === 'requester' },
+      { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Approved' || curRole === 'requester' },
+      { act: 'edit', label: 'Edit', ic: icon.form(14), disabled: rec?.status !== 'Pending' },
+      { act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14), disabled: rec?.status !== 'Approved' || (curRole !== 'admin' && curRole !== 'manager') },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
@@ -490,25 +485,17 @@ export function renderFloatingMenu() {
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
     ],
     pq: [
-      ...(rec?.status === 'Pending'
-        ? [
-            { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) },
-            { act: 'create-pa-from', label: 'Create New PA', ic: icon.plus(14) },
-          ]
-        : []),
+      { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Pending' },
+      { act: 'create-pa-from', label: 'Create New PA', ic: icon.plus(14), disabled: rec?.status !== 'Pending' },
       { act: 'edit', label: 'Edit', ic: icon.form(14) },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
-      ...(rec?.status === 'Pending'
-        ? [{ act: 'void', label: 'Void', ic: icon.trash(14), danger: true }]
-        : []),
+      { act: 'void', label: 'Void', ic: icon.trash(14), danger: true, disabled: rec?.status !== 'Pending' },
     ],
     pa: [
-      ...(rec?.status === 'Approved'
-        ? [{ act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14) }]
-        : []),
+      { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Approved' },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
@@ -531,8 +518,8 @@ export function renderFloatingMenu() {
       ${items
         .map(
           (it) => `
-        <button class="menu-item ${it.danger ? 'is-danger' : ''}" data-action="row-menu-action" data-menu-act="${it.act}" data-mod="${m.module}" data-id="${esc(m.id)}">
-          <span style="display:inline-flex;color:${it.danger ? '#ff4d4f' : 'rgba(0,0,0,0.65)'}">${it.ic}</span>
+        <button class="menu-item ${it.danger ? 'is-danger' : ''} ${it.disabled ? 'is-disabled' : ''}" ${it.disabled ? 'disabled' : ''} data-action="row-menu-action" data-menu-act="${it.act}" data-mod="${m.module}" data-id="${esc(m.id)}">
+          <span style="display:inline-flex;color:${it.disabled ? 'rgba(0,0,0,0.25)' : it.danger ? '#ff4d4f' : 'rgba(0,0,0,0.65)'}">${it.ic}</span>
           <span>${esc(it.label)}</span>
         </button>`
         )
