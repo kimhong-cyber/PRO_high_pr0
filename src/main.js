@@ -1043,7 +1043,7 @@ document.addEventListener('click', (e) => {
       e.stopPropagation();
       const id = target.getAttribute('data-id');
       const pr = getRecord('pr', id);
-      if (!pr) break;
+      if (!pr || pr.status !== 'Approved') break;
       state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Kong Seyha' };
       notify();
       break;

@@ -570,7 +570,13 @@ export function proposePR(prId, comment, files = []) {
   const pr = state.prs.find((p) => p.id === prId);
   if (!pr) return;
   pr.status = 'Approved';
+  pr.approvedAt = Date.now();
   pr.claimedBy = null;
+  const idx = state.prs.indexOf(pr);
+  if (idx > 0) {
+    state.prs.splice(idx, 1);
+    state.prs.unshift(pr);
+  }
   pr.activities.push({
     title: 'Function Manager Propose',
     actor: 'Admin Admin',
