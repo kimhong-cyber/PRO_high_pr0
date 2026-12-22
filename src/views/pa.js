@@ -11,7 +11,7 @@ import {
   PRO_MANAGERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 import { renderPQDetailBody } from './pq.js';
 
 export function getFilteredPAs() {
@@ -145,8 +145,8 @@ export function renderPAList() {
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pa">
-            ${icon.user(14)}
-            <span>My Task</span>
+            ${icon.form(14)}
+            <span>Created by me</span>
           </button>
           ${
             flt.search || flt.company || flt.source || flt.dateFrom || flt.dateTo || advActive || colFilterActive
@@ -161,7 +161,8 @@ export function renderPAList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:152px" />
+              <col style="width:76px" />
+              <col style="width:122px" />
               <col style="width:168px" />
               <col style="width:295px" />
               <col style="width:120px" />
@@ -175,6 +176,7 @@ export function renderPAList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">Form No</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
                 <th>Comment / Justification</th>
@@ -190,7 +192,7 @@ export function renderPAList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
@@ -202,14 +204,15 @@ export function renderPAList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
-                            <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo)}</td>
                             <td>${renderVendorCell(r.chosenVendor)}</td>
                             <td title="${esc(r.justification)}">${esc(r.justification)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
                             <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
                             <td>${esc(r.createdBy)}</td>
                             <td>${esc(r.company)}</td>
-                            <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
+                            <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td>${esc(r.createDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
@@ -400,8 +403,8 @@ export function renderPACreate(tab) {
       .filter(Boolean);
 
     return `
-      <div class="screen-content" style="padding-bottom:0">
-        <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:0;border-bottom-color:var(--color-border-secondary)">
+      <div class="screen-content">
+        <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
           <div>
             <div class="breadcrumb">
               <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -517,7 +520,7 @@ export function renderPACreate(tab) {
                 ? `<div style="padding:36px 12px;text-align:center;color:var(--color-text-description);font-size:13px;border:1px dashed var(--color-border-secondary);border-radius:8px">Select up to 3 vendors on the left to compare quotations.</div>`
                 : selectedVendors
                     .map((v) => {
-                      const isExpanded = Boolean(form.expandedSelectedIds?.[v.vendorId]);
+                      const isExpanded = form.expandedSelectedIds?.[v.vendorId] !== false;
                       const offerTab = form.selectedOfferTab?.[v.vendorId] || 'first';
                       const offerPq = offerTab === 'last' ? v.lastPq : v.firstPq;
                       const rawItems = offerTab === 'last' ? v.lastItems : v.firstItems;
@@ -636,8 +639,8 @@ export function renderPACreate(tab) {
   const grandTotal = awardedSub + estLogistics;
 
   return `
-    <div class="screen-content">
-      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:14px">
+    <div class="screen-content pa-create-step2">
+      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
             <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -658,15 +661,11 @@ export function renderPACreate(tab) {
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
-        <div class="segmented">
-          <button type="button" class="segmented-btn ${form.compTab === 'table' ? 'is-active' : ''}" data-action="pa-comp-tab" data-tab-id="${esc(tab.id)}" data-val="table">Comparison Table</button>
-          <button type="button" class="segmented-btn ${form.compTab === 'attachments' ? 'is-active' : ''}" data-action="pa-comp-tab" data-tab-id="${esc(tab.id)}" data-val="attachments">Vendor's Attachment</button>
+        <div class="segmented" style="${vendors.length > 0 ? 'opacity:0.55;cursor:not-allowed' : ''}">
+          <button type="button" class="segmented-btn ${form.mode === 'Item' ? 'is-active' : ''}" ${vendors.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="pa-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Item">Item</button>
+          <button type="button" class="segmented-btn ${form.mode === 'Pre-Service' ? 'is-active' : ''}" ${vendors.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="pa-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Pre-Service">Pre Service</button>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <div class="segmented" style="${vendors.length > 0 ? 'opacity:0.55;cursor:not-allowed' : ''}">
-            <button type="button" class="segmented-btn ${form.mode === 'Item' ? 'is-active' : ''}" ${vendors.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="pa-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Item">Item</button>
-            <button type="button" class="segmented-btn ${form.mode === 'Pre-Service' ? 'is-active' : ''}" ${vendors.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="pa-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Pre-Service">Pre Service</button>
-          </div>
           ${
             vendors.length < 3
               ? `<button type="button" class="btn btn-text" data-action="pa-open-add-vendor" data-tab-id="${esc(tab.id)}">${icon.plus(13)} Add Third Vendor</button>`
@@ -676,38 +675,7 @@ export function renderPACreate(tab) {
         </div>
       </div>
 
-      ${
-        form.compTab === 'attachments'
-          ? `
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px">
-          ${vendors
-            .map(
-              (v) => `
-            <div class="info-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-                <strong>${esc(v.vendorName)}</strong>
-                ${v.preVendor ? `<span class="pre-vendor-tag">Pre Vendor</span>` : ''}
-              </div>
-              ${
-                v.attachments && v.attachments.length
-                  ? v.attachments
-                      .map(
-                        (f) => `
-                    <div style="margin-bottom:10px">
-                      <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}">${icon.paperclip(13)} ${esc(f.name)}</a>
-                      <div style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(f.uploadedAt)}</div>
-                    </div>`
-                      )
-                      .join('')
-                  : renderEmptyState('This vendor has no attachment.')
-              }
-            </div>`
-            )
-            .join('')}
-        </div>
-      `
-          : `
-        <div class="compare-table-wrap" data-scroll-key="pa-compare-create">
+      <div class="compare-table-wrap" data-scroll-key="pa-compare-create">
           <table class="compare-table">
             <thead>
               <tr>
@@ -993,8 +961,6 @@ export function renderPACreate(tab) {
             </tbody>
           </table>
         </div>
-      `
-      }
 
       <div class="grid-3-resp" style="margin-bottom:16px">
         <div class="info-card">
@@ -1047,7 +1013,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
   return `
     ${
       !isDrawer
-        ? `<div class="page-header" style="margin-bottom:12px">
+        ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
                 <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -1067,6 +1033,11 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                 <span>Created by <strong>${esc(pa.createdBy)}</strong></span>
                 <span>${icon.calendar(13)} Created <strong>${esc(pa.createDate)}</strong></span>
               </div>
+              ${
+                isClaimed
+                  ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                  : ''
+              }
             </div>
             <div class="page-actions">
               ${canClaim ? `<button class="btn btn-primary" data-action="pa-confirm-claim" data-id="${esc(pa.id)}">${icon.checkCircle(14)} Claim</button>` : ''}
@@ -1101,15 +1072,12 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                 <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
               </div>
             </div>
+            ${
+              isClaimed
+                ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                : ''
+            }
           </div>`
-    }
-
-    ${
-      isClaimed
-        ? `<div style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
-            <div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>
-          </div>`
-        : ''
     }
 
     <div class="detail-top-grid">
@@ -1138,32 +1106,17 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
       </div>
     </div>
 
-    <div class="grid-3-resp" style="gap:14px;margin-bottom:16px">
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Discount - &nbsp; Tax ${pa.vatPct || 10}%</div>
-        <div style="font-size:16px;font-weight:700">Total Price ${fmtMoney(pa.totalPrice, false)}</div>
-      </div>
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Source</div>
-        <a href="#" data-action="open-detail-link" data-mod="pr" data-id="${esc(pa.prSource)}">${esc(pa.prSource)}</a>
-      </div>
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Chosen Vendor</div>
-        <a href="#" data-action="open-detail-link" data-mod="pq" data-id="${esc(pa.chosenPq)}">${esc(pa.chosenPq)} ${esc(pa.chosenVendor)}</a>
-      </div>
-    </div>
-
     <div class="status-tabs" style="margin-bottom:16px">
       ${[
-        { key: 'summary', label: 'Summary' },
-        { key: 'comparison', label: 'Comparison Detail' },
-        { key: 'activities', label: 'Activities' },
-        { key: 'attachment', label: 'Attachment' },
+        { key: 'summary', label: 'Summary', ic: icon.form(14) },
+        { key: 'comparison', label: 'Comparison Detail', ic: icon.product(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0">
-          ${t.label}
+        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+          ${t.ic}<span>${t.label}</span>
         </button>`
         )
         .join('')}
@@ -1563,20 +1516,61 @@ export function renderPAVendorQuoteModal(modal) {
 export function renderPAVendorModal(modal) {
   const tabId = modal.tabId;
   const form = ensurePAFormState(tabId);
-  const pools = buildVendorQuotePools();
+  const allPools = buildVendorQuotePools();
+  const curName = state.currentUser?.name || 'Admin Admin';
+  const q = (modal.search || '').trim().toLowerCase();
+  const pools = allPools.filter((v) => {
+    if (modal.filterCompany && v.company !== modal.filterCompany) return false;
+    if (modal.filterPreVendor && !v.preVendor) return false;
+    if (modal.filterCreatedByMe && !(v.quotes || []).some((pq) => pq.createdBy === curName)) return false;
+    if (q) {
+      const itemText = (v.quotes || [])
+        .flatMap((pq) => (pq.items || []).map((it) => `${it.code || ''} ${it.name || ''} ${it.description || ''}`))
+        .join(' ');
+      const hay = `${v.vendorName} ${v.company} ${v.firstPq} ${v.lastPq} ${v.prSource || ''} ${itemText}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
   const isChange = modal.mode === 'change';
   const existingIds = form.compVendors.map((v) => v.vendorId);
   const pickedIds = modal.selectedIds || [];
 
   return `
     <div class="modal-backdrop" data-action="close-modal-backdrop">
-      <div class="modal-card" style="width:768px">
+      <div class="modal-card" style="width:768px;height:680px;max-height:85vh">
         <div class="modal-header">
           <h3 class="modal-title">${isChange ? 'Change Vendor' : 'Add Vendor'}</h3>
           <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
         </div>
-        <div class="modal-body" data-scroll-key="pa-vendor-modal-body">
-          <div class="vendor-select-grid">
+        <div style="padding:12px 24px;border-bottom:1px solid var(--color-border-secondary);display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="search-box" style="flex:1;min-width:220px;height:34px;border-radius:6px;background:#fff;border-color:var(--color-border)">
+            <span style="color:var(--color-text-description);margin-right:8px;display:inline-flex">${icon.search(14)}</span>
+            <input type="text" placeholder="Search vendor, PQ code, PR source, item..." value="${esc(modal.search || '')}" data-action="pa-modal-vendor-search" />
+          </div>
+          ${renderAntSelect({
+            id: 'pa-modal-vendor-company',
+            value: modal.filterCompany || '',
+            placeholder: 'All Company',
+            variant: 'outlined',
+            height: 34,
+            options: [{ value: '', label: 'All Company' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            onSelectType: 'pa-modal-filter-company',
+          })}
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap">
+            <input type="checkbox" ${modal.filterPreVendor ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--color-primary)" data-action="pa-modal-filter-prevendor" />
+            <span>Pre Vendor</span>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap">
+            <input type="checkbox" ${modal.filterCreatedByMe ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--color-primary)" data-action="pa-modal-filter-createdbyme" />
+            <span>Created by me</span>
+          </label>
+        </div>
+        <div class="modal-body" data-scroll-key="pa-vendor-modal-body" style="overflow-y:auto">
+          ${
+            pools.length === 0
+              ? renderEmptyState('No matching vendors', 'Try adjusting your search or filters.')
+              : `<div class="vendor-select-grid">
             ${pools
               .map((v) => {
                 const alreadyAdded = !isChange && existingIds.includes(v.vendorId);
@@ -1613,7 +1607,8 @@ export function renderPAVendorModal(modal) {
                   </div>`;
               })
               .join('')}
-          </div>
+          </div>`
+          }
         </div>
         <div class="modal-footer">
           <button type="button" class="btn" data-action="close-modal">Cancel</button>

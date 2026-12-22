@@ -12,7 +12,7 @@ import {
   PROCUREMENT_CATEGORIES,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 
 function getPQGroupKey(r) {
   if (r.source && r.source !== 'Direct') return r.source;
@@ -160,7 +160,11 @@ export function renderPQList() {
                   ${icon.plusCircle(16)}
                   <span>Create New Quotation</span>
                 </button>`
-              : ''
+              : `<button type="button" class="btn" data-action="pq-compare-cancel">Cancel</button>
+                 <button type="button" class="btn btn-primary" ${!canCreatePA ? 'disabled' : ''} data-action="pq-compare-create-pa">
+                   ${icon.plusCircle(16)}
+                   <span>Create New PA${selectedPqIds.size > 0 ? ` (${selectedPqIds.size})` : ''}</span>
+                 </button>`
           }
           <button class="btn btn-text btn-icon" data-action="list-reload" data-mod="pq" title="Refresh list">${icon.reload(15)}</button>
           <button class="btn btn-text btn-icon ${flt.expanded ? 'is-active' : ''}" data-action="list-toggle-expand" data-mod="pq" title="${flt.expanded ? 'Exit full view' : 'Expand to full view'}">${flt.expanded ? icon.compress(15) : icon.expand(15)}</button>
@@ -243,20 +247,19 @@ export function renderPQList() {
               : ''
           }
           <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pq">
-            ${icon.user(14)}
-            <span>My Task</span>
+            ${icon.form(14)}
+            <span>Created by me</span>
           </button>
         </div>
       </div>
-
-      ${cmp ? `<div class="pq-compare-shell"><div style="min-width:0">` : ''}
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pq">
           <table class="data-table pq-data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:152px" />
+              <col style="width:76px" />
+              <col style="width:122px" />
               <col style="width:165px" />
               <col style="width:116px" />
               <col style="width:108px" />
@@ -272,6 +275,7 @@ export function renderPQList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">Form No</th>
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
@@ -289,7 +293,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -313,7 +317,8 @@ export function renderPQList() {
                                     </button>`
                               }
                             </td>
-                            <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                            <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo)}</td>
                             <td>${renderVendorCell(r.vendorName)}</td>
                             <td>${renderStatusDot(r.quoteOrder, orderColor, { blackText: true })}</td>
                             <td data-stop-row="true">
@@ -325,7 +330,7 @@ export function renderPQList() {
                             </td>
                             <td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>
                             <td>${esc(r.vendorRef)}</td>
-                            <td class="cell-center">${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}</td>
+                            <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td>${esc(r.issuedDate)}</td>
                             <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
                             <td>${esc(r.createdBy)}</td>
@@ -341,75 +346,6 @@ export function renderPQList() {
       </div>
 
       ${renderPagination('pq', rows.length, flt)}
-      ${
-        cmp
-          ? `</div>
-            <aside class="pq-compare-panel">
-              <div class="pq-compare-panel-hdr">
-                <strong style="font-size:15px">Selected for Quote Compare</strong>
-                <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description)" data-action="pq-compare-clear" title="Clear all">${icon.trash(14)}</button>
-              </div>
-              <div class="pq-compare-cards" data-scroll-key="pq-compare-cards">
-                ${
-                  cmpVendors.length === 0
-                    ? `<div style="padding:28px 12px;text-align:center;color:var(--color-text-description);font-size:13px">Select Pending quotations from 2–3 vendors (First Offer & Last Offer each) to compare.</div>`
-                    : cmpVendors
-                        .map((v, vIdx) => {
-                          const firstQ = v.firstPqId ? getRecord('pq', v.firstPqId) : null;
-                          const lastQ = v.lastPqId ? getRecord('pq', v.lastPqId) : null;
-                          return `
-                            <div class="pq-compare-card">
-                              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                                <strong style="font-size:13.5px">${esc(v.vendorName)}</strong>
-                                <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pq-compare-remove-vendor" data-vidx="${vIdx}" title="Remove vendor">${icon.minusCircle(14)}</button>
-                              </div>
-                              <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--color-text-description);margin-top:2px">
-                                ${icon.product(13)} <span>${esc(v.company || 'OFL')}</span>
-                              </div>
-                              <div class="pq-compare-split">
-                                <div class="pq-compare-slot">
-                                  ${
-                                    firstQ
-                                      ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-                                          <span style="font-size:12px;font-weight:500">${esc(firstQ.quoteNo)}</span>
-                                          <button type="button" class="btn-icon-sm btn-text" style="width:16px;height:16px;color:var(--color-text-description)" data-action="pq-compare-clear-slot" data-vidx="${vIdx}" data-slot="first" title="Remove First Offer">−</button>
-                                        </div>
-                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;font-size:12px">
-                                          ${renderStatusDot(firstQ.quoteOrder, 'blue', { blackText: true })}
-                                          <strong>${fmtMoney(firstQ.amountDue, false)}</strong>
-                                        </div>`
-                                      : `<div class="pq-compare-slot-empty">Select a quote from vendor set as first offer</div>`
-                                  }
-                                </div>
-                                <button type="button" class="pq-compare-swap" data-action="pq-compare-swap-slots" data-vidx="${vIdx}" title="Swap First Offer & Last Offer">${icon.swap(12)}</button>
-                                <div class="pq-compare-slot">
-                                  ${
-                                    lastQ
-                                      ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-                                          <span style="font-size:12px;font-weight:500">${esc(lastQ.quoteNo)}</span>
-                                          <button type="button" class="btn-icon-sm btn-text" style="width:16px;height:16px;color:var(--color-text-description)" data-action="pq-compare-clear-slot" data-vidx="${vIdx}" data-slot="last" title="Remove Last Offer">−</button>
-                                        </div>
-                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;font-size:12px">
-                                          ${renderStatusDot(lastQ.quoteOrder, 'pink', { blackText: true })}
-                                          <strong>${fmtMoney(lastQ.amountDue, false)}</strong>
-                                        </div>`
-                                      : `<div class="pq-compare-slot-empty">Select a quote from vendor set as last offer</div>`
-                                  }
-                                </div>
-                              </div>
-                            </div>`;
-                        })
-                        .join('')
-                }
-              </div>
-              <div class="pq-compare-footer">
-                <button type="button" class="btn" data-action="pq-compare-cancel">Cancel</button>
-                <button type="button" class="btn btn-primary" ${!canCreatePA ? 'disabled' : ''} data-action="pq-compare-create-pa">Create New PA</button>
-              </div>
-            </aside>
-          </div>`
-          : ''
-      }
     </div>
   `;
 }
@@ -485,7 +421,7 @@ export function renderPQCreate(tab) {
 
   return `
     <div class="screen-content">
-      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:20px">
+      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
             <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -797,7 +733,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
   return `
     ${
       !isDrawer
-        ? `<div class="page-header" style="margin-bottom:14px">
+        ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
                 <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -897,14 +833,14 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
 
     <div class="status-tabs" style="margin-bottom:16px">
       ${[
-        { key: 'detail', label: 'Quotation Detail' },
-        { key: 'activities', label: 'Activities' },
-        { key: 'attachment', label: 'Attachment' },
+        { key: 'detail', label: 'Quotation Detail', ic: icon.form(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0">
-          ${t.label}
+        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+          ${t.ic}<span>${t.label}</span>
         </button>`
         )
         .join('')}

@@ -88,20 +88,22 @@ export function renderPageTabs(mod) {
   `;
 }
 
-export function renderCodeCell(mod, id, label, { allowCopy = true } = {}) {
+export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {}) {
   return `
-    <div class="code-cell">
-      <span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>
-      <span class="code-cell-actions" data-stop-row="true">
-        ${
-          allowCopy
-            ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(12)}</button>`
-            : ''
-        }
-        <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
-      </span>
+    <div class="code-cell-actions" data-stop-row="true">
+      ${
+        allowCopy
+          ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(12)}</button>`
+          : `<span class="code-cell-btn-empty" aria-hidden="true"></span>`
+      }
+      <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
+      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(12)}</button>
     </div>
   `;
+}
+
+export function renderCodeCell(mod, id, label) {
+  return `<span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>`;
 }
 
 export function renderVendorCell(vendorName) {
@@ -480,7 +482,6 @@ export function renderFloatingMenu() {
       { act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14), disabled: rec?.status !== 'Approved' || (curRole !== 'admin' && curRole !== 'manager') },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
-      { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
       { act: 'view-diagram', label: 'View diagram', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
     ],
@@ -490,19 +491,16 @@ export function renderFloatingMenu() {
       { act: 'edit', label: 'Edit', ic: icon.form(14) },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
-      { act: 'view-flow', label: 'View flow', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
       { act: 'void', label: 'Void', ic: icon.trash(14), danger: true, disabled: rec?.status !== 'Pending' },
     ],
     pa: [
       { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Approved' },
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
-      { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     po: [
       { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
-      { act: 'view-flow', label: 'View Flow', ic: icon.partition(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
   };
@@ -620,7 +618,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   else prCode = rec.prSource && rec.prSource !== 'Direct' ? rec.prSource : null;
 
   const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
-  const prUnstarted = Boolean(linkedPR && (!linkedPR.assignedOfficer || linkedPR.status !== 'Approved'));
+  const prUnstarted = mod === 'pr' && Boolean(linkedPR && (!linkedPR.assignedOfficer || linkedPR.status !== 'Approved'));
   const linkedPQs = prUnstarted
     ? []
     : prCode
@@ -647,17 +645,28 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
     ? state.pos.find((o) => o.paSource === linkedPA.code)
     : null;
 
-  const winningPqId =
-    linkedPO?.chosenPq ||
-    linkedPA?.chosenPq ||
-    linkedPQs.find((q) => q.status === 'Selected')?.quoteNo ||
-    linkedPQs.find((q) => q.status === 'Selected')?.id ||
-    '';
+  const selectedPq = linkedPQs.find((q) => q.status === 'Selected') || null;
+  const paPq = linkedPA?.chosenPq ? linkedPQs.find((q) => q.id === linkedPA.chosenPq || q.quoteNo === linkedPA.chosenPq) : null;
+  const poPq = linkedPO?.chosenPq ? linkedPQs.find((q) => q.id === linkedPO.chosenPq || q.quoteNo === linkedPO.chosenPq) : null;
+  const hasDecision = Boolean(
+    selectedPq ||
+      paPq ||
+      poPq ||
+      (linkedPA && linkedPA.status !== 'Drafted' && linkedPA.status !== 'Rejected') ||
+      linkedPO
+  );
+  const winningPq =
+    poPq ||
+    paPq ||
+    selectedPq ||
+    (hasDecision && linkedPQs.length
+      ? linkedPQs.find((q) => q.quoteOrder && q.quoteOrder !== '1st Offer') || linkedPQs[0]
+      : null);
+  const winningPqId = winningPq ? winningPq.quoteNo || winningPq.id : '';
   const winningVendor =
-    linkedPO?.chosenVendor ||
-    linkedPA?.chosenVendor ||
-    linkedPQs.find((q) => q.quoteNo === winningPqId || q.id === winningPqId)?.vendorName ||
-    '';
+    winningPq?.vendorName ||
+    (linkedPO?.chosenVendor && linkedPQs.some((q) => q.vendorName === linkedPO.chosenVendor) ? linkedPO.chosenVendor : '') ||
+    (linkedPA?.chosenVendor && linkedPQs.some((q) => q.vendorName === linkedPA.chosenVendor) ? linkedPA.chosenVendor : '');
 
   const vendorMap = new Map();
   linkedPQs.forEach((q) => {
@@ -690,12 +699,13 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   const pqW = 166;
   const pqH = 52;
 
-  const paX = 726;
+  const hasVendorPqs = vendorGroups.length > 0;
+  const paX = hasVendorPqs ? 726 : prX + prW + 80;
   const paW = 152;
   const paH = 42;
   const paY = H / 2 - paH / 2;
 
-  const poX = 942;
+  const poX = linkedPA ? paX + paW + 64 : hasVendorPqs ? pqX + pqW + 64 : prX + prW + 80;
   const poW = 168;
   const poH = 64;
   const poY = H / 2 - poH / 2;
@@ -744,13 +754,20 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
       bezier(vX + vW, vCenterY, pqX, qCenterY, isWinPq);
       if (linkedPA) {
         bezier(pqX + pqW, qCenterY, paX, H / 2, isWinPq);
+      } else if (linkedPO) {
+        bezier(pqX + pqW, qCenterY, poX, H / 2, isWinPq || linkedPQs.length === 1);
       }
       curPqIdx++;
     });
   });
 
+  if (!hasVendorPqs && linkedPA) {
+    bezier(prX + prW, H / 2, paX, H / 2, true);
+  }
   if (linkedPA && linkedPO) {
     bezier(paX + paW, H / 2, poX, H / 2, true);
+  } else if (!hasVendorPqs && !linkedPA && linkedPO) {
+    bezier(prX + prW, H / 2, poX, H / 2, true);
   }
 
   return `
@@ -948,41 +965,25 @@ function getActivityTimelineColor(status) {
 
 export function renderActivityTimeline(activities) {
   if (!activities || activities.length === 0) return '';
-  return `<div class="activity-timeline">
+  return `<ul class="ant-timeline">
     ${activities
       .map((act, idx) => {
-        const isFirst = idx === 0;
         const isLast = idx === activities.length - 1;
         const dotColor = getActivityTimelineColor(act.status);
-        const isTerminalRejected = isLast && (act.status === 'Rejected' || act.status === 'Voided' || act.status === 'Cancelled');
-        const topLineStyle = !isFirst ? 'background: rgba(0, 0, 0, 0.12);' : '';
-        let bottomLineStyle = '';
-        if (!isTerminalRejected) {
-          bottomLineStyle = isLast
-            ? 'background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 100%);'
-            : 'background: rgba(0, 0, 0, 0.12);';
-        }
         return `
-          <div class="activity-timeline-item${isLast ? ' is-last' : ''}">
-            <div class="activity-timeline-time">${esc(act.time || '')}</div>
-            <div class="activity-timeline-rail">
-              ${!isFirst ? `<span class="activity-timeline-line-top" style="${topLineStyle}"></span>` : ''}
-              <span class="activity-timeline-dot" style="border-color:${dotColor}"></span>
-              ${!isTerminalRejected ? `<span class="activity-timeline-line-bottom" style="${bottomLineStyle}"></span>` : ''}
+          <li class="ant-timeline-item${isLast ? ' ant-timeline-item-last' : ''}">
+            ${!isLast ? '<div class="ant-timeline-item-tail"></div>' : ''}
+            <div class="ant-timeline-item-head" style="border-color:${dotColor};color:${dotColor}"></div>
+            <div class="ant-timeline-item-content">
+              <span class="activity-row-title">${esc(act.title)}</span>
+              <span class="activity-row-meta">${icon.calendar(13)} <span>${esc(act.time || '')}</span></span>
+              <span class="activity-row-meta">${icon.user(13)} <span>By: <strong style="color:var(--color-text)">${esc(act.actor || '')}</strong></span></span>
+              <span class="activity-row-comment">${icon.form(13)} <span>${esc(act.comment || '-')}</span></span>
             </div>
-            <div class="activity-card">
-              ${act.status ? `<div style="margin-bottom:4px">${renderStatusDot(act.status)}</div>` : ''}
-              <div class="activity-title">${esc(act.title)}</div>
-              <div class="activity-meta">
-                <span>${esc(act.actor)} - ${esc(act.role)}</span>
-                <span>${icon.calendar(12)} ${esc(act.time)}</span>
-              </div>
-              <div class="activity-comment">${icon.arrowRightCircle(14)} <span>${esc(act.comment)}</span></div>
-            </div>
-          </div>`;
+          </li>`;
       })
       .join('')}
-  </div>`;
+  </ul>`;
 }
 
 

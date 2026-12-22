@@ -42,6 +42,8 @@ import {
   unclaimPO,
   approvePO,
   rejectPO,
+  buildPOChangeEntry,
+  savePODetailEdits,
 } from './store.js';
 import {
   renderTopHeader,
@@ -439,11 +441,13 @@ subscribe(render);
 function initStickyTableHeaders() {
   const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
+  const pageTabsBar = document.querySelector('.page-tabs-bar');
   const pageHeader = document.querySelector('.screen-content .page-header');
-  const baseTop = isExpanded ? 0 : 35;
+  const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
+  const baseTop = isExpanded ? 0 : 35 + tabsH;
   const headerH = pageHeader ? pageHeader.offsetHeight : 0;
   const stickyTop = baseTop + headerH;
-  if (pageHeader) {
+  if (pageHeader && sticky && !pageHeader.classList.contains('create-sticky-header')) {
     pageHeader.style.top = `${baseTop}px`;
   }
   if (sticky) {
@@ -1469,6 +1473,12 @@ document.addEventListener('click', (e) => {
         case 'pa-vendor-filter-company': {
           const form = ensurePAFormState(p.tabId);
           form.filterCompany = val;
+          break;
+        }
+        case 'pa-modal-filter-company': {
+          if (state.modal?.type === 'pa-vendor-modal') {
+            state.modal.filterCompany = val;
+          }
           break;
         }
         case 'po-vendor': {
@@ -2698,7 +2708,8 @@ function togglePQCompareRow(pqId) {
       const form = ensurePAFormState(target.getAttribute('data-tab-id'));
       const vid = target.getAttribute('data-vid');
       if (!form.expandedSelectedIds) form.expandedSelectedIds = {};
-      form.expandedSelectedIds[vid] = !form.expandedSelectedIds[vid];
+      const isCurrentlyExpanded = form.expandedSelectedIds[vid] !== false;
+      form.expandedSelectedIds[vid] = !isCurrentlyExpanded;
       notify();
       break;
     }
@@ -3539,6 +3550,52 @@ function togglePQCompareRow(pqId) {
       break;
     }
 
+    case 'po-detail-start-edit': {
+      const id = target.getAttribute('data-id');
+      const po = getRecord('po', id);
+      if (!po || po.status !== 'Pending') break;
+      state.poDetailEdit = {
+        id,
+        items: JSON.parse(JSON.stringify(po.items || [])),
+      };
+      notify();
+      break;
+    }
+
+    case 'po-detail-cancel-edit':
+      state.poDetailEdit = null;
+      notify();
+      break;
+
+    case 'po-detail-reset-edit': {
+      const id = target.getAttribute('data-id');
+      const po = getRecord('po', id);
+      if (po && state.poDetailEdit?.id === id) {
+        state.poDetailEdit.items = JSON.parse(JSON.stringify(po.items || []));
+        notify();
+      }
+      break;
+    }
+
+    case 'po-detail-save-edit': {
+      const id = target.getAttribute('data-id');
+      if (state.poDetailEdit && state.poDetailEdit.id === id) {
+        savePODetailEdits(id, state.poDetailEdit.items);
+        state.poDetailEdit = null;
+        notify();
+      }
+      break;
+    }
+
+    case 'po-detail-toggle-remove': {
+      const idx = Number(target.getAttribute('data-idx'));
+      if (state.poDetailEdit?.items?.[idx]) {
+        state.poDetailEdit.items[idx]._removed = !state.poDetailEdit.items[idx]._removed;
+        notify();
+      }
+      break;
+    }
+
     case 'po-open-approval': {
       const id = target.getAttribute('data-id');
       const po = getRecord('po', id);
@@ -3612,15 +3669,8 @@ function togglePQCompareRow(pqId) {
       } else {
         const po = getRecord('po', m.id);
         const edits = m.editItems || [];
-        const changeHistory = [];
-        edits.forEach((it, idx) => {
-          const orig = (po?.items || [])[idx];
-          if (it._removed) changeHistory.push(`${it.name} ${orig?.qty || it.qty} ${it.uom} removed`);
-          else if (orig && Number(it.qty) !== Number(orig.qty)) {
-            changeHistory.push(`${it.name} ${orig.qty} ${it.uom} → ${it.name} ${it.qty} ${it.uom}`);
-          }
-        });
-        approvePO(m.id, m.comment, m.files, changeHistory.length ? { items: edits, changeHistory } : null);
+        const entry = buildPOChangeEntry(po, po?.items || [], edits, 'DMD (Approve / Edit PO)');
+        approvePO(m.id, m.comment, m.files, entry ? { items: edits, changeHistory: [entry] } : null);
       }
       state.modal = null;
       notify();
@@ -3838,6 +3888,11 @@ document.addEventListener('input', (e) => {
     const form = ensurePAFormState(el.getAttribute('data-tab-id'));
     form.search = el.value;
     notify();
+  } else if (act === 'pa-modal-vendor-search') {
+    if (state.modal?.type === 'pa-vendor-modal') {
+      state.modal.search = el.value;
+      notify();
+    }
   } else if (act === 'pa-item-field') {
     const form = ensurePAFormState(el.getAttribute('data-tab-id'));
     const idx = Number(el.getAttribute('data-idx'));
@@ -3897,6 +3952,30 @@ document.addEventListener('input', (e) => {
       const it = state.modal.editItems[Number(el.getAttribute('data-idx'))];
       if (it) {
         it.qty = Math.max(1, Number(el.value || 1));
+        notify();
+      }
+    }
+  } else if (act === 'po-dmd-price') {
+    if (state.modal?.editItems) {
+      const it = state.modal.editItems[Number(el.getAttribute('data-idx'))];
+      if (it) {
+        it.unitPrice = Math.max(0, Number(el.value || 0));
+        notify();
+      }
+    }
+  } else if (act === 'po-detail-qty') {
+    if (state.poDetailEdit?.items) {
+      const it = state.poDetailEdit.items[Number(el.getAttribute('data-idx'))];
+      if (it) {
+        it.qty = Math.max(1, Number(el.value || 1));
+        notify();
+      }
+    }
+  } else if (act === 'po-detail-price') {
+    if (state.poDetailEdit?.items) {
+      const it = state.poDetailEdit.items[Number(el.getAttribute('data-idx'))];
+      if (it) {
+        it.unitPrice = Math.max(0, Number(el.value || 0));
         notify();
       }
     }
@@ -3971,6 +4050,16 @@ document.addEventListener('change', (e) => {
     const form = ensurePAFormState(el.getAttribute('data-tab-id'));
     form.filterPreVendor = el.checked;
     notify();
+  } else if (act === 'pa-modal-filter-prevendor') {
+    if (state.modal?.type === 'pa-vendor-modal') {
+      state.modal.filterPreVendor = el.checked;
+      notify();
+    }
+  } else if (act === 'pa-modal-filter-createdbyme') {
+    if (state.modal?.type === 'pa-vendor-modal') {
+      state.modal.filterCreatedByMe = el.checked;
+      notify();
+    }
   } else if (act === 'pa-set-manager') {
     const form = ensurePAFormState(el.getAttribute('data-tab-id'));
     form.proManagerName = el.value;

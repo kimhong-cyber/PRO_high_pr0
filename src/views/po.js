@@ -15,6 +15,7 @@ import {
 import { state, getRecord } from '../store.js';
 import {
   renderCodeCell,
+  renderCodeActionsCell,
   renderVendorCell,
   renderStatusDot,
   renderActivityTimeline,
@@ -152,8 +153,8 @@ export function renderPOList() {
             ${advCount > 0 ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="po">
-            ${icon.user(14)}
-            <span>My Task</span>
+            ${icon.form(14)}
+            <span>Created by me</span>
           </button>
 
           ${
@@ -169,7 +170,8 @@ export function renderPOList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:152px" />
+              <col style="width:76px" />
+              <col style="width:122px" />
               <col style="width:136px" />
               <col style="width:168px" />
               <col style="width:62px" />
@@ -179,14 +181,13 @@ export function renderPOList() {
               <col style="width:140px" />
               <col style="width:116px" />
               <col style="width:142px" />
-              <col style="width:118px" />
-              <col style="width:108px" />
-              <col style="width:112px" />
               <col style="width:126px" />
+              <col style="width:118px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'Form No')}</th>
                 <th>${renderSortHeader('po', 'createdDate', 'PO Created Date')}</th>
                 <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
@@ -197,24 +198,18 @@ export function renderPOList() {
                 <th>${renderSortHeader('po', 'requestedDate', 'Requested Date')}</th>
                 <th>${renderFilterHeader('po', 'prSource', 'PR Source', { iconType: 'search' })}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created by')}</th>
-                <th class="col-frozen-right">${renderFilterHeader('po', 'status', 'PO Status')}</th>
-                <th>DocNum</th>
-                <th>Posted Dt</th>
                 <th>${renderSortHeader('po', 'sapStatus', 'SAP Status')}</th>
+                <th class="col-frozen-right">${renderFilterHeader('po', 'status', 'PO Status')}</th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="15" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'po' && state.rowMenu?.id === r.id;
-                        const isBlankSap = !r.sapStatus || r.sapStatus === 'Blank';
-                        const isFailedSap = r.sapStatus === 'Failed';
-                        const docNumDisplay = isBlankSap || isFailedSap ? '' : r.docNum;
-                        const postedDtDisplay = isBlankSap || isFailedSap ? '' : r.postedDt;
 
                         return `
                   <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="po" data-id="${esc(r.id)}">
@@ -223,13 +218,16 @@ export function renderPOList() {
                         ${icon.ellipsis(13)}
                       </button>
                     </td>
+                    <td class="col-frozen-actions" data-stop-row="true">
+                      ${renderCodeActionsCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                    </td>
                     <td class="col-frozen-2">
-                      ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                      ${renderCodeCell('po', r.id, r.formNo)}
                     </td>
                     <td>${esc(r.createdDate)}</td>
                     <td>${renderVendorCell(r.chosenVendor)}</td>
                     <td class="cell-center">
-                      ${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}
+                      ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
                     </td>
                     <td>${esc(r.paymentTerm || 'COD')}</td>
                     <td class="cell-amount">${r.status === 'Drafted' ? '$ -' : fmtMoney(r.paymentDue, false)}</td>
@@ -243,9 +241,6 @@ export function renderPOList() {
                       }
                     </td>
                     <td>${esc(r.createdBy)}</td>
-                    <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
-                    <td>${esc(docNumDisplay)}</td>
-                    <td>${esc(postedDtDisplay)}</td>
                     <td data-stop-row="true">
                       <div class="sap-cell">
                         ${
@@ -257,6 +252,7 @@ export function renderPOList() {
                         }
                       </div>
                     </td>
+                    <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                   </tr>`;
                       })
                       .join('')
@@ -1041,13 +1037,14 @@ export function renderPOPickerModal(modal) {
 export function renderPODetailBody(po, { isDrawer = false } = {}) {
   const subKey = isDrawer ? `drawer:po:${po.id}` : `po:${po.id}`;
   const activeSub = state.detailSubTab[subKey] || 'form';
+  const isAdmin = (state.currentUser?.role || 'admin') === 'admin';
   const canClaim = po.status === 'Pending' && !po.claimedBy;
   const isClaimed = po.status === 'Pending' && Boolean(po.claimedBy);
 
   return `
     ${
       !isDrawer
-        ? `<div class="page-header" style="margin-bottom:12px">
+        ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
                 <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -1067,6 +1064,11 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                 <span>${icon.form(12)} Created by <strong>${esc(po.createdBy)}</strong></span>
                 <span>${icon.calendar(12)} Created <strong>${esc(po.createdDate)}</strong></span>
               </div>
+              ${
+                isClaimed
+                  ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                  : ''
+              }
             </div>
             <div class="page-actions">
               ${
@@ -1119,15 +1121,12 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                 <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
               </div>
             </div>
+            ${
+              isClaimed
+                ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                : ''
+            }
           </div>`
-    }
-
-    ${
-      isClaimed
-        ? `<div style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
-            <div class="claim-banner"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>
-          </div>`
-        : ''
     }
 
     <div class="detail-top-grid">
@@ -1156,50 +1155,17 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       </div>
     </div>
 
-    <div class="grid-3-resp" style="gap:14px;margin-bottom:16px">
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Discount ${po.discountPct ? `${po.discountPct}%` : '-'} &nbsp; Tax ${po.vatPct || 0}%</div>
-        <div style="font-size:16px;font-weight:700">Total Price ${fmtMoney(po.totalPrice, false)}</div>
-      </div>
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Source</div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          ${
-            po.prSource && po.prSource !== 'Direct'
-              ? `<a href="#" data-action="open-detail-link" data-mod="pr" data-id="${esc(po.prSource)}">${esc(po.prSource)}</a>`
-              : `<span style="color:var(--color-text-description)">Direct</span>`
-          }
-          ${
-            po.linkedPaId
-              ? `<a href="#" data-action="open-detail-link" data-mod="pa" data-id="${esc(po.linkedPaId)}">${esc(po.linkedPaId)}</a>`
-              : ''
-          }
-        </div>
-      </div>
-      <div class="info-card">
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:4px">Chosen Vendor</div>
-        <div>
-          ${
-            po.chosenPq && po.chosenPq !== '-'
-              ? `<a href="#" data-action="open-detail-link" data-mod="pq" data-id="${esc(po.chosenPq)}" style="margin-right:8px">${esc(po.chosenPq)}</a>`
-              : ''
-          }
-          <span style="color:var(--color-link)">${esc(po.chosenVendor)}</span>
-        </div>
-      </div>
-    </div>
-
     <div class="status-tabs" style="margin-bottom:16px">
       ${[
-        { key: 'form', label: 'Data Form' },
-        { key: 'activities', label: 'Activities' },
-        { key: 'attachment', label: 'Attachment' },
-        { key: 'change-history', label: 'Change History', hasDot: (po.changeHistory || []).length > 0 },
+        { key: 'form', label: 'Data Form', ic: icon.form(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
+        { key: 'change-history', label: (po.changeHistory || []).length ? `Change History (${po.changeHistory.length})` : 'Change History', ic: icon.history(14), hasDot: (po.changeHistory || []).length > 0 },
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0">
-          ${t.label}${t.hasDot ? `<span class="tab-dot-badge" title="Changes recorded"></span>` : ''}
+        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+          ${t.ic}<span>${t.label}</span>${t.hasDot ? `<span class="tab-dot-badge" title="Changes recorded"></span>` : ''}
         </button>`
         )
         .join('')}
@@ -1256,23 +1222,55 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
         </div>
       </div>
 
-      ${
-        po.changeHistory && po.changeHistory.length
-          ? `<div class="ant-alert ant-alert-info" role="alert">
-              <span class="ant-alert-icon">${icon.infoCircle(16)}</span>
-              <div class="ant-alert-content">
-                <div class="ant-alert-message">DMD Edit / Change History</div>
-                <div class="ant-alert-description">
-                  <ul style="margin:0;padding-left:18px">
-                    ${po.changeHistory.map((h) => `<li>${esc(h)}</li>`).join('')}
-                  </ul>
-                </div>
-              </div>
-            </div>`
-          : ''
-      }
+      ${(() => {
+        const isEditingDetail = isAdmin && po.status === 'Pending' && state.poDetailEdit?.id === po.id;
+        const displayItems = isEditingDetail ? state.poDetailEdit.items : po.items || [];
+        const origSub = (po.items || []).reduce((s, x) => s + Number(x.qty || 0) * Number(x.unitPrice || 0), 0);
+        const origDisc = Number(((origSub * Number(po.discountPct || 0)) / 100).toFixed(2));
+        const origTax = Number((((origSub - origDisc) * Number(po.vatPct || 0)) / 100).toFixed(2));
+        const origTotal = Math.max(0, origSub - origDisc + origTax);
 
+        const activeDisplay = displayItems.filter((x) => !x._removed);
+        const calcSub = isEditingDetail
+          ? activeDisplay.reduce((s, x) => s + Number(x.qty || 0) * Number(x.unitPrice || 0), 0)
+          : po.subTotalDue;
+        const calcDisc = isEditingDetail ? Number(((calcSub * Number(po.discountPct || 0)) / 100).toFixed(2)) : po.discountAmt;
+        const calcVat = isEditingDetail ? Number((((calcSub - calcDisc) * Number(po.vatPct || 0)) / 100).toFixed(2)) : po.vatAmt;
+        const calcTotal = isEditingDetail ? Number(Math.max(0, calcSub - calcDisc + calcVat).toFixed(2)) : po.totalPrice;
+
+        const deltaSub = calcSub - origSub;
+        const deltaTotal = calcTotal - origTotal;
+        const fmtDiff = (d) => (d === 0 ? '' : `${d < 0 ? '-' : '+'}$ ${Math.abs(d).toLocaleString('en-US')}`);
+        const detailChanges = [];
+        if (isEditingDetail) {
+          displayItems.forEach((it, idx) => {
+            const orig = (po.items || [])[idx];
+            if (it._removed) {
+              detailChanges.push(`${it.name} ${orig?.qty || it.qty} ${it.uom} removed`);
+            } else if (orig) {
+              const parts = [];
+              if (Number(it.qty) !== Number(orig.qty)) parts.push(`Qty ${orig.qty} → ${it.qty}`);
+              if (Number(it.unitPrice) !== Number(orig.unitPrice)) parts.push(`Price $${orig.unitPrice} → $${it.unitPrice}`);
+              if (parts.length) detailChanges.push(`${it.name}: ${parts.join(', ')}`);
+            }
+          });
+        }
+
+        return `
       <div class="section-card">
+        ${
+          isAdmin && po.status === 'Pending'
+            ? `<div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--color-border-secondary);background:#fafafa">
+                ${
+                  isEditingDetail
+                    ? `<button type="button" class="btn btn-text" data-action="po-detail-cancel-edit">Cancel</button>
+                       <button type="button" class="btn btn-text" data-action="po-detail-reset-edit" data-id="${esc(po.id)}">Reset</button>
+                       <button type="button" class="btn btn-text-primary" data-action="po-detail-save-edit" data-id="${esc(po.id)}">${icon.check(12)} Save Edit</button>`
+                    : `<button type="button" class="btn btn-text" style="color:var(--color-link)" data-action="po-detail-start-edit" data-id="${esc(po.id)}">${icon.form(13)} Edit</button>`
+                }
+              </div>`
+            : ''
+        }
         <div class="line-table-scroll">
         <table class="line-table">
           <thead>
@@ -1282,20 +1280,28 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
               <th style="width:105px">Source</th>
               <th style="width:130px">${po.srv ? 'Service' : 'Item Code'}</th>
               <th>Description</th>
-              <th style="width:55px">Qty</th>
+              <th style="width:95px">Qty</th>
               <th style="width:65px">UoM</th>
               <th style="width:95px;text-align:right">Unit Price</th>
               <th style="width:90px;text-align:center">Discount (%)</th>
               <th style="width:100px">Budget Code</th>
               <th style="width:100px;text-align:right">Total Price</th>
               <th style="width:110px">Remarks</th>
+              ${isEditingDetail ? '<th style="width:40px"></th>' : ''}
             </tr>
           </thead>
           <tbody>
-            ${(po.items || [])
-              .map(
-                (it, idx) => `
-              <tr>
+            ${displayItems
+              .map((it, idx) => {
+                const origQty = Number(it.prQty ?? (po.items || [])[idx]?.qty ?? it.qty);
+                const diffQty = Number(it.qty) - origQty;
+                const lineTotal = isEditingDetail
+                  ? it._removed
+                    ? 0
+                    : Number((Number(it.qty || 0) * Number(it.unitPrice || 0)).toFixed(2))
+                  : it.totalPrice;
+                return `
+              <tr style="${it._removed ? 'opacity:0.45;background:#fafafa' : ''}">
                 <td style="text-align:center">${idx + 1}</td>
                 <td>${esc(it.company || po.company)}</td>
                 <td>
@@ -1307,28 +1313,100 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                 </td>
                 <td>${it.code ? `<div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}<strong>${esc(it.name)}</strong></td>
                 <td>${esc(it.description)}</td>
-                <td>${it.qty}</td>
+                <td>
+                  ${
+                    isEditingDetail && !it._removed
+                      ? `<input class="input" type="number" min="1" style="width:66px;height:28px;font-size:13px" value="${it.qty}" data-action="po-detail-qty" data-idx="${idx}" />
+                         ${diffQty !== 0 ? `<div style="font-size:11px;color:#d48806;margin-top:2px">was ${origQty} (${diffQty > 0 ? `${diffQty} exceed` : `${Math.abs(diffQty)} less`})</div>` : ''}`
+                      : `<span>${it.qty}</span>`
+                  }
+                </td>
                 <td>${esc(it.uom)}</td>
-                <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
+                <td style="text-align:right">
+                  ${
+                    isEditingDetail && !it._removed
+                      ? `<input class="input" type="number" min="0" step="0.01" style="width:82px;height:28px;font-size:13px;text-align:right" value="${it.unitPrice}" data-action="po-detail-price" data-idx="${idx}" />
+                         ${Number(it.unitPrice) !== Number((po.items || [])[idx]?.unitPrice ?? it.unitPrice) ? `<div style="font-size:11px;color:#d48806;margin-top:2px">was $${Number((po.items || [])[idx]?.unitPrice ?? it.unitPrice)}</div>` : ''}`
+                      : fmtMoney(it.unitPrice, false)
+                  }
+                </td>
                 <td style="text-align:center">${it.discountPct ? `${it.discountPct}%` : '-'}</td>
                 <td>${esc(it.budgetCode || '-')}</td>
-                <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
+                <td style="text-align:right;font-weight:500">${fmtMoney(lineTotal, false)}</td>
                 <td>${esc(it.remark || '')}</td>
-              </tr>`
-              )
+                ${
+                  isEditingDetail
+                    ? `<td style="text-align:center">
+                        <button type="button" class="btn-icon-sm btn-text" style="color:${it._removed ? 'var(--color-link)' : '#ff4d4f'}" data-action="po-detail-toggle-remove" data-idx="${idx}" title="${it._removed ? 'Restore item' : 'Remove item'}">
+                          ${it._removed ? icon.reload(13) : icon.trash(13)}
+                        </button>
+                      </td>`
+                    : ''
+                }
+              </tr>`;
+              })
               .join('')}
           </tbody>
         </table>
         </div>
-        ${renderDetailSummaryFooter({
-          subTotal: po.subTotalDue,
-          discountPct: po.discountPct,
-          discountAmt: po.discountAmt,
-          vatPct: po.vatPct,
-          vatAmt: po.vatAmt,
-          totalDue: po.totalPrice,
-        })}
-      </div>
+        ${
+          isEditingDetail
+            ? `<div class="po-dmd-summary-grid">
+                <div>
+                  <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Change History</div>
+                  ${
+                    detailChanges.length === 0
+                      ? `<div style="font-size:13px;color:var(--color-text-secondary)">Nothing changed in this purchase order.</div>`
+                      : `<ul style="margin:0;padding-left:18px;font-size:13px;color:var(--color-text-secondary)">
+                          ${detailChanges.map((c) => `<li>${esc(c)}</li>`).join('')}
+                        </ul>`
+                  }
+                </div>
+                <div style="background:#fff;border:1px solid var(--color-border-secondary);border-radius:8px;padding:12px 16px;font-size:13px">
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;font-weight:700;margin-bottom:8px;text-align:right">
+                    <span style="text-align:left"></span>
+                    <span>Original</span>
+                    <span>Change</span>
+                    <span>Final</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;padding:4px 0;text-align:right">
+                    <span style="text-align:left;color:var(--color-text-secondary)">Sub Total Due</span>
+                    <span>${fmtMoney(origSub, false)}</span>
+                    <span style="color:${deltaSub <= 0 ? '#52c41a' : '#ff4d4f'}">${esc(fmtDiff(deltaSub))}</span>
+                    <span>${fmtMoney(calcSub, false)}</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;padding:4px 0;text-align:right;color:var(--color-text-description)">
+                    <span style="text-align:left">Discount</span>
+                    <span>-${fmtMoney(origDisc, false)}</span>
+                    <span></span>
+                    <span>-${fmtMoney(calcDisc, false)}</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;padding:4px 0;text-align:right;color:var(--color-text-description)">
+                    <span style="text-align:left">Tax</span>
+                    <span>${fmtMoney(origTax, false)}</span>
+                    <span></span>
+                    <span>${fmtMoney(calcVat, false)}</span>
+                  </div>
+                  <div style="border-top:1px dashed var(--color-border-secondary);margin:6px 0"></div>
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;padding:4px 0;text-align:right;font-weight:700;font-size:14px">
+                    <span style="text-align:left">Total Payment Due</span>
+                    <span>${fmtMoney(origTotal, false)}</span>
+                    <span style="color:${deltaTotal <= 0 ? '#52c41a' : '#ff4d4f'}">${esc(fmtDiff(deltaTotal))}</span>
+                    <span>${fmtMoney(calcTotal, false)}</span>
+                  </div>
+                </div>
+              </div>`
+            : renderDetailSummaryFooter({
+                subTotal: calcSub,
+                discountPct: po.discountPct,
+                discountAmt: calcDisc,
+                vatPct: po.vatPct,
+                vatAmt: calcVat,
+                totalDue: calcTotal,
+              })
+        }
+      </div>`;
+      })()}
     `
         : activeSub === 'activities'
         ? renderActivityTimeline(po.activities || [])
@@ -1353,22 +1431,121 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       </div>
     `
         : `
-      <div>
-        ${
-          !po.changeHistory || po.changeHistory.length === 0
-            ? renderEmptyState('No changes recorded', 'No items or quantities were edited during PO approval.')
-            : `<div class="ant-alert ant-alert-info" style="margin-bottom:12px">
-                <span class="ant-alert-icon">${icon.infoCircle(16)}</span>
-                <div class="ant-alert-content">
-                  <div class="ant-alert-message">DMD Edit / Change History (${po.changeHistory.length})</div>
-                  <div class="ant-alert-description">
-                    ${po.changeHistory
-                      .map((c) => `<div style="margin-top:4px">• ${esc(c)}</div>`)
-                      .join('')}
+      <div style="display:flex;flex-direction:column;gap:14px">
+        ${(() => {
+          const history = po.changeHistory || [];
+          if (history.length === 0) {
+            return renderEmptyState('No changes recorded', 'No items or quantities were edited during PO approval.');
+          }
+          const structured = history.filter((h) => h && typeof h === 'object' && Array.isArray(h.lines));
+          const legacyStrings = history.filter((h) => typeof h === 'string');
+          const overLines = [];
+          structured.forEach((h) => {
+            (h.lines || []).forEach((l) => {
+              if (Number(l.overQty || 0) > 0) overLines.push(l);
+            });
+          });
+          const totalOverAmt = overLines.reduce((s, l) => s + Number(l.overAmount || 0), 0);
+
+          return `
+            ${
+              overLines.length > 0
+                ? `<div class="section-card" style="padding:14px 16px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+                      <strong style="font-size:13.5px;color:var(--color-text)">${overLines.length} line orders more than its source documents allow</strong>
+                      <span style="font-size:13px;color:var(--color-text-secondary)">Over by <strong style="color:#d46b08">${fmtMoney(totalOverAmt, true)}</strong></span>
+                    </div>
+                    <div class="line-table-scroll">
+                      <table class="line-table">
+                        <thead>
+                          <tr>
+                            <th style="width:44px">#</th>
+                            <th>Item</th>
+                            <th style="width:110px;text-align:right">Ordered</th>
+                            <th style="width:130px;text-align:right">Open on source</th>
+                            <th style="width:120px">Source</th>
+                            <th style="width:95px;text-align:right">Over</th>
+                            <th style="width:120px;text-align:right">Over amount</th>
+                            <th style="width:180px">Reason</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${overLines
+                            .map(
+                              (l, idx) => `
+                            <tr>
+                              <td>${idx + 1}</td>
+                              <td>${l.code ? `<span style="color:var(--color-text-description)">${esc(l.code)} · </span>` : ''}${esc(l.name)}</td>
+                              <td style="text-align:right">${l.orderedQty} ${esc(l.uom)}</td>
+                              <td style="text-align:right">${l.openOnSource} ${esc(l.uom)}</td>
+                              <td>${esc(l.source || '-')}</td>
+                              <td style="text-align:right;font-weight:600;color:#d46b08">+${l.overQty} ${esc(l.uom)}</td>
+                              <td style="text-align:right;font-weight:600;color:#d46b08">+${fmtMoney(l.overAmount, true)}</td>
+                              <td>${esc(l.reason || '-')}</td>
+                            </tr>`
+                            )
+                            .join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>`
+                : ''
+            }
+            ${structured
+              .map((entry) => {
+                const net = Number(entry.netChange || 0);
+                const netPrefix = net >= 0 ? '+' : '-';
+                const netColor = net >= 0 ? '#d46b08' : '#389e0d';
+                return `
+                  <div class="section-card" style="padding:14px 16px">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px">
+                      <div>
+                        <div style="font-weight:700;font-size:13.5px;color:var(--color-text)">${esc(entry.title || 'DMD (Approve / Edit PO)')}</div>
+                        <div style="font-size:12px;color:var(--color-text-description);margin-top:2px">${esc(entry.actor || 'admin')} · ${esc(entry.time || '')}</div>
+                      </div>
+                      <div style="font-size:13px;color:var(--color-text-secondary);white-space:nowrap">
+                        Net change <strong style="color:${netColor}">${netPrefix}${fmtMoney(Math.abs(net), true)}</strong>
+                      </div>
+                    </div>
+                    <div class="line-table-scroll">
+                      <table class="line-table">
+                        <thead>
+                          <tr>
+                            <th style="width:44px">#</th>
+                            <th>Item</th>
+                            <th>Change</th>
+                            <th style="width:180px;text-align:right">Line net</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${(entry.lines || [])
+                            .map(
+                              (l, idx) => `
+                            <tr>
+                              <td>${idx + 1}</td>
+                              <td>${l.code ? `${esc(l.code)}-` : ''}${esc(l.name)}</td>
+                              <td>${esc(l.changeText)}</td>
+                              <td style="text-align:right">${fmtMoney(l.oldLineNet, true)} → ${fmtMoney(l.newLineNet, true)}</td>
+                            </tr>`
+                            )
+                            .join('')}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              </div>`
-        }
+                `;
+              })
+              .join('')}
+            ${
+              legacyStrings.length > 0
+                ? `<div class="section-card" style="padding:14px 16px">
+                    <div style="font-weight:700;font-size:13.5px;margin-bottom:8px">DMD Edit / Change History</div>
+                    ${legacyStrings.map((c) => `<div style="font-size:13px;margin-top:4px">• ${esc(c)}</div>`).join('')}
+                  </div>`
+                : ''
+            }
+          `;
+        })()}
       </div>
     `
     }
@@ -1458,8 +1635,11 @@ export function renderPOApprovalModal(modal) {
     const orig = (po.items || [])[idx];
     if (it._removed) {
       changes.push(`${it.name} ${orig?.qty || it.qty} ${it.uom} removed`);
-    } else if (orig && Number(it.qty) !== Number(orig.qty)) {
-      changes.push(`${it.name} ${orig.qty} ${it.uom} → ${it.name} ${it.qty} ${it.uom}`);
+    } else if (orig) {
+      const parts = [];
+      if (Number(it.qty) !== Number(orig.qty)) parts.push(`Qty ${orig.qty} → ${it.qty}`);
+      if (Number(it.unitPrice) !== Number(orig.unitPrice)) parts.push(`Price $${orig.unitPrice} → $${it.unitPrice}`);
+      if (parts.length) changes.push(`${it.name}: ${parts.join(', ')}`);
     }
   });
 
@@ -1552,7 +1732,14 @@ export function renderPOApprovalModal(modal) {
                             ${it.chosenPq ? `<div style="font-size:11.5px;color:var(--color-link)">${esc(it.chosenPq)}</div>` : ''}
                             <div style="font-size:12.5px">${esc(it.chosenVendor || po.chosenVendor)}</div>
                           </td>
-                          <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
+                          <td style="text-align:right">
+                            ${
+                              modal.editing && !it._removed
+                                ? `<input class="input" type="number" min="0" step="0.01" style="width:82px;height:28px;font-size:13px;text-align:right" value="${it.unitPrice}" data-action="po-dmd-price" data-idx="${idx}" />
+                                   ${Number(it.unitPrice) !== Number((po.items || [])[idx]?.unitPrice ?? it.unitPrice) ? `<div style="font-size:11px;color:#d48806;margin-top:2px">was $${Number((po.items || [])[idx]?.unitPrice ?? it.unitPrice)}</div>` : ''}`
+                                : fmtMoney(it.unitPrice, false)
+                            }
+                          </td>
                           <td style="text-align:right;font-weight:500">${fmtMoney(it._removed ? 0 : Number(it.qty || 0) * Number(it.unitPrice || 0), false)}</td>
                           ${
                             modal.editing

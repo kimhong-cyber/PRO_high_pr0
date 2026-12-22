@@ -17,7 +17,7 @@ import {
   PROCUREMENT_OFFICERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
 function getPRStage(pr) {
   if (!pr || pr.status !== 'Approved' || !pr.assignedOfficer) return null;
@@ -85,8 +85,8 @@ export function getFilteredPRs() {
     rows = rows.filter((r) => (flt.officer === '__unassigned__' ? r.status === 'Approved' && !r.assignedOfficer : r.assignedOfficer === flt.officer));
   }
   if (flt.category) rows = rows.filter((r) => r.category === flt.category);
-  if (flt.dateFrom) rows = rows.filter((r) => r.expectedDt >= flt.dateFrom);
-  if (flt.dateTo) rows = rows.filter((r) => r.expectedDt <= flt.dateTo);
+  if (flt.dateFrom) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate >= flt.dateFrom);
+  if (flt.dateTo) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate <= flt.dateTo);
 
   // Advanced Filter
   const a = flt.adv || {};
@@ -247,7 +247,7 @@ export function renderPRList() {
             style: 'min-width:130px',
           })}
           <button class="date-range-trigger ${flt.dateFrom || flt.dateTo ? 'is-active' : ''}" data-action="open-date-range" data-mod="pr">
-            <span>${flt.dateFrom || flt.dateTo ? `${flt.dateFrom || '...'} → ${flt.dateTo || '...'}` : 'Expected Date Range'}</span>
+            <span>${flt.dateFrom || flt.dateTo ? `${flt.dateFrom || '...'} → ${flt.dateTo || '...'}` : 'Requested Date Range'}</span>
             <span style="color:var(--color-text-description);display:inline-flex">${icon.calendar(14)}</span>
           </button>
           <button class="btn adv-filter-btn" data-action="open-adv-filter" data-mod="pr">
@@ -258,8 +258,8 @@ export function renderPRList() {
           ${
             curRole !== 'requester'
               ? `<button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
-                  ${icon.user(14)}
-                  <span>My PR</span>
+                  ${icon.form(14)}
+                  <span>Created by me</span>
                 </button>`
               : ''
           }
@@ -276,7 +276,8 @@ export function renderPRList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:152px" />
+              <col style="width:76px" />
+              <col style="width:122px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
               ${showCategoryCol ? '<col style="width:172px" />' : ''}
@@ -285,43 +286,36 @@ export function renderPRList() {
               <col style="width:128px" />
               <col style="width:124px" />
               <col style="width:62px" />
-              ${showStatusCol ? '<col style="width:116px" />' : ''}
               <col style="width:136px" />
-              <col style="width:108px" />
-              <col style="width:112px" />
               <col style="width:126px" />
+              ${showStatusCol ? '<col style="width:116px" />' : ''}
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'Form No')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
                 ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>BU</th>
-                <th>Reson</th>
+                <th>Summary</th>
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
                 <th>${renderSortHeader('pr', 'expectedDt', 'Expected Date')}</th>
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
-                ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
                 <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
-                <th>DocNum</th>
-                <th>Posted Dt</th>
                 <th>${renderSortHeader('pr', 'sapStatus', 'SAP Status')}</th>
+                ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${11 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${10 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pr' && state.rowMenu?.id === r.id;
-                        const isBlankSap = r.sapStatus === 'Blank';
-                        const isFailedSap = r.sapStatus === 'Failed';
-                        const docNumDisplay = isBlankSap || isFailedSap ? '' : r.docNum;
-                        const postedDtDisplay = isBlankSap || isFailedSap ? '' : r.postedDt;
 
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
@@ -330,8 +324,11 @@ export function renderPRList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
+                            <td class="col-frozen-actions" data-stop-row="true">
+                              ${renderCodeActionsCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                            </td>
                             <td class="col-frozen-2">
-                              ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+                              ${renderCodeCell('pr', r.id, r.formNo)}
                             </td>
                             ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
                             ${
@@ -355,12 +352,9 @@ export function renderPRList() {
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
                             <td>${esc(r.expectedDt)}</td>
                             <td class="cell-center">
-                              ${r.srv ? `<span class="srv-check-box is-muted" style="background:rgba(0,0,0,0.18)">${icon.check(10)}</span>` : ''}
+                              ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
                             </td>
-                            ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
                             <td>${esc(r.requestedDate)}</td>
-                            <td>${esc(docNumDisplay)}</td>
-                            <td>${esc(postedDtDisplay)}</td>
                             <td data-stop-row="true">
                               <div class="sap-cell">
                                 ${
@@ -372,6 +366,7 @@ export function renderPRList() {
                                 }
                               </div>
                             </td>
+                            ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
                           </tr>
                         `;
                       })
@@ -432,7 +427,7 @@ export function renderPRCreate(tab) {
 
   return `
     <div class="screen-content">
-      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:20px">
+      <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
             <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -500,7 +495,7 @@ export function renderPRCreate(tab) {
         </div>
 
         <div class="form-field">
-          <label class="form-label"><span class="req">*</span> Reason</label>
+          <label class="form-label"><span class="req">*</span> Summary</label>
           <textarea class="textarea" maxlength="500" placeholder="Share why you need this requisition, example : the objective, benefit, usage scope, urgency." data-action="pr-form-field" data-tab-id="${esc(tab.id)}" data-field="reason">${esc(form.reason)}</textarea>
           <div class="field-meta">
             <span>Minimum 30 words</span>
@@ -686,7 +681,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   return `
     ${
       !isDrawer
-        ? `<div class="page-header" style="margin-bottom:12px">
+        ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
                 <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
@@ -711,6 +706,11 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                     : ''
                 }
               </div>
+              ${
+                isClaimed
+                  ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                  : ''
+              }
             </div>
             <div class="page-actions">
               ${
@@ -775,18 +775,12 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   : ''
               }
             </div>
+            ${
+              isClaimed
+                ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+                : ''
+            }
           </div>`
-    }
-
-    ${
-      isClaimed
-        ? `<div style="padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--color-border-secondary)">
-            <div class="claim-banner">
-              <img src="${ASSETS.avatarAdmin}" alt="" />
-              <span>You have claimed this task.</span>
-            </div>
-          </div>`
-        : ''
     }
 
     <div class="detail-top-grid" style="${!((pr.status === 'Approved' && pr.assignedOfficer) || pr.status === 'Pending') ? 'grid-template-columns:1fr' : ''}">
@@ -851,14 +845,14 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
 
     <div class="status-tabs" style="margin-bottom:16px">
       ${[
-        { key: 'form', label: 'Requisition Form' },
-        { key: 'activities', label: 'Activities' },
-        { key: 'attachment', label: 'Attachment' },
+        { key: 'form', label: 'Requisition Form', ic: icon.form(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0">
-          ${t.label}
+        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+          ${t.ic}<span>${t.label}</span>
         </button>`
         )
         .join('')}
@@ -869,7 +863,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         ? `
       <div class="split-reason-card">
         <div class="split-reason-col">
-          <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Request Reason</div>
+          <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Summary</div>
           <div style="color:var(--color-text)">${esc(pr.reason)}</div>
         </div>
         <div class="split-reason-col">
@@ -1152,7 +1146,7 @@ export function renderPRApprovalModal(modal) {
           ${
             modal.tab === 'approval'
               ? `<div class="info-card" style="margin-bottom:14px">
-                  <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:6px">Request Reason</div>
+                  <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:6px">Summary</div>
                   <div>${esc(pr.reason)}</div>
                 </div>`
               : `<div style="max-height:240px;overflow-y:auto;margin-bottom:14px">

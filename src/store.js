@@ -1205,6 +1205,93 @@ export function unclaimPO(poId) {
   notify();
 }
 
+export function buildPOChangeEntry(po, origItems, editedItems, title = 'DMD (Approve / Edit PO)') {
+  const lines = [];
+  let netChange = 0;
+  (editedItems || []).forEach((it, idx) => {
+    const orig = (origItems || [])[idx];
+    if (!orig) return;
+    const oldQty = Number(orig.qty || 0);
+    const newQty = it._removed ? 0 : Number(it.qty || 0);
+    const oldPrice = Number(orig.unitPrice || 0);
+    const newPrice = it._removed ? oldPrice : Number(it.unitPrice || 0);
+    const oldNet = Number(orig.totalPrice ?? oldQty * oldPrice);
+    const newNet = it._removed ? 0 : Number((newQty * newPrice).toFixed(2));
+    if (it._removed || newQty !== oldQty || newPrice !== oldPrice) {
+      netChange += newNet - oldNet;
+      const srcCode = it.source && it.source !== 'Direct' ? it.source : po.prSource && po.prSource !== 'Direct' ? po.prSource : '';
+      const srcPR = srcCode ? (state.prs || []).find((p) => p.code === srcCode) : null;
+      const srcItem = srcPR ? (srcPR.items || []).find((si) => (si.code && si.code === it.code) || si.name === it.name) : null;
+      const openOnSource = srcItem ? Number(srcItem.qty || 0) : null;
+      const overQty = openOnSource !== null && newQty > openOnSource ? newQty - openOnSource : 0;
+      const overAmount = overQty > 0 ? Number((overQty * newPrice).toFixed(2)) : 0;
+      const changeParts = [];
+      if (it._removed) {
+        changeParts.push(`Removed (Qty ${oldQty})`);
+      } else {
+        if (newQty !== oldQty) changeParts.push(`Qty ${oldQty} → ${newQty}`);
+        if (newPrice !== oldPrice) changeParts.push(`Price $${oldPrice} → $${newPrice}`);
+      }
+      lines.push({
+        code: it.code || '',
+        name: it.name || '',
+        uom: it.uom || '',
+        source: srcCode || 'Direct',
+        oldQty,
+        newQty,
+        oldPrice,
+        newPrice,
+        orderedQty: newQty,
+        openOnSource,
+        overQty,
+        overAmount,
+        reason: it.remark || po.remark || 'PO item adjusted',
+        changeText: changeParts.join(', '),
+        oldLineNet: oldNet,
+        newLineNet: newNet,
+      });
+    }
+  });
+  if (!lines.length) return null;
+  return {
+    title,
+    actor: (state.currentUser?.role === 'admin' ? 'admin' : state.currentUser?.name) || 'admin',
+    time: nowTimestamp(),
+    netChange: Number(netChange.toFixed(2)),
+    lines,
+  };
+}
+
+export function savePODetailEdits(poId, editedItems) {
+  const po = state.pos.find((o) => o.id === poId);
+  if (!po) return false;
+  const entry = buildPOChangeEntry(po, po.items || [], editedItems, 'DMD (Approve / Edit PO)');
+  if (!entry) return false;
+  const activeItems = (editedItems || [])
+    .filter((x) => !x._removed)
+    .map((x) => ({
+      ...x,
+      totalPrice: Number((Number(x.qty || 0) * Number(x.unitPrice || 0)).toFixed(2)),
+    }));
+  po.items = activeItems;
+  const subTotalDue = activeItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+  const discountAmt = Number(((subTotalDue * Number(po.discountPct || 0)) / 100).toFixed(2));
+  const vatAmt = Number((((subTotalDue - discountAmt) * Number(po.vatPct || 0)) / 100).toFixed(2));
+  const totalPrice = Number(Math.max(0, subTotalDue - discountAmt + vatAmt).toFixed(2));
+  po.subTotalDue = subTotalDue;
+  po.discountAmt = discountAmt;
+  po.vatAmt = vatAmt;
+  po.totalPrice = totalPrice;
+  po.paymentDue = totalPrice;
+  po.changeHistory = [...(po.changeHistory || []), entry];
+  persist();
+  addToast({
+    title: `${po.code} Items Updated`,
+    message: `Saved ${entry.lines.length} item change(s) to Change History.`,
+  });
+  return true;
+}
+
 export function approvePO(poId, comment, files = [], edits = null) {
   const po = state.pos.find((x) => x.id === poId);
   if (!po) return;
