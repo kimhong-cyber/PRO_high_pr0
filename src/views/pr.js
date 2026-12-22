@@ -282,7 +282,6 @@ export function renderPRList() {
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
               ${showCategoryCol ? '<col style="width:172px" />' : ''}
               <col style="width:62px" />
-              <col style="width:205px" />
               <col style="width:128px" />
               <col style="width:124px" />
               <col style="width:62px" />
@@ -299,7 +298,6 @@ export function renderPRList() {
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
                 ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>BU</th>
-                <th>Summary</th>
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
                 <th>${renderSortHeader('pr', 'expectedDt', 'Expected Date')}</th>
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
@@ -311,7 +309,7 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${10 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
@@ -348,7 +346,6 @@ export function renderPRList() {
                             }
                             ${showCategoryCol ? `<td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>` : ''}
                             <td>${esc(r.bu)}</td>
-                            <td title="${esc(r.reason)}">${esc(r.reason)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
                             <td>${esc(r.expectedDt)}</td>
                             <td class="cell-center">
