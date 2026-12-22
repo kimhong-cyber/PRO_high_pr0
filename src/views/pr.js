@@ -20,7 +20,7 @@ import { state, getRecord } from '../store.js';
 import { renderCodeCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
 function getPRStage(pr) {
-  if (!pr || pr.status === 'Drafted' || pr.status === 'Rejected') return null;
+  if (!pr || pr.status !== 'Approved') return null;
   const code = pr.code;
   const po = (state.pos || []).find((o) => o.prSource === code && o.status !== 'Rejected');
   if (po) return { mod: 'po', id: po.id, docCode: po.code, label: 'In PO', color: '#0958d9', bg: '#e6f4ff', border: '#91caff' };
@@ -77,8 +77,6 @@ export function getFilteredPRs() {
     rows = rows.filter((r) => r.requester === curName);
   } else if (curRole === 'officer') {
     rows = rows.filter((r) => r.assignedOfficer === curName && r.status === 'Approved');
-  } else if (curRole === 'manager') {
-    rows = rows.filter((r) => r.status === 'Approved');
   }
 
   // Status tab
@@ -87,7 +85,7 @@ export function getFilteredPRs() {
   else if (flt.statusTab === 'Approved') rows = rows.filter((r) => r.status === 'Approved');
   else if (flt.statusTab === 'Rejected') rows = rows.filter((r) => r.status === 'Rejected');
   else if (flt.statusTab === 'Closed') rows = rows.filter((r) => r.status === 'Closed');
-  else if (flt.statusTab === 'Unassigned') rows = rows.filter((r) => !r.assignedOfficer);
+  else if (flt.statusTab === 'Unassigned') rows = rows.filter((r) => r.status === 'Approved' && !r.assignedOfficer);
 
   // Search
   const q = (flt.search || '').trim().toLowerCase();
@@ -166,7 +164,7 @@ export function renderPRList() {
   const showRequesterCol = curRole !== 'requester';
   const showOfficerCol = curRole !== 'officer';
   const showCategoryCol = curRole !== 'requester';
-  const showStatusCol = curRole !== 'officer' && curRole !== 'manager';
+  const showStatusCol = curRole !== 'officer';
   const unseenUnassignedCount = state.prs.filter((p) => hasUnseenRedDot(p, 'manager', curName)).length;
 
   return `
@@ -201,7 +199,7 @@ export function renderPRList() {
           if (curRole === 'officer') return '';
           const prTabs =
             curRole === 'manager'
-              ? ['All', 'Unassigned']
+              ? ['All', 'Unassigned', 'Pending', 'Approved', 'Rejected', 'Closed']
               : curRole === 'requester'
               ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
               : ['All', 'Pending', 'Approved', 'Rejected', 'Closed'];
