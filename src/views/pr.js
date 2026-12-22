@@ -839,7 +839,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         pr.status === 'Approved' && pr.assignedOfficer
           ? (() => {
               const officerPhones = {
-                'Hongchuon Naron': '092112233',
+                'Kong Seyha': '092112233',
                 'Dav Lina': '093445566',
                 'Um Phanith': '017889900',
               };

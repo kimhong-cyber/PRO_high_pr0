@@ -7,7 +7,7 @@ export const PRO_MANAGERS = [
   { name: 'Thol Khom', code: '003015' },
   { name: 'Pheun Reach', code: '003190' },
 ];
-export const PROCUREMENT_OFFICERS = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith'];
+export const PROCUREMENT_OFFICERS = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
 
 export const ITEM_CATEGORIES = [
   { id: 'Items', label: 'All Categories', isGroupHeader: true, subCategories: [] },
@@ -287,7 +287,7 @@ const REQUESTERS = [
   { name: 'Serey Chantha', id: '004225', role: 'HR Operations Officer', func: 'HRM', phone: '096334411' },
   { name: 'Rithy Sokha', id: '003992', role: 'Network Engineer', func: 'ICT', phone: '012776655' },
   { name: 'Chantha Ratanak', id: '004618', role: 'Supply Chain Planner', func: 'OPS', phone: '081554433' },
-  { name: 'Hongchuon Naron', id: '003240', role: 'Procurement Officer', func: 'PRO', phone: '092112233' },
+  { name: 'Kong Seyha', id: '003240', role: 'Procurement Officer', func: 'PRO', phone: '092112233' },
   { name: 'Dav Lina', id: '003388', role: 'Senior Buyer', func: 'PRO', phone: '093445566' },
   { name: 'Um Phanith', id: '003491', role: 'Procurement Specialist', func: 'PRO', phone: '017889900' },
 ];
@@ -934,7 +934,7 @@ export function buildSeedData() {
     });
   }
 
-  const PO_CREATORS = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith', 'Sev Nin', 'Heng Vanna', 'Touch Borey', 'Leang Srey Pov', 'Nguon Pisey'];
+  const PO_CREATORS = ['Kong Seyha', 'Dav Lina', 'Um Phanith', 'Sev Nin', 'Heng Vanna', 'Touch Borey', 'Leang Srey Pov', 'Nguon Pisey'];
   const pos = [];
   const poTotal = 45;
   for (let i = 1; i <= poTotal; i++) {

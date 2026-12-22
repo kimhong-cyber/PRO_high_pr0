@@ -1002,7 +1002,7 @@ export function renderRoleSwitcherModal() {
     },
     {
       role: 'officer',
-      name: 'Hongchuon Naron',
+      name: 'Kong Seyha',
       label: 'Procurement Officer',
       desc: 'Works on Approved PRs assigned by the Procurement Manager.',
     },
@@ -1048,7 +1048,7 @@ export function renderRoleSwitcherModal() {
 export function renderPRAssignOfficerModal(m) {
   const pr = getRecord('pr', m.id);
   if (!pr) return '';
-  const officers = ['Hongchuon Naron', 'Dav Lina', 'Um Phanith'];
+  const officers = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
   const selected = m.selectedOfficer ?? pr.assignedOfficer ?? '';
   return `
     <div class="modal-backdrop">

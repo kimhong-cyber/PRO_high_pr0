@@ -7,7 +7,7 @@ function loadPersisted() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
+      const parsed = JSON.parse(raw.replace(/Hongch(?:uo|ou)n Naron/g, 'Kong Seyha'));
       if (parsed && Array.isArray(parsed.prs) && Array.isArray(parsed.pqs) && Array.isArray(parsed.pas)) {
         if (!Array.isArray(parsed.pos) || parsed.pos.length === 0) {
           parsed.pos = buildSeedData().pos;

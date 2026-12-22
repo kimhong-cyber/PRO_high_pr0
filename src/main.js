@@ -1036,7 +1036,7 @@ document.addEventListener('click', (e) => {
       const id = target.getAttribute('data-id');
       const pr = getRecord('pr', id);
       if (!pr) break;
-      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Hongchuon Naron' };
+      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Kong Seyha' };
       notify();
       break;
     }
@@ -1052,7 +1052,7 @@ document.addEventListener('click', (e) => {
     case 'pr-submit-assign-officer': {
       if (state.modal?.type === 'pr-assign-officer') {
         const id = target.getAttribute('data-id');
-        assignPROfficer(id, state.modal.selectedOfficer || 'Hongchuon Naron');
+        assignPROfficer(id, state.modal.selectedOfficer || 'Kong Seyha');
         state.modal = null;
         notify();
       }
@@ -1732,7 +1732,7 @@ function togglePQCompareRow(pqId) {
       }
         openDetail(mod, id);
       } else if (mAct === 'assign-officer' && mod === 'pr') {
-        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Hongchuon Naron' };
+        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Kong Seyha' };
         notify();
       } else if (mAct === 'edit') {
         if (mod === 'pr') openPREdit(id);
