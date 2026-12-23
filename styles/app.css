@@ -730,12 +730,14 @@ a:hover {
   background: var(--color-primary-bg);
 }
 .list-sticky-controls {
-  position: relative;
+  position: sticky;
+  top: 87px;
+  left: 0;
   width: 100vw;
   margin: 0 -24px;
-  padding: 4px 40px 28px 40px;
+  padding: 12px 40px 28px 40px;
   box-sizing: border-box;
-  z-index: 30;
+  z-index: 45;
   background: var(--color-bg-layout);
 }
 .list-sticky-controls::before {

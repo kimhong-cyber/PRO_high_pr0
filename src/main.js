@@ -433,10 +433,12 @@ function render() {
 subscribe(render);
 
 function syncFloatingTableHeaders() {
+  const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
   const pageTabsBar = document.querySelector('.page-tabs-bar');
   const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
-  const stickyTop = isExpanded ? 0 : 35 + tabsH;
+  const baseTop = isExpanded ? 0 : 35 + tabsH;
+  const stickyTop = sticky ? baseTop + sticky.offsetHeight : baseTop;
   document.querySelectorAll('.table-outer').forEach((outer) => {
     const floatEl = outer.querySelector(':scope > .table-sticky-float');
     const scrollEl = outer.querySelector(':scope > .table-scroll');
@@ -463,11 +465,16 @@ function syncFloatingTableHeaders() {
 }
 
 function initStickyTableHeaders() {
+  const sticky = document.getElementById('sticky-controls');
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
   const pageTabsBar = document.querySelector('.page-tabs-bar');
   const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
   const baseTop = isExpanded ? 0 : 35 + tabsH;
-  document.documentElement.style.setProperty('--sticky-head-top', `${baseTop}px`);
+  if (sticky) {
+    sticky.style.top = `${baseTop}px`;
+  }
+  const headTop = sticky ? baseTop + sticky.offsetHeight : baseTop;
+  document.documentElement.style.setProperty('--sticky-head-top', `${headTop}px`);
 
   document.querySelectorAll('.table-outer').forEach((outer) => {
     if (outer.closest('.pq-compare-shell')) return;
