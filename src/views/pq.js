@@ -243,11 +243,10 @@ export function renderPQList() {
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pq">
-          <table class="data-table pq-data-table ${!(flt.sortField && flt.sortDir) && !flt.myTask ? 'is-grouped' : ''}">
+          <table class="data-table pq-data-table ${!(flt.sortField && flt.sortDir) ? 'is-grouped' : ''}">
             <colgroup>
               <col style="width:108px" />
               <col style="width:50px" />
-              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               <col style="width:110px" />
@@ -265,7 +264,6 @@ export function renderPQList() {
               <tr>
                 <th class="pq-col-source">${renderFilterHeader('pq', 'source', 'Source', { iconType: 'search' })}</th>
                 <th class="col-frozen"></th>
-                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">Quote #</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
@@ -283,7 +281,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="15" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -292,7 +290,7 @@ export function renderPQList() {
                         const isMenuOpen = state.rowMenu?.module === 'pq' && state.rowMenu?.id === r.id;
                         const orderColor = r.quoteOrder === '1st Offer' ? 'blue' : 'pink';
                         const shortOrder = (r.quoteOrder || '').replace(/\s*Offer$/i, '');
-                        const isGrouped = !(flt.sortField && flt.sortDir) && !flt.myTask;
+                        const isGrouped = !(flt.sortField && flt.sortDir);
                         const isGroupEnd =
                           isGrouped &&
                           idx < pageRows.length - 1 &&
@@ -319,7 +317,6 @@ export function renderPQList() {
                                     </button>`
                               }
                             </td>
-                            <td class="col-frozen-num cell-muted">${(Math.max(1, flt.page || 1) - 1) * (flt.pageSize || 20) + idx + 1}</td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo)}</td>
                             <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
@@ -495,24 +492,32 @@ export function renderPQCreate(tab) {
             <input class="input" placeholder="Enter vendor's email" value="${esc(form.email)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="email" />
           </div>
 
-          <div class="form-field">
-            <label class="form-label">VAT</label>
-            <div style="display:flex;align-items:center;gap:24px;height:32px">
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
-                <input type="radio" name="pq-vat-${esc(tab.id)}" value="Yes" ${form.hasVat === 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
-                <span>Yes</span>
-              </label>
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
-                <input type="radio" name="pq-vat-${esc(tab.id)}" value="No" ${form.hasVat !== 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
-                <span>No</span>
-              </label>
-            </div>
-          </div>
+          ${
+            form.vendorType === 'Pre Vendor'
+              ? `<div class="form-field">
+                  <label class="form-label">VAT</label>
+                  <div style="display:flex;align-items:center;gap:24px;height:32px">
+                    <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                      <input type="radio" name="pq-vat-${esc(tab.id)}" value="Yes" ${form.hasVat === 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                      <span>Yes</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                      <input type="radio" name="pq-vat-${esc(tab.id)}" value="No" ${form.hasVat !== 'Yes' ? 'checked' : ''} data-action="pq-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>`
+              : ''
+          }
 
           <div class="form-field" style="margin-bottom:0;flex:1;display:flex;flex-direction:column">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
               <label class="form-label" style="margin-bottom:0">Address <span class="opt">(optional)</span></label>
-              <button type="button" class="btn btn-text" style="height:20px;padding:0 4px;font-size:12px;color:var(--color-primary)" data-action="pq-open-add-address" data-tab-id="${esc(tab.id)}">+ Add address</button>
+              ${
+                form.vendorType === 'Pre Vendor'
+                  ? `<button type="button" class="btn btn-text" style="height:20px;padding:0 4px;font-size:12px;color:var(--color-primary)" data-action="pq-open-add-address" data-mod="pq" data-tab-id="${esc(tab.id)}">+ Add address</button>`
+                  : ''
+              }
             </div>
             <textarea class="textarea" style="min-height:74px;flex:1" placeholder="Enter vendor's address. Ex : Sangkat Depo I, Khan Toul Kok, Phnom Penh, Cambodia" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="address">${esc(form.address)}</textarea>
           </div>
@@ -554,7 +559,22 @@ export function renderPQCreate(tab) {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div class="form-field">
               <label class="form-label">Payment Terms <span class="opt">(optional)</span></label>
-              <input class="input" placeholder="e.g. 50% upfront, 50% on delivery, COD" value="${esc(form.paymentTerms)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="paymentTerms" />
+              ${(() => {
+                const baseTerms = ['COD', 'CR30', '14 days', '30 days', 'Net 15', 'Net 30', '50% upfront, 50% on delivery'];
+                const termOpts = form.paymentTerms && !baseTerms.includes(form.paymentTerms) ? [form.paymentTerms, ...baseTerms] : baseTerms;
+                return renderAntSelect({
+                  id: `pq-payment-terms-${tab.id}`,
+                  value: form.paymentTerms || '',
+                  placeholder: 'Select payment terms',
+                  mutedPlaceholder: true,
+                  disabled: form.vendorType === 'SAP Vendor',
+                  options: [{ value: '', label: 'Select payment terms' }, ...termOpts.map((t) => ({ value: t, label: t }))],
+                  variant: 'outlined',
+                  onSelectType: 'pq-payment-terms',
+                  payload: { tabId: tab.id },
+                  style: 'width:100%',
+                });
+              })()}
             </div>
             <div class="form-field">
               <label class="form-label">Trade Terms <span class="opt">(optional)</span></label>
@@ -665,19 +685,23 @@ export function renderPQCreate(tab) {
                       </div>
                     </div>
                   </div>
-                  <div class="pq-summary-row">
-                    <span class="pq-summary-label">VAT</span>
-                    <div class="pq-compact-group">
-                      <div class="pq-compact-cell">
-                        <span class="pq-compact-prefix">%</span>
-                        <input class="pq-compact-input" type="number" min="0" max="100" step="any" placeholder="VAT" value="${esc(form.vatPct)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="vatPct" />
-                      </div>
-                      <div class="pq-compact-cell">
-                        <span class="pq-compact-prefix">≈</span>
-                        <input class="pq-compact-input" type="text" readonly value="${esc(displayVatAmt)}" tabindex="-1" />
-                      </div>
-                    </div>
-                  </div>
+                  ${
+                    form.vendorType === 'Pre Vendor'
+                      ? `<div class="pq-summary-row">
+                          <span class="pq-summary-label">VAT</span>
+                          <div class="pq-compact-group">
+                            <div class="pq-compact-cell">
+                              <span class="pq-compact-prefix">%</span>
+                              <input class="pq-compact-input" type="number" min="0" max="100" step="any" placeholder="VAT" value="${esc(form.vatPct)}" data-action="pq-form-field" data-tab-id="${esc(tab.id)}" data-field="vatPct" />
+                            </div>
+                            <div class="pq-compact-cell">
+                              <span class="pq-compact-prefix">≈</span>
+                              <input class="pq-compact-input" type="text" readonly value="${esc(displayVatAmt)}" tabindex="-1" />
+                            </div>
+                          </div>
+                        </div>`
+                      : ''
+                  }
                   <div class="pq-summary-divider"></div>
                   <div class="pq-summary-row">
                     <span class="pq-summary-label">Total Payment Due</span>

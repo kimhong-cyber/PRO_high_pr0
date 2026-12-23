@@ -19,6 +19,25 @@ import {
 import { state, getRecord } from '../store.js';
 import { renderCodeCell, renderCodeActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
+function formatRelativeTimeAgo(dateStr) {
+  if (!dateStr || dateStr === '-') return '';
+  const norm = String(dateStr).trim().replace(' ', 'T');
+  const ts = Date.parse(norm);
+  if (Number.isNaN(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins} min${mins === 1 ? '' : 's'} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+  const years = Math.floor(days / 365);
+  return `${years} year${years === 1 ? '' : 's'} ago`;
+}
+
 function getPRStage(pr) {
   if (!pr || pr.status !== 'Approved' || !pr.assignedOfficer) return null;
   const code = pr.code;
@@ -269,7 +288,6 @@ export function renderPRList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
@@ -286,7 +304,6 @@ export function renderPRList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
-                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'PR #')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
@@ -304,9 +321,9 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${10 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
-                      .map((r, idx) => {
+                      .map((r) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pr' && state.rowMenu?.id === r.id;
 
@@ -317,7 +334,6 @@ export function renderPRList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
-                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-actions" data-stop-row="true">
                               ${renderCodeActionsCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
@@ -692,7 +708,10 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               </div>
               <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
                 ${icon.calendar(13)}
-                <span>Expect to received on <strong>${esc(pr.expectedDt)}</strong></span>
+                <span>Requested Date <strong>${esc(pr.requestedDateTime || pr.requestedDate)}</strong>${(() => {
+                  const ago = formatRelativeTimeAgo(pr.requestedDateTime || pr.requestedDate);
+                  return ago ? ` <span style="color:var(--color-text-description)">(${esc(ago)})</span>` : '';
+                })()}</span>
                 ${
                   state.currentUser?.role === 'officer' || state.currentUser?.role === 'manager'
                     ? `<span>· Assigned to <strong>${esc(pr.assignedOfficer || 'Unassigned')}</strong></span>`
@@ -761,7 +780,10 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               </div>
             </div>
             <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span>Expect to received on <strong>${esc(pr.expectedDt)}</strong></span>
+              <span>Requested Date <strong>${esc(pr.requestedDateTime || pr.requestedDate)}</strong>${(() => {
+                const ago = formatRelativeTimeAgo(pr.requestedDateTime || pr.requestedDate);
+                return ago ? ` <span style="color:var(--color-text-description)">(${esc(ago)})</span>` : '';
+              })()}</span>
               ${
                 state.currentUser?.role === 'officer' || state.currentUser?.role === 'manager'
                   ? `<span>· Assigned to <strong>${esc(pr.assignedOfficer || 'Unassigned')}</strong></span>`
@@ -785,8 +807,8 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
           <div class="info-k info-k-muted">Company / Function :</div>
           <div class="info-v-muted">${esc(pr.func)}, ${esc(pr.bu)}</div>
 
-          <div class="info-k">Requested Date :</div>
-          <div class="info-v-muted">${esc(pr.requestedDateTime || pr.requestedDate)}</div>
+          <div class="info-k">Expected Date :</div>
+          <div class="info-v-muted">${esc(pr.expectedDt)}</div>
 
           <div class="info-k">Contact :</div>
           <div><a href="tel:${esc(pr.requesterPhone)}">${icon.phone(12)} ${esc(pr.requesterPhone)}</a></div>

@@ -1085,6 +1085,8 @@ export function renderPRAssignOfficerModal(m) {
   const pr = getRecord('pr', m.id);
   if (!pr) return '';
   const officers = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
+  const q = (m.search || '').trim().toLowerCase();
+  const filtered = q ? officers.filter((off) => off.toLowerCase().includes(q)) : officers;
   const selected = m.selectedOfficer ?? pr.assignedOfficer ?? '';
   return `
     <div class="modal-backdrop">
@@ -1098,23 +1100,42 @@ export function renderPRAssignOfficerModal(m) {
             Requester: <strong>${esc(pr.requester)}</strong> · BU: <strong>${esc(pr.bu)}</strong>
           </div>
           <div class="form-field" style="margin-bottom:0">
-            <label class="form-label">Select Procurement Officer</label>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
-              ${officers
-                .map(
-                  (off) => `
-                <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid ${selected === off ? 'var(--color-primary)' : 'var(--color-border-secondary)'};background:${selected === off ? 'var(--color-primary-bg)' : '#fff'};border-radius:8px;cursor:pointer">
-                  <input type="radio" name="pr-assign-officer" value="${esc(off)}" ${selected === off ? 'checked' : ''} data-action="pr-pick-assign-officer" />
-                  <span style="font-size:14px;font-weight:${selected === off ? '600' : '400'}">${esc(off)}</span>
-                </label>`
-                )
-                .join('')}
+            <label class="form-label"><span class="req">*</span> Procurement Officer</label>
+            <div class="search-box" style="width:100%;margin-bottom:10px">
+              <input type="text" placeholder="Search procurement officer..." value="${esc(m.search || '')}" data-action="pr-assign-officer-search" />
+              <span style="color:var(--color-text-description);display:inline-flex">${icon.search(14)}</span>
+            </div>
+            <div style="border:1px solid var(--color-border-secondary);border-radius:8px;max-height:220px;overflow-y:auto;background:#ffffff">
+              ${
+                filtered.length === 0
+                  ? `<div style="padding:20px 12px;text-align:center;color:var(--color-text-description);font-size:13px">No matching procurement officer</div>`
+                  : filtered
+                      .map((off, idx) => {
+                        const isSel = selected === off;
+                        return `
+                        <button type="button"
+                          class="ant-select-option ${isSel ? 'is-selected' : ''}"
+                          style="width:100%;padding:10px 12px;border-radius:0;border-bottom:${idx < filtered.length - 1 ? '1px solid var(--color-border-secondary)' : 'none'};justify-content:space-between;background:${isSel ? 'var(--color-primary-bg)' : '#ffffff'}"
+                          data-action="pr-pick-assign-officer"
+                          data-officer="${esc(off)}">
+                          <span style="display:inline-flex;align-items:center;gap:10px">
+                            <span style="width:26px;height:26px;border-radius:50%;background:${isSel ? 'var(--color-primary)' : 'var(--color-fill-tertiary)'};color:${isSel ? '#ffffff' : 'var(--color-text-secondary)'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${icon.user(13)}</span>
+                            <span style="text-align:left">
+                              <span style="display:block;font-size:14px;font-weight:${isSel ? '600' : '500'};color:var(--color-text)">${esc(off)}</span>
+                              <span style="display:block;font-size:12px;color:var(--color-text-description)">Procurement Officer</span>
+                            </span>
+                          </span>
+                          ${isSel ? `<span style="color:var(--color-primary);display:inline-flex">${icon.check(13)}</span>` : ''}
+                        </button>`;
+                      })
+                      .join('')
+              }
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-default" data-action="close-modal">Cancel</button>
-          <button type="button" class="btn btn-primary" data-action="pr-submit-assign-officer" data-id="${esc(pr.id)}">Assign</button>
+          <button type="button" class="btn btn-primary" ${!selected ? 'disabled' : ''} data-action="pr-submit-assign-officer" data-id="${esc(pr.id)}">Assign</button>
         </div>
       </div>
     </div>

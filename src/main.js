@@ -1112,14 +1112,14 @@ document.addEventListener('click', (e) => {
       const id = target.getAttribute('data-id');
       const pr = getRecord('pr', id);
       if (!pr || pr.status !== 'Approved') break;
-      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Kong Seyha' };
+      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Kong Seyha', search: '' };
       notify();
       break;
     }
 
     case 'pr-pick-assign-officer': {
       if (state.modal?.type === 'pr-assign-officer') {
-        state.modal.selectedOfficer = target.value;
+        state.modal.selectedOfficer = target.getAttribute('data-officer') || target.value;
         notify();
       }
       break;
@@ -1519,9 +1519,24 @@ document.addEventListener('click', (e) => {
           if (form.items[p.idx]) form.items[p.idx][p.field] = val;
           break;
         }
+        case 'po-item-field': {
+          const form = ensurePOFormState(p.tabId);
+          if (form.items[p.idx]) form.items[p.idx][p.field] = val;
+          break;
+        }
         case 'adv-draft-field':
           if (state.advFilterMenu) state.advFilterMenu.draft[p.key] = val;
           break;
+        case 'pq-payment-terms': {
+          const form = ensurePQFormState(p.tabId);
+          form.paymentTerms = val;
+          break;
+        }
+        case 'po-payment-term': {
+          const form = ensurePOFormState(p.tabId);
+          form.paymentTerm = val;
+          break;
+        }
         case 'pq-pick-vendor': {
           const form = ensurePQFormState(p.tabId);
           const v = VENDORS.find((x) => x.id === val);
@@ -1572,8 +1587,9 @@ document.addEventListener('click', (e) => {
             form.phone2 = v.phone2;
             form.email = v.email;
             form.address = v.address;
-            if (!form.payToAddress) form.payToAddress = v.address;
-            form.paymentTerm = v.paymentTerms || form.paymentTerm || 'COD';
+            if (form.vendorType === 'SAP Vendor') {
+              form.paymentTerm = v.paymentTerms || form.paymentTerm || 'COD';
+            }
           } else {
             form.vendorId = '';
             form.vendorName = '';
@@ -1849,7 +1865,7 @@ function togglePQCompareRow(pqId) {
       }
         openDetail(mod, id);
       } else if (mAct === 'assign-officer' && mod === 'pr') {
-        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Kong Seyha' };
+        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Kong Seyha', search: '' };
         notify();
       } else if (mAct === 'edit') {
         if (mod === 'pr') openPREdit(id);
@@ -2302,6 +2318,9 @@ function togglePQCompareRow(pqId) {
       form.phone2 = '';
       form.email = '';
       form.address = '';
+      form.paymentTerms = '';
+      form.hasVat = 'No';
+      form.vatPct = '';
       notify();
       break;
     }
@@ -2318,8 +2337,10 @@ function togglePQCompareRow(pqId) {
 
     case 'pq-open-add-address': {
       const tabId = target.getAttribute('data-tab-id');
+      const mod = target.getAttribute('data-mod') || 'pq';
       state.modal = {
         type: 'pq-add-address',
+        mod,
         tabId,
         draft: {
           country: 'Cambodia',
@@ -2362,8 +2383,13 @@ function togglePQCompareRow(pqId) {
         d.province || '',
         d.country || 'Cambodia',
       ].filter(Boolean);
-      const form = ensurePQFormState(state.modal.tabId);
-      form.address = parts.join(', ');
+      if (state.modal.mod === 'po') {
+        const form = ensurePOFormState(state.modal.tabId);
+        form.address = parts.join(', ');
+      } else {
+        const form = ensurePQFormState(state.modal.tabId);
+        form.address = parts.join(', ');
+      }
       state.modal = null;
       notify();
       break;
@@ -3159,17 +3185,76 @@ function togglePQCompareRow(pqId) {
 
     case 'po-set-vendor-type': {
       const form = ensurePOFormState(target.getAttribute('data-tab-id'));
-      form.vendorType = target.getAttribute('data-val');
+      const vt = target.getAttribute('data-val');
+      form.vendorType = vt;
       form.vendorId = '';
       form.vendorName = '';
+      form.contactPerson = '';
+      form.phone1 = '';
+      form.phone2 = '';
+      form.email = '';
+      form.address = '';
+      form.hasVat = 'No';
+      form.vatPct = '';
+      form.paymentTerm = '';
+      notify();
+      break;
+    }
+
+    case 'po-set-vat-radio': {
+      const form = ensurePOFormState(target.getAttribute('data-tab-id'));
+      const val = target.value || 'No';
+      form.hasVat = val;
+      if (val === 'Yes' && !form.vatPct) form.vatPct = '10';
+      if (val === 'No') form.vatPct = '';
       notify();
       break;
     }
 
     case 'po-set-mode': {
       const form = ensurePOFormState(target.getAttribute('data-tab-id'));
-      if (form.items && form.items.length > 0) break;
-      form.mode = target.getAttribute('data-mode');
+      const nextMode = target.getAttribute('data-mode');
+      if (form.mode === nextMode) break;
+      form.mode = nextMode;
+      form.items =
+        nextMode === 'Pre-Service'
+          ? [
+              {
+                id: `po-ps-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                company: form.company || 'OFL',
+                source: 'Direct',
+                code: '',
+                name: '',
+                description: '',
+                qty: 1,
+                uom: 'Service',
+                chosenPq: '-',
+                chosenVendor: form.vendorName || '-',
+                unitPrice: 0,
+                budgetCode: '',
+              },
+            ]
+          : [];
+      notify();
+      break;
+    }
+
+    case 'po-add-preservice-row': {
+      const form = ensurePOFormState(target.getAttribute('data-tab-id'));
+      form.items.push({
+        id: `po-ps-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        company: form.company || 'OFL',
+        source: 'Direct',
+        code: '',
+        name: '',
+        description: '',
+        qty: 1,
+        uom: 'Service',
+        chosenPq: '-',
+        chosenVendor: form.vendorName || '-',
+        unitPrice: 0,
+        budgetCode: '',
+      });
       notify();
       break;
     }
@@ -3900,6 +3985,11 @@ document.addEventListener('input', (e) => {
   } else if (act === 'col-filter-search') {
     if (state.colFilterMenu) {
       state.colFilterMenu.search = el.value;
+      notify();
+    }
+  } else if (act === 'pr-assign-officer-search') {
+    if (state.modal?.type === 'pr-assign-officer') {
+      state.modal.search = el.value;
       notify();
     }
   } else if (act === 'pr-form-field') {

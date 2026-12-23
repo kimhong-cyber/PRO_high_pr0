@@ -368,13 +368,13 @@ a:hover {
   background: rgba(0, 0, 0, 0.05);
 }
 
-/* Blue refresh icon button across all pages */
+/* Primary brand color refresh icon button across all pages */
 .btn[data-action="list-reload"] {
-  color: #1677ff;
+  color: var(--color-primary);
 }
 .btn[data-action="list-reload"]:hover {
-  color: #4096ff;
-  background: rgba(22, 119, 255, 0.08);
+  color: var(--color-primary-hover);
+  background: var(--color-primary-bg);
 }
 
 /* PQ Source First Column & Ant Design PR Tag */
@@ -402,17 +402,13 @@ a:hover {
 .data-table.pq-data-table td.col-frozen {
   left: 108px;
 }
-.data-table.pq-data-table th.col-frozen-num,
-.data-table.pq-data-table td.col-frozen-num {
-  left: 158px;
-}
 .data-table.pq-data-table th.col-frozen-actions,
 .data-table.pq-data-table td.col-frozen-actions {
-  left: 206px;
+  left: 158px;
 }
 .data-table.pq-data-table th.col-frozen-2,
 .data-table.pq-data-table td.col-frozen-2 {
-  left: 282px;
+  left: 234px;
 }
 .source-pr-tag {
   display: inline-block;
@@ -507,17 +503,13 @@ a:hover {
 .screen-content.is-expanded .data-table td.col-frozen {
   left: 0;
 }
-.screen-content.is-expanded .data-table th.col-frozen-num,
-.screen-content.is-expanded .data-table td.col-frozen-num {
-  left: 50px;
-}
 .screen-content.is-expanded .data-table th.col-frozen-actions,
 .screen-content.is-expanded .data-table td.col-frozen-actions {
-  left: 98px;
+  left: 50px;
 }
 .screen-content.is-expanded .data-table th.col-frozen-2,
 .screen-content.is-expanded .data-table td.col-frozen-2 {
-  left: 174px;
+  left: 126px;
 }
 .screen-content.is-expanded .data-table th.col-frozen-right,
 .screen-content.is-expanded .data-table td.col-frozen-right {
@@ -1088,21 +1080,10 @@ a:hover {
 .data-table td.col-frozen::before {
   display: none;
 }
-.data-table th.col-frozen-num,
-.data-table td.col-frozen-num {
-  position: sticky;
-  left: 50px;
-  width: 48px;
-  min-width: 48px;
-  max-width: 48px;
-  text-align: center;
-  padding: 4px;
-  overflow: visible;
-}
 .data-table th.col-frozen-actions,
 .data-table td.col-frozen-actions {
   position: sticky;
-  left: 98px;
+  left: 50px;
   width: 76px;
   min-width: 76px;
   max-width: 76px;
@@ -1113,7 +1094,7 @@ a:hover {
 .data-table th.col-frozen-2,
 .data-table td.col-frozen-2 {
   position: sticky;
-  left: 174px;
+  left: 126px;
   width: 122px;
   min-width: 122px;
   max-width: 122px;
@@ -1158,27 +1139,23 @@ a:hover {
   color: var(--color-primary);
 }
 .data-table thead th.col-frozen,
-.data-table thead th.col-frozen-num,
 .data-table thead th.col-frozen-actions,
 .data-table thead th.col-frozen-2 {
   z-index: 26;
   background: var(--table-header-bg);
 }
 .data-table tbody td.col-frozen,
-.data-table tbody td.col-frozen-num,
 .data-table tbody td.col-frozen-actions,
 .data-table tbody td.col-frozen-2 {
   z-index: 10;
   background: #ffffff;
 }
 .data-table tbody tr:hover td.col-frozen,
-.data-table tbody tr:hover td.col-frozen-num,
 .data-table tbody tr:hover td.col-frozen-actions,
 .data-table tbody tr:hover td.col-frozen-2 {
   background: #fafafa;
 }
 .data-table tbody tr.is-row-selected td.col-frozen,
-.data-table tbody tr.is-row-selected td.col-frozen-num,
 .data-table tbody tr.is-row-selected td.col-frozen-actions,
 .data-table tbody tr.is-row-selected td.col-frozen-2 {
   background: #fefce8;
@@ -1261,17 +1238,13 @@ a:hover {
 .pq-compare-shell .data-table td.col-frozen::before {
   display: none;
 }
-.pq-compare-shell .data-table th.col-frozen-num,
-.pq-compare-shell .data-table td.col-frozen-num {
-  left: 158px;
-}
 .pq-compare-shell .data-table th.col-frozen-actions,
 .pq-compare-shell .data-table td.col-frozen-actions {
-  left: 206px;
+  left: 158px;
 }
 .pq-compare-shell .data-table th.col-frozen-2,
 .pq-compare-shell .data-table td.col-frozen-2 {
-  left: 282px;
+  left: 234px;
 }
 .pq-compare-shell .data-table th.col-frozen-right,
 .pq-compare-shell .data-table td.col-frozen-right {
@@ -2303,8 +2276,10 @@ select {
   border-color: var(--color-link);
 }
 .upload-zone img {
-  width: 48px;
+  width: auto;
   height: 48px;
+  max-width: 64px;
+  object-fit: contain;
 }
 
 /* Detail Page Cards */

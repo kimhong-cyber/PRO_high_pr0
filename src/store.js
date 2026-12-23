@@ -711,11 +711,11 @@ export function savePQForm(form, editId = null) {
 
   // Compute offer number:
   // - Standalone Direct quote: always 1st Offer
-  // - Duplicated Direct quote: count within same quoteGroupId
+  // - Duplicated Direct quote: count within same quoteGroupId + vendorName (new vendor starts at 1st Offer inside same group)
   // - PR-sourced quote: count within same vendor + source
   const priorCount = isDirect
     ? isDuplicate
-      ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === quoteGroupId && q.status !== 'Voided').length
+      ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === quoteGroupId && q.vendorName === form.vendorName && q.status !== 'Voided').length
       : 0
     : state.pqs.filter((q) => q.vendorName === form.vendorName && q.source === sourceLabel && q.status !== 'Voided').length;
   const n = priorCount + 1;

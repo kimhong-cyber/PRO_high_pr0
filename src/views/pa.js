@@ -163,7 +163,6 @@ export function renderPAList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               <col style="width:150px" />
@@ -179,7 +178,6 @@ export function renderPAList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
-                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">PA #</th>
                 <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
@@ -196,9 +194,9 @@ export function renderPAList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
                   : pageRows
-                      .map((r, idx) => {
+                      .map((r) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pa' && state.rowMenu?.id === r.id;
                         return `
@@ -208,7 +206,6 @@ export function renderPAList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
-                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo)}</td>
                             <td>${esc(r.createdBy)}</td>

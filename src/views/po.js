@@ -11,6 +11,8 @@ import {
   VENDORS,
   PRO_MANAGERS,
   SHIP_TO_PRESETS,
+  BUDGET_CODES,
+  UOMS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import {
@@ -192,7 +194,6 @@ export function renderPOList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
-              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               <col style="width:142px" />
@@ -209,7 +210,6 @@ export function renderPOList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
-                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'PO #')}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
@@ -227,9 +227,9 @@ export function renderPOList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
-                      .map((r, idx) => {
+                      .map((r) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'po' && state.rowMenu?.id === r.id;
 
@@ -240,7 +240,6 @@ export function renderPOList() {
                         ${icon.ellipsis(13)}
                       </button>
                     </td>
-                    <td class="col-frozen-num cell-muted">${start + idx + 1}</td>
                     <td class="col-frozen-actions" data-stop-row="true">
                       ${renderCodeActionsCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
@@ -307,11 +306,11 @@ export function ensurePOFormState(tabId, initialData = null) {
           address: '',
           payToPreset: '',
           payToAddress: '',
-          shipToPreset: '',
-          shipToLabel: 'Head Office',
-          shipToAddress: '',
+          shipToPreset: SHIP_TO_PRESETS[0].id,
+          shipToLabel: SHIP_TO_PRESETS[0].label,
+          shipToAddress: SHIP_TO_PRESETS[0].address,
           deliveryDate: '',
-          paymentTerm: 'COD',
+          paymentTerm: '',
           mode: 'Item', // 'Item' | 'Pre-Service'
           items: [],
           discountPct: '',
@@ -482,8 +481,33 @@ export function renderPOCreate(tab) {
             <input class="input" placeholder="Enter vendor's email" value="${esc(form.email)}" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="email" />
           </div>
 
+          ${
+            form.vendorType === 'Pre Vendor'
+              ? `<div class="form-field">
+                  <label class="form-label">VAT</label>
+                  <div style="display:flex;align-items:center;gap:24px;height:32px">
+                    <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                      <input type="radio" name="po-vat-${esc(tab.id)}" value="Yes" ${form.hasVat === 'Yes' ? 'checked' : ''} data-action="po-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                      <span>Yes</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                      <input type="radio" name="po-vat-${esc(tab.id)}" value="No" ${form.hasVat !== 'Yes' ? 'checked' : ''} data-action="po-set-vat-radio" data-tab-id="${esc(tab.id)}" />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>`
+              : ''
+          }
+
           <div class="form-field" style="margin-bottom:0">
-            <label class="form-label">Address <span class="opt">(optional)</span></label>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <label class="form-label" style="margin-bottom:0">Address <span class="opt">(optional)</span></label>
+              ${
+                form.vendorType === 'Pre Vendor'
+                  ? `<button type="button" class="btn btn-text" style="height:20px;padding:0 4px;font-size:12px;color:var(--color-primary)" data-action="pq-open-add-address" data-mod="po" data-tab-id="${esc(tab.id)}">+ Add address</button>`
+                  : ''
+              }
+            </div>
             <textarea class="textarea" style="min-height:70px" placeholder="Enter vendor's address. Ex : Sangkat Depo I, Khan Toul Kok, Phnom Penh, Cambodia" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="address">${esc(form.address)}</textarea>
           </div>
         </div>
@@ -549,7 +573,21 @@ export function renderPOCreate(tab) {
 
           <div class="form-field" style="margin-bottom:0">
             <label class="form-label"><span class="req">*</span> Payment Term</label>
-            <input class="input" placeholder="COD" value="${esc(form.paymentTerm)}" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="paymentTerm" />
+            ${(() => {
+              const baseTerms = ['COD', 'CR30', '14 days', '30 days', 'Net 15', 'Net 30', '50% upfront, 50% on delivery'];
+              const termOpts = form.paymentTerm && !baseTerms.includes(form.paymentTerm) ? [form.paymentTerm, ...baseTerms] : baseTerms;
+              return renderAntSelect({
+                id: `po-payment-term-${tab.id}`,
+                value: form.paymentTerm || '',
+                placeholder: 'Select payment term',
+                mutedPlaceholder: true,
+                options: [{ value: '', label: 'Select payment term' }, ...termOpts.map((t) => ({ value: t, label: t }))],
+                variant: 'outlined',
+                onSelectType: 'po-payment-term',
+                payload: { tabId: tab.id },
+                style: 'width:100%',
+              });
+            })()}
           </div>
         </div>
       </div>
@@ -557,15 +595,15 @@ export function renderPOCreate(tab) {
       <!-- Items Card -->
       <div class="section-card">
         <div class="section-card-toolbar">
-          <div class="segmented" style="${form.items.length > 0 ? 'opacity:0.6' : ''}">
-            <button type="button" class="segmented-btn ${form.mode === 'Item' ? 'is-active' : ''}" ${form.items.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="po-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Item">Item</button>
-            <button type="button" class="segmented-btn ${form.mode === 'Pre-Service' ? 'is-active' : ''}" ${form.items.length > 0 ? 'disabled style="cursor:not-allowed"' : ''} data-action="po-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Pre-Service">Pre-Service</button>
+          <div class="segmented">
+            <button type="button" class="segmented-btn ${form.mode === 'Item' ? 'is-active' : ''}" data-action="po-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Item">Item</button>
+            <button type="button" class="segmented-btn ${form.mode === 'Pre-Service' ? 'is-active' : ''}" data-action="po-set-mode" data-tab-id="${esc(tab.id)}" data-mode="Pre-Service">Pre-Service</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             ${
               form.items.length > 0
-                ? `<button type="button" class="btn btn-primary-outline" data-action="po-open-picker" data-tab-id="${esc(tab.id)}">
-                    ${icon.plus(13)} Add More
+                ? `<button type="button" class="btn btn-primary-outline" data-action="${isPreService ? 'po-add-preservice-row' : 'po-open-picker'}" data-tab-id="${esc(tab.id)}">
+                    ${icon.plus(13)} ${isPreService ? 'Add Row' : 'Add More'}
                   </button>`
                 : ''
             }
@@ -580,13 +618,13 @@ export function renderPOCreate(tab) {
               <th style="width:40px"></th>
               <th style="width:70px">Company</th>
               ${form.items.length > 0 ? `<th style="width:105px">Source</th>` : ''}
-              <th style="width:140px">${isPreService ? 'Service' : 'Item Code'}</th>
+              <th style="width:${isPreService ? '180px' : '140px'}">${isPreService ? 'Service' : 'Item Code'}</th>
               <th>Description</th>
               <th style="width:76px">Qty</th>
-              <th style="width:76px">UoM</th>
+              <th style="width:${isPreService ? '100px' : '76px'}">UoM</th>
               ${form.items.length > 0 ? `<th style="width:135px">Chosen Vendor</th>` : ''}
               <th style="width:110px;text-align:right">Unit Price</th>
-              <th style="width:110px">Budget Code</th>
+              <th style="width:${isPreService ? '125px' : '110px'}">Budget Code</th>
               <th style="width:105px;text-align:right">Total Price</th>
               ${form.items.length > 0 ? `<th style="width:36px"></th>` : ''}
             </tr>
@@ -596,10 +634,10 @@ export function renderPOCreate(tab) {
               form.items.length === 0
                 ? `<tr>
                     <td colspan="9" style="padding:0">
-                      <div class="empty-items-drop" data-action="po-open-picker" data-tab-id="${esc(tab.id)}">
+                      <div class="empty-items-drop" data-action="${isPreService ? 'po-add-preservice-row' : 'po-open-picker'}" data-tab-id="${esc(tab.id)}">
                         <img src="${ASSETS.ui.addItem}" alt="Add" />
-                        <div style="font-weight:700;font-size:15px">Click to Add Items / Service</div>
-                        <div style="font-size:13px;color:var(--color-text-description)">Select and add from PA, Approved PR, or Quotation</div>
+                        <div style="font-weight:700;font-size:15px">${isPreService ? 'Click to Add Pre-Service' : 'Click to Add Items / Service'}</div>
+                        <div style="font-size:13px;color:var(--color-text-description)">${isPreService ? 'Enter service details manually (not recorded in SAP)' : 'Select and add from PA, Approved PR, or Quotation'}</div>
                       </div>
                     </td>
                   </tr>`
@@ -617,8 +655,11 @@ export function renderPOCreate(tab) {
                       }
                     </td>
                     <td>
-                      ${it.code && !isPreService ? `<div style="font-size:11px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}
-                      <div style="font-weight:700">${esc(it.name)}</div>
+                      ${
+                        isPreService
+                          ? `<input class="input" style="height:28px;font-size:13px" placeholder="Enter service name" value="${esc(it.name || '')}" data-action="po-item-field" data-tab-id="${esc(tab.id)}" data-idx="${idx}" data-field="name" />`
+                          : `${it.code ? `<div style="font-size:11px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}<div style="font-weight:700">${esc(it.name)}</div>`
+                      }
                     </td>
                     <td>
                       <input class="input" style="height:28px;font-size:13px" placeholder="Specification..." value="${esc(it.description || '')}" data-action="po-item-field" data-tab-id="${esc(tab.id)}" data-idx="${idx}" data-field="description" />
@@ -626,7 +667,23 @@ export function renderPOCreate(tab) {
                     <td>
                       <input class="input" type="number" min="1" style="height:28px;font-size:13px;width:64px" value="${it.qty}" data-action="po-item-field" data-tab-id="${esc(tab.id)}" data-idx="${idx}" data-field="qty" />
                     </td>
-                    <td>${esc(it.uom || 'Unit')}</td>
+                    <td>
+                      ${
+                        isPreService
+                          ? renderAntSelect({
+                              id: `po-uom-${tab.id}-${idx}`,
+                              value: it.uom || 'Service',
+                              placeholder: 'UoM',
+                              options: UOMS.map((u) => ({ value: u, label: u })),
+                              variant: 'outlined',
+                              height: 28,
+                              onSelectType: 'po-item-field',
+                              payload: { tabId: tab.id, idx, field: 'uom' },
+                              style: 'width:100%',
+                            })
+                          : esc(it.uom || 'Unit')
+                      }
+                    </td>
                     <td>
                       ${
                         it.chosenPq && it.chosenPq !== '-'
@@ -638,7 +695,24 @@ export function renderPOCreate(tab) {
                     <td>
                       <input class="input" type="number" min="0" step="0.01" style="height:28px;font-size:13px;text-align:right" value="${it.unitPrice}" data-action="po-item-field" data-tab-id="${esc(tab.id)}" data-idx="${idx}" data-field="unitPrice" />
                     </td>
-                    <td>${esc(it.budgetCode || 'IT-CCP01')}</td>
+                    <td>
+                      ${
+                        isPreService
+                          ? renderAntSelect({
+                              id: `po-budget-${tab.id}-${idx}`,
+                              value: it.budgetCode || '',
+                              placeholder: 'Select',
+                              mutedPlaceholder: true,
+                              options: [{ value: '', label: 'Select' }, ...BUDGET_CODES.map((b) => ({ value: b, label: b }))],
+                              variant: 'outlined',
+                              height: 28,
+                              onSelectType: 'po-item-field',
+                              payload: { tabId: tab.id, idx, field: 'budgetCode' },
+                              style: 'width:100%',
+                            })
+                          : esc(it.budgetCode || 'IT-CCP01')
+                      }
+                    </td>
                     <td style="text-align:right;font-weight:500">${fmtMoney(Number(it.qty || 0) * Number(it.unitPrice || 0), false)}</td>
                     <td style="text-align:center">
                       <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description)" data-action="po-remove-item" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.close(11)}</button>
@@ -672,19 +746,23 @@ export function renderPOCreate(tab) {
                       </div>
                     </div>
                   </div>
-                  <div class="pq-summary-row">
-                    <span class="pq-summary-label">VAT</span>
-                    <div class="pq-compact-group">
-                      <div class="pq-compact-cell">
-                        <span class="pq-compact-prefix">%</span>
-                        <input class="pq-compact-input" type="number" min="0" max="100" step="any" placeholder="VAT" value="${esc(form.vatPct)}" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="vatPct" />
-                      </div>
-                      <div class="pq-compact-cell">
-                        <span class="pq-compact-prefix">≈</span>
-                        <input class="pq-compact-input" type="text" readonly value="${esc(displayVatAmt)}" tabindex="-1" />
-                      </div>
-                    </div>
-                  </div>
+                  ${
+                    form.vendorType === 'Pre Vendor'
+                      ? `<div class="pq-summary-row">
+                          <span class="pq-summary-label">VAT</span>
+                          <div class="pq-compact-group">
+                            <div class="pq-compact-cell">
+                              <span class="pq-compact-prefix">%</span>
+                              <input class="pq-compact-input" type="number" min="0" max="100" step="any" placeholder="VAT" value="${esc(form.vatPct)}" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="vatPct" />
+                            </div>
+                            <div class="pq-compact-cell">
+                              <span class="pq-compact-prefix">≈</span>
+                              <input class="pq-compact-input" type="text" readonly value="${esc(displayVatAmt)}" tabindex="-1" />
+                            </div>
+                          </div>
+                        </div>`
+                      : ''
+                  }
                   <div class="pq-summary-divider"></div>
                   <div class="pq-summary-row">
                     <span class="pq-summary-label">Total Payment Due</span>
