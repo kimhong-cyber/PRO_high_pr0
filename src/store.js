@@ -7,7 +7,13 @@ function loadPersisted() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw.replace(/Hongch(?:uo|ou)n Naron/g, 'Kong Seyha'));
+      const parsed = JSON.parse(
+        raw
+          .replace(/Hongch(?:uo|ou)n Naron/g, 'Kong Seyha')
+          .replace(/Sokhom Hay/g, 'Meas Sokha')
+          .replace(/Thol Khom/g, 'Chann Vicheka')
+          .replace(/Pheun Reach/g, 'Nhem Sophea')
+      );
       if (parsed && Array.isArray(parsed.prs) && Array.isArray(parsed.pqs) && Array.isArray(parsed.pas)) {
         if (!Array.isArray(parsed.pos) || parsed.pos.length === 0) {
           parsed.pos = buildSeedData().pos;
@@ -534,7 +540,7 @@ export function assignPROfficer(prId, officerName) {
   if (officerName) {
     pr.activities.push({
       title: `Assigned to ${officerName}`,
-      actor: state.currentUser?.name || 'Thol Khom',
+      actor: state.currentUser?.name || 'Chann Vicheka',
       role: 'Procurement Manager',
       time: nowTimestamp(),
       status: 'Pending',

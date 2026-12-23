@@ -950,7 +950,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         : activeSub === 'activities'
         ? renderActivityTimeline(pr.activities)
         : `
-      <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="detail-attachment-pane">
         ${
           !pr.attachments || pr.attachments.length === 0
             ? renderEmptyState('No attachments')

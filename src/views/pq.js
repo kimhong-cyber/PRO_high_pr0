@@ -936,7 +936,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
         : activeSub === 'activities'
         ? renderActivityTimeline(pq.activities)
         : `
-      <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="detail-attachment-pane">
         ${
           !pq.attachments || pq.attachments.length === 0
             ? renderEmptyState('No attachments')

@@ -1348,7 +1348,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
         : activeSub === 'activities'
         ? renderActivityTimeline(pa.activities)
         : `
-      <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="detail-attachment-pane">
         ${
           !pa.attachments || pa.attachments.length === 0
             ? renderEmptyState('No attachments')

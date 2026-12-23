@@ -3,9 +3,9 @@ export const FUNCTIONS = ['MKT', 'ICT', 'FIN', 'OPS', 'HRM', 'ADM'];
 export const BUDGET_CODES = ['IT-CCP01', 'IT-INF02', 'MKT-004', 'OPS-012', 'FIN-008', 'HRM-003', 'ADM-005'];
 export const UOMS = ['Unit', 'EA', 'Case', 'Box', 'Set', 'M', 'Pack', 'License', 'Service'];
 export const PRO_MANAGERS = [
-  { name: 'Sokhom Hay', code: '002841' },
-  { name: 'Thol Khom', code: '003015' },
-  { name: 'Pheun Reach', code: '003190' },
+  { name: 'Meas Sokha', code: '002841' },
+  { name: 'Chann Vicheka', code: '003015' },
+  { name: 'Nhem Sophea', code: '003190' },
 ];
 export const PROCUREMENT_OFFICERS = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
 
@@ -900,7 +900,7 @@ export function buildSeedData() {
       createDate: makeDate(i - 1),
       expectedDate: '2026-11-30',
       status,
-      proManager: PRO_MANAGERS[1], // Thol Khom - 003015
+      proManager: PRO_MANAGERS[1], // Chann Vicheka - 003015
       claimedBy: null,
       assignedTo: 'Kauv Seth Pisal',
       compVendors,
@@ -918,7 +918,7 @@ export function buildSeedData() {
           ? [
               {
                 title: 'PRO Unit Manager Reviewed',
-                actor: 'Thol Khom',
+                actor: 'Chann Vicheka',
                 role: 'PRO Unit Manager',
                 time: `${makeDate(i + 1)} 15:10:00`,
                 status: 'Approved',

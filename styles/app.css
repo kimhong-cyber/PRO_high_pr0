@@ -2282,6 +2282,27 @@ select {
   object-fit: contain;
 }
 
+.detail-attachment-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  width: 100%;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+}
+.detail-empty-card {
+  flex: 1;
+  width: 100%;
+  min-height: 288px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Detail Page Cards */
 .detail-top-grid {
   display: grid;

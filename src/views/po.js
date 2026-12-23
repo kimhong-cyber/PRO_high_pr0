@@ -1512,7 +1512,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
         ? renderActivityTimeline(po.activities || [])
         : activeSub === 'attachment'
         ? `
-      <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="detail-attachment-pane">
         ${
           !po.attachments || po.attachments.length === 0
             ? renderEmptyState('No attachments')
