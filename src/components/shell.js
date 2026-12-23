@@ -90,7 +90,7 @@ export function renderPageTabs(mod) {
 
 export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {}) {
   return `
-    <div class="code-cell-actions" data-stop-row="true">
+    <span class="code-cell-actions" data-stop-row="true">
       ${
         allowCopy
           ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(12)}</button>`
@@ -98,12 +98,17 @@ export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {})
       }
       <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
       <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(12)}</button>
-    </div>
+    </span>
   `;
 }
 
-export function renderCodeCell(mod, id, label) {
-  return `<span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>`;
+export function renderCodeCell(mod, id, label, { allowCopy = true } = {}) {
+  return `
+    <div class="code-cell">
+      <span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>
+      ${renderCodeActionsCell(mod, id, label, { allowCopy })}
+    </div>
+  `;
 }
 
 export function renderVendorCell(vendorName) {
@@ -538,10 +543,7 @@ export function renderFloatingMenu() {
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
   };
-  const items = [
-    ...(m.fromTable ? [{ act: 'quick-view', label: 'Quick View', ic: icon.eye(14) }] : []),
-    ...(itemsByMod[m.module] || []),
-  ];
+  const items = itemsByMod[m.module] || [];
   const top = Math.min(window.innerHeight - items.length * 36 - 24, m.y);
   const left = Math.min(window.innerWidth - 240, m.x);
 

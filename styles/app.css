@@ -386,29 +386,21 @@ a:hover {
   min-width: 108px;
   max-width: 108px;
   z-index: 10;
-  background: #ffffff;
+  background: var(--table-header-bg);
 }
 .data-table.pq-data-table thead th.pq-col-source {
   z-index: 26;
   background: var(--table-header-bg);
 }
 .data-table.pq-data-table tbody tr:hover td.pq-col-source {
-  background: #fafafa;
+  background: var(--table-header-bg);
 }
 .data-table.pq-data-table tbody tr.is-row-selected td.pq-col-source {
-  background: #fefce8;
-}
-.data-table.pq-data-table th.col-frozen,
-.data-table.pq-data-table td.col-frozen {
-  left: 108px;
-}
-.data-table.pq-data-table th.col-frozen-actions,
-.data-table.pq-data-table td.col-frozen-actions {
-  left: 158px;
+  background: var(--table-header-bg);
 }
 .data-table.pq-data-table th.col-frozen-2,
 .data-table.pq-data-table td.col-frozen-2 {
-  left: 234px;
+  left: 108px;
 }
 .source-pr-tag {
   display: inline-block;
@@ -416,7 +408,7 @@ a:hover {
   font-size: 12px;
   line-height: 20px;
   color: rgba(0, 0, 0, 0.88);
-  background: #fafafa;
+  background: #ffffff;
   border: 1px solid #d9d9d9;
   border-radius: 4px;
   cursor: pointer;
@@ -434,7 +426,7 @@ a:hover {
 .source-pr-tag.is-no-pr:hover {
   color: var(--color-text-secondary);
   border-color: #d9d9d9;
-  background: #fafafa;
+  background: #ffffff;
 }
 
 /* Temporary hide expand full-screen button */
@@ -499,20 +491,16 @@ a:hover {
   border: none;
   box-sizing: border-box;
 }
-.screen-content.is-expanded .data-table th.col-frozen,
-.screen-content.is-expanded .data-table td.col-frozen {
-  left: 0;
-}
-.screen-content.is-expanded .data-table th.col-frozen-actions,
-.screen-content.is-expanded .data-table td.col-frozen-actions {
-  left: 50px;
-}
 .screen-content.is-expanded .data-table th.col-frozen-2,
 .screen-content.is-expanded .data-table td.col-frozen-2 {
-  left: 126px;
+  left: 0;
 }
 .screen-content.is-expanded .data-table th.col-frozen-right,
 .screen-content.is-expanded .data-table td.col-frozen-right {
+  right: 50px;
+}
+.screen-content.is-expanded .data-table th.col-frozen-right-opt,
+.screen-content.is-expanded .data-table td.col-frozen-right-opt {
   right: 0;
 }
 
@@ -1067,39 +1055,13 @@ a:hover {
 }
 
 /* Frozen First Option Column + Frozen Code Number Column */
-.data-table th.col-frozen,
-.data-table td.col-frozen {
-  position: sticky;
-  left: 0;
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
-  text-align: center;
-  padding: 4px;
-  overflow: visible;
-}
-.data-table th.col-frozen::before,
-.data-table td.col-frozen::before {
-  display: none;
-}
-.data-table th.col-frozen-actions,
-.data-table td.col-frozen-actions {
-  position: sticky;
-  left: 50px;
-  width: 76px;
-  min-width: 76px;
-  max-width: 76px;
-  text-align: center;
-  padding: 4px;
-  overflow: visible;
-}
 .data-table th.col-frozen-2,
 .data-table td.col-frozen-2 {
   position: sticky;
-  left: 126px;
-  width: 122px;
-  min-width: 122px;
-  max-width: 122px;
+  left: 0;
+  width: 172px;
+  min-width: 172px;
+  max-width: 172px;
   overflow: visible;
 }
 .code-cell {
@@ -1140,38 +1102,53 @@ a:hover {
   background: rgba(0, 0, 0, 0.06);
   color: var(--color-primary);
 }
-.data-table thead th.col-frozen,
-.data-table thead th.col-frozen-actions,
 .data-table thead th.col-frozen-2 {
   z-index: 26;
   background: var(--table-header-bg);
 }
-.data-table tbody td.col-frozen,
-.data-table tbody td.col-frozen-actions,
 .data-table tbody td.col-frozen-2 {
   z-index: 10;
   background: #ffffff;
 }
-.data-table tbody tr:hover td.col-frozen,
-.data-table tbody tr:hover td.col-frozen-actions,
 .data-table tbody tr:hover td.col-frozen-2 {
   background: #fafafa;
 }
-.data-table tbody tr.is-row-selected td.col-frozen,
-.data-table tbody tr.is-row-selected td.col-frozen-actions,
 .data-table tbody tr.is-row-selected td.col-frozen-2 {
   background: #fefce8;
 }
 
-/* Frozen Right Status Column */
+/* Frozen Right Status & More Option Columns */
 .data-table th.col-frozen-right,
 .data-table td.col-frozen-right {
   position: sticky;
-  right: 0;
+  right: 50px;
   z-index: 10;
   background: #ffffff;
   border-left: 1px solid var(--table-border-color);
   overflow: visible;
+}
+.data-table th.col-frozen-right-opt,
+.data-table td.col-frozen-right-opt {
+  position: sticky;
+  right: 0;
+  width: 50px;
+  min-width: 50px;
+  max-width: 50px;
+  text-align: center;
+  padding: 4px;
+  z-index: 10;
+  background: #ffffff;
+  overflow: visible;
+}
+.data-table thead th.col-frozen-right-opt {
+  z-index: 26;
+  background: var(--table-header-bg);
+}
+.data-table tbody tr:hover td.col-frozen-right-opt {
+  background: #fafafa;
+}
+.data-table tbody tr.is-row-selected td.col-frozen-right-opt {
+  background: #fefce8;
 }
 .data-table th:has(+ .col-frozen-right),
 .data-table td:has(+ .col-frozen-right) {
@@ -1232,24 +1209,16 @@ a:hover {
 .pq-compare-shell .data-table thead th {
   top: 0;
 }
-.pq-compare-shell .data-table th.col-frozen,
-.pq-compare-shell .data-table td.col-frozen {
-  left: 108px;
-}
-.pq-compare-shell .data-table th.col-frozen::before,
-.pq-compare-shell .data-table td.col-frozen::before {
-  display: none;
-}
-.pq-compare-shell .data-table th.col-frozen-actions,
-.pq-compare-shell .data-table td.col-frozen-actions {
-  left: 158px;
-}
 .pq-compare-shell .data-table th.col-frozen-2,
 .pq-compare-shell .data-table td.col-frozen-2 {
-  left: 234px;
+  left: 108px;
 }
 .pq-compare-shell .data-table th.col-frozen-right,
 .pq-compare-shell .data-table td.col-frozen-right {
+  right: 50px;
+}
+.pq-compare-shell .data-table th.col-frozen-right-opt,
+.pq-compare-shell .data-table td.col-frozen-right-opt {
   right: 0;
 }
 .pq-compare-panel {
@@ -3309,13 +3278,13 @@ select {
 
 /* All list tables: horizontal row divider lines, header keeps border, PQ retains 2px group divider */
 .data-table tbody td,
-.data-table tbody td.col-frozen-right {
+.data-table tbody td.col-frozen-right,
+.data-table tbody td.col-frozen-right-opt {
   border-bottom: 1px solid var(--table-border-color);
   border-right: none;
   border-left: none;
 }
-.data-table.pq-data-table.is-grouped tbody tr:not(.is-pq-group-end) td,
-.data-table.pq-data-table.is-grouped tbody tr:not(.is-pq-group-end) td.col-frozen-right {
+.data-table.pq-data-table.is-grouped tbody tr:not(.is-pq-group-end) td.pq-col-source {
   border-bottom-color: transparent;
 }
 

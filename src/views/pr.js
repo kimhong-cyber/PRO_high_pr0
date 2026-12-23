@@ -287,9 +287,7 @@ export function renderPRList() {
         <div class="table-scroll" id="table-scroll-pr">
           <table class="data-table">
             <colgroup>
-              <col style="width:50px" />
-              <col style="width:76px" />
-              <col style="width:122px" />
+              <col style="width:172px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
               <col style="width:62px" />
@@ -300,11 +298,10 @@ export function renderPRList() {
               <col style="width:62px" />
               <col style="width:126px" />
               ${showStatusCol ? '<col style="width:116px" />' : ''}
+              <col style="width:50px" />
             </colgroup>
             <thead>
               <tr>
-                <th class="col-frozen"></th>
-                <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'PR #')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
@@ -316,12 +313,13 @@ export function renderPRList() {
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pr', 'sapStatus', 'SAP Status')}</th>
                 ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
+                <th class="col-frozen-right-opt"></th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${8 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
@@ -329,16 +327,8 @@ export function renderPRList() {
 
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
-                            <td class="col-frozen" data-stop-row="true">
-                              <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pr" data-id="${esc(r.id)}" title="Row options">
-                                ${icon.ellipsis(13)}
-                              </button>
-                            </td>
-                            <td class="col-frozen-actions" data-stop-row="true">
-                              ${renderCodeActionsCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
-                            </td>
                             <td class="col-frozen-2">
-                              ${renderCodeCell('pr', r.id, r.formNo)}
+                              ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
                             ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
                             ${
@@ -376,6 +366,11 @@ export function renderPRList() {
                               </div>
                             </td>
                             ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
+                            <td class="col-frozen-right-opt" data-stop-row="true">
+                              <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pr" data-id="${esc(r.id)}" title="Row options">
+                                ${icon.ellipsis(13)}
+                              </button>
+                            </td>
                           </tr>
                         `;
                       })
