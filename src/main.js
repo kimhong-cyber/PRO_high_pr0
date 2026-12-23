@@ -340,15 +340,9 @@ function render() {
       el.scrollLeft = scrollers[el.id].left;
       el.scrollTop = scrollers[el.id].top;
     }
-    const expScreen = document.querySelector('.screen-content.is-expanded');
-    const isSelfScroll = Boolean(el.closest('.pq-compare-shell'));
-    const getScrollX = () => (isSelfScroll ? el.scrollLeft : expScreen ? expScreen.scrollLeft : window.scrollX);
-    const getMaxX = () =>
-      isSelfScroll
-        ? el.scrollWidth - el.clientWidth
-        : expScreen
-        ? expScreen.scrollWidth - expScreen.clientWidth
-        : document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    const isSelfScroll = true;
+    const getScrollX = () => el.scrollLeft;
+    const getMaxX = () => el.scrollWidth - el.clientWidth;
 
     let maxScroll = getMaxX();
     let wasScrolledX = null;
@@ -438,28 +432,98 @@ function render() {
 
 subscribe(render);
 
-function initStickyTableHeaders() {
-  const sticky = document.getElementById('sticky-controls');
+function syncFloatingTableHeaders() {
   const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
   const pageTabsBar = document.querySelector('.page-tabs-bar');
-  const pageHeader = document.querySelector('.screen-content .page-header');
+  const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
+  const stickyTop = isExpanded ? 0 : 35 + tabsH;
+  document.querySelectorAll('.table-outer').forEach((outer) => {
+    const floatEl = outer.querySelector(':scope > .table-sticky-float');
+    const scrollEl = outer.querySelector(':scope > .table-scroll');
+    const table = scrollEl?.querySelector('.data-table');
+    const realThead = table?.querySelector('thead');
+    if (!floatEl || !scrollEl || !table || !realThead) return;
+    const rect = table.getBoundingClientRect();
+    const theadH = realThead.offsetHeight || 0;
+    if (rect.top < stickyTop && rect.bottom - theadH > stickyTop) {
+      const outerRect = outer.getBoundingClientRect();
+      floatEl.style.display = 'block';
+      floatEl.style.top = `${stickyTop}px`;
+      floatEl.style.left = `${outerRect.left}px`;
+      floatEl.style.width = `${outerRect.width}px`;
+      if (floatEl.scrollLeft !== scrollEl.scrollLeft) {
+        floatEl.scrollLeft = scrollEl.scrollLeft;
+      }
+      floatEl.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
+      floatEl.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
+    } else {
+      floatEl.style.display = 'none';
+    }
+  });
+}
+
+function initStickyTableHeaders() {
+  const isExpanded = Boolean(document.querySelector('.screen-content.is-expanded'));
+  const pageTabsBar = document.querySelector('.page-tabs-bar');
   const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
   const baseTop = isExpanded ? 0 : 35 + tabsH;
-  const headerH = pageHeader ? pageHeader.offsetHeight : 0;
-  const stickyTop = baseTop + headerH;
-  if (pageHeader && sticky && !pageHeader.classList.contains('create-sticky-header')) {
-    pageHeader.style.top = `${baseTop}px`;
+  document.documentElement.style.setProperty('--sticky-head-top', `${baseTop}px`);
+
+  document.querySelectorAll('.table-outer').forEach((outer) => {
+    if (outer.closest('.pq-compare-shell')) return;
+    outer.querySelectorAll(':scope > .table-sticky-float').forEach((n) => n.remove());
+    const scrollEl = outer.querySelector(':scope > .table-scroll');
+    const table = scrollEl?.querySelector('.data-table');
+    const realThead = table?.querySelector('thead');
+    if (!scrollEl || !table || !realThead) return;
+
+    const floatEl = document.createElement('div');
+    floatEl.className = 'table-sticky-float';
+    const cloneTable = document.createElement('table');
+    cloneTable.className = table.className;
+    cloneTable.style.width = `${table.offsetWidth}px`;
+    cloneTable.style.minWidth = `${table.offsetWidth}px`;
+
+    const colgroup = document.createElement('colgroup');
+    realThead.querySelectorAll('tr:first-child > th').forEach((th) => {
+      const col = document.createElement('col');
+      col.style.width = `${th.getBoundingClientRect().width}px`;
+      colgroup.appendChild(col);
+    });
+    cloneTable.appendChild(colgroup);
+    cloneTable.appendChild(realThead.cloneNode(true));
+    floatEl.appendChild(cloneTable);
+    outer.insertBefore(floatEl, scrollEl);
+
+    let syncing = false;
+    scrollEl.addEventListener('scroll', () => {
+      if (syncing) return;
+      syncing = true;
+      floatEl.scrollLeft = scrollEl.scrollLeft;
+      floatEl.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
+      floatEl.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
+      syncing = false;
+    }, { passive: true });
+    floatEl.addEventListener('scroll', () => {
+      if (syncing) return;
+      syncing = true;
+      scrollEl.scrollLeft = floatEl.scrollLeft;
+      syncing = false;
+    }, { passive: true });
+  });
+
+  const expScreen = document.querySelector('.screen-content.is-expanded');
+  if (expScreen && !expScreen.dataset.floatHdrBound) {
+    expScreen.dataset.floatHdrBound = '1';
+    expScreen.addEventListener('scroll', syncFloatingTableHeaders, { passive: true });
   }
-  if (sticky) {
-    sticky.style.top = `${stickyTop}px`;
-  }
-  const headTop = sticky ? stickyTop + sticky.offsetHeight : stickyTop;
-  document.documentElement.style.setProperty('--sticky-head-top', `${headTop}px`);
+  syncFloatingTableHeaders();
 }
 
 let _lastStuck = null;
 let _lastTopVisible = null;
 function syncWindowScrollUI() {
+  syncFloatingTableHeaders();
   const y = window.scrollY;
   const isStuck = y > 90;
   if (isStuck !== _lastStuck) {
