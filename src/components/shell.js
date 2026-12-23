@@ -177,7 +177,8 @@ export function renderColFilterMenu() {
   const list = cm.module === 'pr' ? state.prs : cm.module === 'pq' ? state.pqs : cm.module === 'pa' ? state.pas : state.pos;
   const allValues = [...new Set(list.map((r) => String(r[cm.field] || '')).filter(Boolean))].sort();
   const q = (cm.search || '').trim().toLowerCase();
-  const values = q ? allValues.filter((v) => v.toLowerCase().includes(q)) : allValues;
+  const labelFor = (v) => (v === 'Direct' ? 'No-PR' : v);
+  const values = q ? allValues.filter((v) => labelFor(v).toLowerCase().includes(q)) : allValues;
   const curVal = state.listFilter[cm.module].colFilters?.[cm.field] || '';
   const top = Math.min(window.innerHeight - 300, cm.y);
   const left = Math.min(window.innerWidth - 240, cm.x);
@@ -198,7 +199,7 @@ export function renderColFilterMenu() {
             (v) => `
           <button class="menu-item" style="font-weight:${curVal === v ? '600' : '400'};color:${curVal === v ? 'var(--color-primary)' : 'inherit'}" data-action="apply-col-filter" data-mod="${cm.module}" data-field="${cm.field}" data-val="${esc(v)}">
             <span style="width:14px;display:inline-flex">${curVal === v ? icon.check(11) : ''}</span>
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v)}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(labelFor(v))}</span>
           </button>`
           )
           .join('')}
@@ -821,7 +822,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
                 ${ports.join('')}
               </svg>
               <div class="flow-node flow-node-pr ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
-                ${esc(linkedPR ? linkedPR.code : 'Direct Quote')}
+                ${esc(linkedPR ? linkedPR.code : 'No-PR')}
               </div>
               ${vendorNodes
                 .map(

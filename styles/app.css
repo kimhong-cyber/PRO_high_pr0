@@ -431,6 +431,15 @@ a:hover {
   border-color: #1677ff;
   background: #f0f7ff;
 }
+.source-pr-tag.is-no-pr {
+  cursor: default;
+  color: var(--color-text-secondary);
+}
+.source-pr-tag.is-no-pr:hover {
+  color: var(--color-text-secondary);
+  border-color: #d9d9d9;
+  background: #fafafa;
+}
 
 /* Temporary hide expand full-screen button */
 .btn[data-action="list-toggle-expand"] {

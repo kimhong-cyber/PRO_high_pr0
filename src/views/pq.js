@@ -263,7 +263,7 @@ export function renderPQList() {
             </colgroup>
             <thead>
               <tr>
-                <th class="pq-col-source">Source</th>
+                <th class="pq-col-source">${renderFilterHeader('pq', 'source', 'Source', { iconType: 'search' })}</th>
                 <th class="col-frozen"></th>
                 <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
@@ -298,13 +298,17 @@ export function renderPQList() {
                           idx < pageRows.length - 1 &&
                           getPQGroupKey(r) !== getPQGroupKey(pageRows[idx + 1]);
                         const showSourceTag =
-                          r.source &&
-                          r.source !== 'Direct' &&
-                          (!isGrouped || idx === 0 || getPQGroupKey(r) !== getPQGroupKey(pageRows[idx - 1]));
+                          !isGrouped || idx === 0 || getPQGroupKey(r) !== getPQGroupKey(pageRows[idx - 1]);
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''} ${isGroupEnd ? 'is-pq-group-end' : ''}" data-action="table-row-click" data-mod="pq" data-id="${esc(r.id)}">
                             <td class="pq-col-source" data-stop-row="true">
-                              ${showSourceTag ? `<span class="source-pr-tag" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>` : ''}
+                              ${
+                                !showSourceTag
+                                  ? ''
+                                  : r.source && r.source !== 'Direct'
+                                  ? `<span class="source-pr-tag" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
+                                  : `<span class="source-pr-tag is-no-pr">No-PR</span>`
+                              }
                             </td>
                             <td class="col-frozen" data-stop-row="true">
                               ${
@@ -628,7 +632,7 @@ export function renderPQCreate(tab) {
                     <td>${esc(it.uom)}</td>
                     <td><input class="input" type="number" min="0" step="0.01" value="${it.unitPrice}" style="text-align:right" data-action="pq-item-field" data-tab-id="${esc(tab.id)}" data-idx="${idx}" data-field="unitPrice" /></td>
                     <td>${esc(it.budgetCode || '-')}</td>
-                    <td><span class="${it.source && it.source !== 'Direct' ? 'cell-link' : ''}">${esc(it.source || 'Direct')}</span></td>
+                    <td><span class="${it.source && it.source !== 'Direct' ? 'cell-link' : ''}">${esc(it.source && it.source !== 'Direct' ? it.source : 'No-PR')}</span></td>
                     <td style="text-align:right;font-weight:500">${fmtMoney(Number(it.qty || 0) * Number(it.unitPrice || 0), false)}</td>
                     <td style="text-align:center"><button type="button" class="btn-icon-sm btn-text" data-action="pq-remove-item" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.close(12)}</button></td>
                   </tr>`
@@ -888,7 +892,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
                 <td>${esc(it.uom)}</td>
                 <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
                 <td>${esc(it.budgetCode || '-')}</td>
-                <td>${it.source && it.source !== 'Direct' ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>` : 'Direct'}</td>
+                <td>${it.source && it.source !== 'Direct' ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>` : 'No-PR'}</td>
                 <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
               </tr>`
               )
@@ -1071,7 +1075,7 @@ export function renderPQPRPickerModal(modal) {
               <div style="flex:1;overflow-y:auto" data-scroll-key="pq-picker-right">
                 ${
                   picker.selected.length === 0
-                    ? `<div style="padding:40px 12px;text-align:center;color:var(--color-text-description);font-size:13px">Select items from an Approved PR or Direct Catalog.</div>`
+                    ? `<div style="padding:40px 12px;text-align:center;color:var(--color-text-description);font-size:13px">Select items from an Approved PR or No-PR Catalog.</div>`
                     : Object.entries(selectedByPr)
                         .map(
                           ([src, list]) => `

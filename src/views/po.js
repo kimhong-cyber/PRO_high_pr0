@@ -253,7 +253,7 @@ export function renderPOList() {
                       ${
                         r.prSource && r.prSource !== 'Direct'
                           ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span>`
-                          : `<span style="color:var(--color-text-description)">Direct</span>`
+                          : `<span style="color:var(--color-text-description)">No-PR</span>`
                       }
                     </td>
                     <td>${esc(r.company || '-')}</td>
@@ -613,7 +613,7 @@ export function renderPOCreate(tab) {
                       ${
                         it.source && it.source !== 'Direct'
                           ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>`
-                          : `<span style="color:var(--color-text-description)">Direct</span>`
+                          : `<span style="color:var(--color-text-description)">No-PR</span>`
                       }
                     </td>
                     <td>
@@ -1330,7 +1330,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                   ${
                     it.source && it.source !== 'Direct'
                       ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>`
-                      : `<span style="color:var(--color-text-description)">Direct</span>`
+                      : `<span style="color:var(--color-text-description)">No-PR</span>`
                   }
                 </td>
                 <td>${it.code ? `<div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}<strong>${esc(it.name)}</strong></td>

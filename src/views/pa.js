@@ -577,7 +577,7 @@ export function renderPACreate(tab) {
                                       ${
                                         it.source && it.source !== 'Direct'
                                           ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>`
-                                          : `<span style="color:var(--color-text-description)">Direct</span>`
+                                          : `<span style="color:var(--color-text-description)">No-PR</span>`
                                       }
                                     </div>
                                   </div>
@@ -1489,7 +1489,7 @@ export function renderPAVendorQuoteModal(modal) {
                             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                               <strong style="font-size:14px">${esc(q.quoteNo)}</strong>
                               ${renderStatusDot(q.quoteOrder, orderColor, { blackText: true })}
-                              <span style="font-size:12px;color:var(--color-text-description)">Source: ${esc(q.source || 'Direct')}</span>
+                              <span style="font-size:12px;color:var(--color-text-description)">Source: ${esc(q.source && q.source !== 'Direct' ? q.source : 'No-PR')}</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:8px">
                               ${
