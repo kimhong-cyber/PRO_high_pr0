@@ -280,12 +280,12 @@ export function renderPRList() {
               <col style="width:122px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
-              ${showCategoryCol ? '<col style="width:172px" />' : ''}
               <col style="width:62px" />
+              ${showCategoryCol ? '<col style="width:172px" />' : ''}
               <col style="width:128px" />
+              <col style="width:136px" />
               <col style="width:124px" />
               <col style="width:62px" />
-              <col style="width:136px" />
               <col style="width:126px" />
               ${showStatusCol ? '<col style="width:116px" />' : ''}
             </colgroup>
@@ -296,12 +296,12 @@ export function renderPRList() {
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'Form No')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
-                ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>BU</th>
+                ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
+                <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
                 <th>${renderSortHeader('pr', 'expectedDt', 'Expected Date')}</th>
                 <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
-                <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
                 <th>${renderSortHeader('pr', 'sapStatus', 'SAP Status')}</th>
                 ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
               </tr>
@@ -344,14 +344,14 @@ export function renderPRList() {
                                   </td>`
                                 : ''
                             }
-                            ${showCategoryCol ? `<td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>` : ''}
                             <td>${esc(r.bu)}</td>
+                            ${showCategoryCol ? `<td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>` : ''}
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
+                            <td>${esc(r.requestedDate)}</td>
                             <td>${esc(r.expectedDt)}</td>
                             <td class="cell-center">
                               ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
                             </td>
-                            <td>${esc(r.requestedDate)}</td>
                             <td data-stop-row="true">
                               <div class="sap-cell">
                                 ${

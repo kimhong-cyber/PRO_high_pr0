@@ -172,15 +172,14 @@ export function renderPOList() {
               <col style="width:50px" />
               <col style="width:76px" />
               <col style="width:122px" />
-              <col style="width:136px" />
-              <col style="width:168px" />
-              <col style="width:62px" />
-              <col style="width:118px" />
-              <col style="width:132px" />
-              <col style="width:146px" />
-              <col style="width:140px" />
-              <col style="width:116px" />
               <col style="width:142px" />
+              <col style="width:168px" />
+              <col style="width:116px" />
+              <col style="width:82px" />
+              <col style="width:132px" />
+              <col style="width:118px" />
+              <col style="width:62px" />
+              <col style="width:136px" />
               <col style="width:126px" />
               <col style="width:118px" />
             </colgroup>
@@ -189,15 +188,14 @@ export function renderPOList() {
                 <th class="col-frozen"></th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'Form No')}</th>
-                <th>${renderSortHeader('po', 'createdDate', 'PO Created Date')}</th>
+                <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
                 <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
-                <th>${renderSortHeader('po', 'srv', 'Srv')}</th>
-                <th>Payment Term</th>
+                <th>${renderFilterHeader('po', 'prSource', 'Source', { iconType: 'search' })}</th>
+                <th>BU</th>
                 <th>${renderSortHeader('po', 'paymentDue', 'Payment Due', { align: 'right' })}</th>
-                <th>${renderFilterHeader('po', 'requester', 'Requester')}</th>
-                <th>${renderSortHeader('po', 'requestedDate', 'Requested Date')}</th>
-                <th>${renderFilterHeader('po', 'prSource', 'PR Source', { iconType: 'search' })}</th>
-                <th>${renderFilterHeader('po', 'createdBy', 'Created by')}</th>
+                <th>Payment Term</th>
+                <th>${renderSortHeader('po', 'srv', 'Srv')}</th>
+                <th>${renderSortHeader('po', 'createdDate', 'Created Date')}</th>
                 <th>${renderSortHeader('po', 'sapStatus', 'SAP Status')}</th>
                 <th class="col-frozen-right">${renderFilterHeader('po', 'status', 'PO Status')}</th>
               </tr>
@@ -205,7 +203,7 @@ export function renderPOList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
                       .map((r) => {
                         const isSel = activeDrawerId === r.id;
@@ -224,15 +222,8 @@ export function renderPOList() {
                     <td class="col-frozen-2">
                       ${renderCodeCell('po', r.id, r.formNo)}
                     </td>
-                    <td>${esc(r.createdDate)}</td>
+                    <td>${esc(r.createdBy)}</td>
                     <td>${renderVendorCell(r.chosenVendor)}</td>
-                    <td class="cell-center">
-                      ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
-                    </td>
-                    <td>${esc(r.paymentTerm || 'COD')}</td>
-                    <td class="cell-amount">${r.status === 'Drafted' ? '$ -' : fmtMoney(r.paymentDue, false)}</td>
-                    <td title="${esc(r.requester)}">${esc(r.requester)}</td>
-                    <td>${esc(r.requestedDate || '-')}</td>
                     <td data-stop-row="true">
                       ${
                         r.prSource && r.prSource !== 'Direct'
@@ -240,7 +231,13 @@ export function renderPOList() {
                           : `<span style="color:var(--color-text-description)">Direct</span>`
                       }
                     </td>
-                    <td>${esc(r.createdBy)}</td>
+                    <td>${esc(r.company || '-')}</td>
+                    <td class="cell-amount">${r.status === 'Drafted' ? '$ -' : fmtMoney(r.paymentDue, false)}</td>
+                    <td>${esc(r.paymentTerm || 'COD')}</td>
+                    <td class="cell-center">
+                      ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
+                    </td>
+                    <td>${esc(r.createdDate)}</td>
                     <td data-stop-row="true">
                       <div class="sap-cell">
                         ${

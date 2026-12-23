@@ -260,16 +260,16 @@ export function renderPQList() {
               <col style="width:50px" />
               <col style="width:76px" />
               <col style="width:122px" />
-              <col style="width:165px" />
               <col style="width:116px" />
+              <col style="width:145px" />
               <col style="width:108px" />
+              <col style="width:84px" />
               <col style="width:172px" />
+              <col style="width:165px" />
               <col style="width:140px" />
+              <col style="width:120px" />
               <col style="width:60px" />
               <col style="width:112px" />
-              <col style="width:120px" />
-              <col style="width:145px" />
-              <col style="width:84px" />
               <col style="width:118px" />
             </colgroup>
             <thead>
@@ -277,16 +277,16 @@ export function renderPQList() {
                 <th class="col-frozen"></th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">Form No</th>
-                <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
+                <th>${renderFilterHeader('pq', 'createdBy', 'Created By')}</th>
                 <th>Source</th>
+                <th>BU</th>
                 <th>${renderFilterHeader('pq', 'category', 'Category')}</th>
+                <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>Vendor Ref</th>
+                <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
                 <th>${renderSortHeader('pq', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pq', 'issuedDate', 'Issued Date')}</th>
-                <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
-                <th>${renderFilterHeader('pq', 'createdBy', 'Created by')}</th>
-                <th>Company</th>
                 <th class="col-frozen-right">${renderFilterHeader('pq', 'status', 'Status')}</th>
               </tr>
             </thead>
@@ -319,8 +319,8 @@ export function renderPQList() {
                             </td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo)}</td>
-                            <td>${renderVendorCell(r.vendorName)}</td>
                             <td>${renderStatusDot(r.quoteOrder, orderColor, { blackText: true })}</td>
+                            <td>${esc(r.createdBy)}</td>
                             <td data-stop-row="true">
                               ${
                                 r.source === 'Direct'
@@ -328,13 +328,13 @@ export function renderPQList() {
                                   : `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
                               }
                             </td>
+                            <td>${esc(r.company)}</td>
                             <td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>
+                            <td>${renderVendorCell(r.vendorName)}</td>
                             <td>${esc(r.vendorRef)}</td>
+                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td>${esc(r.issuedDate)}</td>
-                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
-                            <td>${esc(r.createdBy)}</td>
-                            <td>${esc(r.company)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
                       })

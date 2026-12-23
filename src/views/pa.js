@@ -163,13 +163,13 @@ export function renderPAList() {
               <col style="width:50px" />
               <col style="width:76px" />
               <col style="width:122px" />
-              <col style="width:168px" />
-              <col style="width:295px" />
-              <col style="width:120px" />
-              <col style="width:115px" />
               <col style="width:150px" />
+              <col style="width:168px" />
+              <col style="width:115px" />
               <col style="width:82px" />
+              <col style="width:120px" />
               <col style="width:62px" />
+              <col style="width:295px" />
               <col style="width:116px" />
               <col style="width:118px" />
             </colgroup>
@@ -178,14 +178,14 @@ export function renderPAList() {
                 <th class="col-frozen"></th>
                 <th class="col-frozen-actions"></th>
                 <th class="col-frozen-2">Form No</th>
+                <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
-                <th>Comment / Justification</th>
+                <th>${renderFilterHeader('pa', 'prSource', 'Source', { iconType: 'search' })}</th>
+                <th>BU</th>
                 <th>${renderSortHeader('pa', 'totalPrice', 'Total Price', { align: 'right' })}</th>
-                <th>${renderFilterHeader('pa', 'prSource', 'PR Source', { iconType: 'search' })}</th>
-                <th>${renderFilterHeader('pa', 'createdBy', 'Created by')}</th>
-                <th>Company</th>
                 <th>${renderSortHeader('pa', 'srv', 'Srv')}</th>
-                <th>${renderSortHeader('pa', 'createDate', 'Create Date')}</th>
+                <th>Comment / Justification</th>
+                <th>${renderSortHeader('pa', 'createDate', 'Created Date')}</th>
                 <th class="col-frozen-right">${renderFilterHeader('pa', 'status', 'Status')}</th>
               </tr>
             </thead>
@@ -206,13 +206,13 @@ export function renderPAList() {
                             </td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo)}</td>
-                            <td>${renderVendorCell(r.chosenVendor)}</td>
-                            <td title="${esc(r.justification)}">${esc(r.justification)}</td>
-                            <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
-                            <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
                             <td>${esc(r.createdBy)}</td>
+                            <td>${renderVendorCell(r.chosenVendor)}</td>
+                            <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
                             <td>${esc(r.company)}</td>
+                            <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
+                            <td title="${esc(r.justification)}">${esc(r.justification)}</td>
                             <td>${esc(r.createDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
