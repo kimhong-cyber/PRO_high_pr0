@@ -56,6 +56,8 @@ export function getFilteredPOs() {
     );
   }
 
+  if (flt.company) rows = rows.filter((r) => r.company === flt.company);
+  if (flt.createdBy) rows = rows.filter((r) => r.createdBy === flt.createdBy);
   if (flt.dateFrom) rows = rows.filter((r) => r.createdDate >= flt.dateFrom);
   if (flt.dateTo) rows = rows.filter((r) => r.createdDate <= flt.dateTo);
 
@@ -124,23 +126,31 @@ export function renderPOList() {
       </div>
 
       <div class="list-sticky-controls" id="sticky-controls">
-        <div class="status-tabs">
-          ${['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
-            .map(
-              (st) => `
-            <button class="status-tab ${flt.statusTab === st ? 'is-active' : ''}" data-action="status-tab" data-mod="po" data-tab="${st}">
-              <span>${st}</span>
-              ${st === 'Pending' && pendingCount > 0 && !flt.seenTabs?.Pending ? `<span class="tab-badge">${pendingCount}</span>` : ''}
-            </button>`
-            )
-            .join('')}
-        </div>
-
         <div class="filter-toolbar">
           <div class="search-box">
             <input type="text" placeholder="Search anything related to PO" value="${esc(flt.search)}" data-action="filter-search" data-mod="po" />
             <span class="search-icon">${icon.search(14)}</span>
           </div>
+          ${renderAntSelect({
+            id: 'po-flt-company',
+            value: flt.company || '',
+            placeholder: 'BU',
+            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            variant: 'outlined',
+            onSelectType: 'filter-select',
+            payload: { mod: 'po', key: 'company' },
+            style: 'min-width:105px',
+          })}
+          ${renderAntSelect({
+            id: 'po-flt-created',
+            value: flt.createdBy || '',
+            placeholder: 'All Officer',
+            options: [{ value: '', label: 'All Officer' }, ...[...new Set(state.pos.map((o) => o.createdBy).filter(Boolean))].sort().map((u) => ({ value: u, label: u }))],
+            variant: 'outlined',
+            onSelectType: 'filter-select',
+            payload: { mod: 'po', key: 'createdBy' },
+            style: 'min-width:124px',
+          })}
 
           <button class="date-range-trigger ${flt.dateFrom || flt.dateTo ? 'is-active' : ''}" data-action="open-date-range" data-mod="po" title="PO Created Date Range">
             <span>${flt.dateFrom || flt.dateTo ? `${esc(flt.dateFrom || '...')} → ${esc(flt.dateTo || '...')}` : 'PO Created Date Range'}</span>
@@ -158,10 +168,22 @@ export function renderPOList() {
           </button>
 
           ${
-            flt.search || flt.dateFrom || flt.dateTo || advCount > 0 || Object.keys(flt.colFilters || {}).length > 0
+            flt.search || flt.company || flt.createdBy || flt.dateFrom || flt.dateTo || advCount > 0 || Object.keys(flt.colFilters || {}).length > 0
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="po">Clear filters</button>`
               : ''
           }
+        </div>
+
+        <div class="status-tabs">
+          ${['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
+            .map(
+              (st) => `
+            <button class="status-tab ${flt.statusTab === st ? 'is-active' : ''}" data-action="status-tab" data-mod="po" data-tab="${st}">
+              <span>${st}</span>
+              ${st === 'Pending' && pendingCount > 0 && !flt.seenTabs?.Pending ? `<span class="tab-badge">${pendingCount}</span>` : ''}
+            </button>`
+            )
+            .join('')}
         </div>
       </div>
 
@@ -170,6 +192,7 @@ export function renderPOList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
+              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               <col style="width:142px" />
@@ -186,8 +209,9 @@ export function renderPOList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
-                <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'Form No')}</th>
+                <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'PO #')}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
                 <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
                 <th>${renderFilterHeader('po', 'prSource', 'Source', { iconType: 'search' })}</th>
@@ -203,9 +227,9 @@ export function renderPOList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
-                      .map((r) => {
+                      .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'po' && state.rowMenu?.id === r.id;
 
@@ -216,6 +240,7 @@ export function renderPOList() {
                         ${icon.ellipsis(13)}
                       </button>
                     </td>
+                    <td class="col-frozen-num cell-muted">${start + idx + 1}</td>
                     <td class="col-frozen-actions" data-stop-row="true">
                       ${renderCodeActionsCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
@@ -233,11 +258,11 @@ export function renderPOList() {
                     </td>
                     <td>${esc(r.company || '-')}</td>
                     <td class="cell-amount">${r.status === 'Drafted' ? '$ -' : fmtMoney(r.paymentDue, false)}</td>
-                    <td>${esc(r.paymentTerm || 'COD')}</td>
+                    <td class="cell-muted">${esc(r.paymentTerm || 'COD')}</td>
                     <td class="cell-center">
                       ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
                     </td>
-                    <td>${esc(r.createdDate)}</td>
+                    <td class="cell-muted">${esc(r.createdDate)}</td>
                     <td data-stop-row="true">
                       <div class="sap-cell">
                         ${
@@ -785,7 +810,7 @@ export function renderPOPickerModal(modal) {
                             placeholder: 'Company',
                             variant: 'filled',
                             height: 28,
-                            options: [{ value: '', label: 'All Companies' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+                            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
                             onSelectType: 'po-pick-comp',
                             style: 'min-width:110px',
                           })
@@ -1152,7 +1177,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       </div>
     </div>
 
-    <div class="status-tabs" style="margin-bottom:16px">
+    <div class="detail-tabs">
       ${[
         { key: 'form', label: 'Data Form', ic: icon.form(14) },
         { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
@@ -1161,7 +1186,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+        <button class="detail-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}">
           ${t.ic}<span>${t.label}</span>${t.hasDot ? `<span class="tab-dot-badge" title="Changes recorded"></span>` : ''}
         </button>`
         )

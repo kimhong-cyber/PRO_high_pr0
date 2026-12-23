@@ -219,12 +219,38 @@ export function renderAntSelect({
   height = 32,
   disabled = false,
   mutedPlaceholder = false,
+  multiple = false,
   onSelectType,
   payload = {},
   style = '',
 }) {
   const normOpts = options.map((o) => (typeof o === 'object' ? o : { value: String(o), label: String(o) }));
-  selectRegistry.set(id, { value: String(value ?? ''), options: normOpts, onSelectType, payload });
+  if (multiple) {
+    const arr = Array.isArray(value) ? value.map(String).filter(Boolean) : value ? [String(value)] : [];
+    selectRegistry.set(id, { value: arr, multiple: true, options: normOpts, onSelectType, payload });
+    const firstOpt = arr.length > 0 ? normOpts.find((o) => String(o.value) === arr[0]) : null;
+    const displayLabel =
+      arr.length === 0
+        ? placeholder
+        : arr.length === 1
+        ? firstOpt?.label || arr[0]
+        : `${firstOpt?.label || arr[0]} (+${arr.length - 1})`;
+    const isPlaceholder = arr.length === 0;
+    const isOpen = state.selectMenu?.id === id;
+    const varCls = variant === 'outlined' ? 'is-outlined' : variant === 'borderless' ? 'is-borderless' : '';
+    return `
+      <button type="button"
+        class="ant-select ${varCls} ${isOpen ? 'is-open' : ''} ${disabled ? 'is-disabled' : ''}"
+        style="height:${height}px;${style}"
+        ${disabled ? 'disabled' : ''}
+        data-action="open-ant-select"
+        data-select-id="${esc(id)}">
+        <span class="ant-select-value ${isPlaceholder ? (mutedPlaceholder ? 'is-muted-placeholder' : 'is-placeholder') : ''}">${esc(displayLabel)}</span>
+        <span class="ant-select-arrow">${icon.down(11)}</span>
+      </button>
+    `;
+  }
+  selectRegistry.set(id, { value: String(value ?? ''), multiple: false, options: normOpts, onSelectType, payload });
 
   const matched = normOpts.find((o) => String(o.value) === String(value ?? ''));
   const displayLabel = matched ? matched.label : placeholder;
@@ -298,14 +324,21 @@ export function renderAntSelectDropdown() {
     <div class="ant-select-dropdown" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;min-width:${Math.max(140, sm.width)}px">
       ${sm.options
         .map((opt) => {
-          const isSel = String(opt.value) === String(sm.value ?? '');
+          const valStr = String(opt.value);
+          const isSel = sm.multiple
+            ? valStr === ''
+              ? (Array.isArray(sm.value) ? sm.value.length === 0 : !sm.value)
+              : Array.isArray(sm.value) && sm.value.includes(valStr)
+            : valStr === String(sm.value ?? '');
           return `
             <button type="button"
               class="ant-select-option ${isSel ? 'is-selected' : ''}"
               data-action="pick-ant-select"
-              data-opt-value="${esc(opt.value)}">
+              data-opt-value="${esc(opt.value)}"
+              ${sm.multiple ? 'style="justify-content:flex-start;gap:8px"' : ''}>
+              ${sm.multiple ? `<input type="checkbox" ${isSel ? 'checked' : ''} tabindex="-1" style="pointer-events:none;accent-color:var(--color-primary);margin:0;width:14px;height:14px;flex-shrink:0" />` : ''}
               <span>${esc(opt.label)}</span>
-              ${isSel ? `<span style="color:var(--color-primary)">${icon.check(11)}</span>` : ''}
+              ${!sm.multiple && isSel ? `<span style="color:var(--color-primary)">${icon.check(11)}</span>` : ''}
             </button>`;
         })
         .join('')}

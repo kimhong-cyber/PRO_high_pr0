@@ -1215,7 +1215,7 @@ document.addEventListener('click', (e) => {
       flt.company = '';
       flt.func = '';
       flt.officer = '';
-      flt.category = '';
+      flt.category = [];
       flt.createdBy = '';
       flt.quoteOrder = '';
       flt.source = '';
@@ -1483,6 +1483,22 @@ document.addEventListener('click', (e) => {
       const p = sm.payload || {};
       switch (sm.onSelectType) {
         case 'filter-select':
+          if (sm.multiple) {
+            const curArr = Array.isArray(state.listFilter[p.mod][p.key]) ? [...state.listFilter[p.mod][p.key]] : [];
+            if (val === '') {
+              state.listFilter[p.mod][p.key] = [];
+              state.listFilter[p.mod].page = 1;
+              state.selectMenu = null;
+              notify();
+              return;
+            }
+            const next = curArr.includes(val) ? curArr.filter((x) => x !== val) : [...curArr, val];
+            state.listFilter[p.mod][p.key] = next;
+            state.listFilter[p.mod].page = 1;
+            state.selectMenu = { ...sm, value: next };
+            notify();
+            return;
+          }
           state.listFilter[p.mod][p.key] = val;
           state.listFilter[p.mod].page = 1;
           if (p.mod === 'pq' && p.key === 'source') {

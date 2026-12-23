@@ -46,7 +46,8 @@ export function getFilteredPQs() {
   }
   if (flt.company) rows = rows.filter((r) => r.company === flt.company);
   if (flt.createdBy) rows = rows.filter((r) => r.createdBy === flt.createdBy);
-  if (flt.category) rows = rows.filter((r) => r.category === flt.category);
+  const pqCatList = Array.isArray(flt.category) ? flt.category : flt.category ? [flt.category] : [];
+  if (pqCatList.length > 0) rows = rows.filter((r) => pqCatList.includes(r.category));
   if (flt.source) {
     rows = rows.filter((r) => (flt.source === 'Direct' ? r.source === 'Direct' : r.source !== 'Direct'));
     if (flt.source === 'PR' && (flt.sourcePrSearch || '').trim()) {
@@ -172,18 +173,7 @@ export function renderPQList() {
       </div>
 
       <div class="list-sticky-controls" id="sticky-controls">
-        <div class="status-tabs">
-          ${['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided']
-            .map(
-              (tab) => `
-            <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pq" data-tab="${tab}">
-              <span>${tab}</span>
-            </button>`
-            )
-            .join('')}
-        </div>
-
-        <div class="filter-toolbar" style="margin-top:12px;margin-bottom:0">
+        <div class="filter-toolbar">
           <div class="search-box">
             <input type="text" placeholder="Search anything related to quotation" value="${esc(flt.search)}" data-action="filter-search" data-mod="pq" />
             <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
@@ -191,9 +181,9 @@ export function renderPQList() {
           ${renderAntSelect({
             id: 'pq-flt-company',
             value: flt.company,
-            placeholder: 'Company',
-            options: [{ value: '', label: 'All Companies' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
-            variant: 'filled',
+            placeholder: 'BU',
+            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            variant: 'outlined',
             onSelectType: 'filter-select',
             payload: { mod: 'pq', key: 'company' },
             style: 'min-width:105px',
@@ -203,34 +193,21 @@ export function renderPQList() {
             value: flt.createdBy || '',
             placeholder: 'All Officer',
             options: [{ value: '', label: 'All Officer' }, ...[...new Set(state.pqs.map((q) => q.createdBy).filter(Boolean))].sort().map((u) => ({ value: u, label: u }))],
-            variant: 'filled',
+            variant: 'outlined',
             onSelectType: 'filter-select',
             payload: { mod: 'pq', key: 'createdBy' },
             style: 'min-width:124px',
           })}
           ${renderAntSelect({
-            id: 'pq-flt-source',
-            value: flt.source,
-            placeholder: 'Source',
-            options: [
-              { value: '', label: 'All Sources' },
-              { value: 'Direct', label: 'Direct' },
-              { value: 'PR', label: flt.source === 'PR' && flt.sourcePrSearch ? flt.sourcePrSearch : 'From PR' },
-            ],
-            variant: 'filled',
-            onSelectType: 'filter-select',
-            payload: { mod: 'pq', key: 'source' },
-            style: 'min-width:100px',
-          })}
-          ${renderAntSelect({
             id: 'pq-flt-category',
-            value: flt.category || '',
-            placeholder: 'Category',
+            value: flt.category || [],
+            placeholder: 'All Categories',
             options: [{ value: '', label: 'All Categories' }, ...PROCUREMENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))],
-            variant: 'filled',
+            variant: 'outlined',
+            multiple: true,
             onSelectType: 'filter-select',
             payload: { mod: 'pq', key: 'category' },
-            style: 'min-width:130px',
+            style: 'min-width:145px',
           })}
           <button class="date-range-trigger ${flt.dateFrom || flt.dateTo ? 'is-active' : ''}" data-action="open-date-range" data-mod="pq">
             <span>${flt.dateFrom || flt.dateTo ? `${flt.dateFrom || '...'} → ${flt.dateTo || '...'}` : 'Issued Date Range'}</span>
@@ -242,7 +219,7 @@ export function renderPQList() {
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           ${
-            flt.search || flt.company || flt.createdBy || flt.source || flt.category || flt.dateFrom || flt.dateTo || advActive || colFilterActive
+            flt.search || flt.company || flt.createdBy || (Array.isArray(flt.category) ? flt.category.length > 0 : flt.category) || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pq">Clear filters</button>`
               : ''
           }
@@ -251,40 +228,53 @@ export function renderPQList() {
             <span>Created by me</span>
           </button>
         </div>
+
+        <div class="status-tabs">
+          ${['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided']
+            .map(
+              (tab) => `
+            <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pq" data-tab="${tab}">
+              <span>${tab}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
       </div>
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pq">
-          <table class="data-table pq-data-table">
+          <table class="data-table pq-data-table ${!(flt.sortField && flt.sortDir) && !flt.myTask ? 'is-grouped' : ''}">
             <colgroup>
+              <col style="width:108px" />
               <col style="width:50px" />
+              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
-              <col style="width:116px" />
+              <col style="width:110px" />
+              <col style="width:165px" />
+              <col style="width:120px" />
               <col style="width:145px" />
-              <col style="width:108px" />
               <col style="width:84px" />
               <col style="width:172px" />
-              <col style="width:165px" />
               <col style="width:140px" />
-              <col style="width:120px" />
               <col style="width:60px" />
               <col style="width:112px" />
               <col style="width:118px" />
             </colgroup>
             <thead>
               <tr>
+                <th class="pq-col-source">Source</th>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
-                <th class="col-frozen-2">Form No</th>
-                <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Order')}</th>
+                <th class="col-frozen-2">Quote #</th>
+                <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
+                <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
+                <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
                 <th>${renderFilterHeader('pq', 'createdBy', 'Created By')}</th>
-                <th>Source</th>
                 <th>BU</th>
                 <th>${renderFilterHeader('pq', 'category', 'Category')}</th>
-                <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>Vendor Ref</th>
-                <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
                 <th>${renderSortHeader('pq', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pq', 'issuedDate', 'Issued Date')}</th>
                 <th class="col-frozen-right">${renderFilterHeader('pq', 'status', 'Status')}</th>
@@ -293,7 +283,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="15" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -301,13 +291,21 @@ export function renderPQList() {
                         const isPending = r.status === 'Pending';
                         const isMenuOpen = state.rowMenu?.module === 'pq' && state.rowMenu?.id === r.id;
                         const orderColor = r.quoteOrder === '1st Offer' ? 'blue' : 'pink';
+                        const shortOrder = (r.quoteOrder || '').replace(/\s*Offer$/i, '');
                         const isGrouped = !(flt.sortField && flt.sortDir) && !flt.myTask;
                         const isGroupEnd =
                           isGrouped &&
                           idx < pageRows.length - 1 &&
                           getPQGroupKey(r) !== getPQGroupKey(pageRows[idx + 1]);
+                        const showSourceTag =
+                          r.source &&
+                          r.source !== 'Direct' &&
+                          (!isGrouped || idx === 0 || getPQGroupKey(r) !== getPQGroupKey(pageRows[idx - 1]));
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''} ${isGroupEnd ? 'is-pq-group-end' : ''}" data-action="table-row-click" data-mod="pq" data-id="${esc(r.id)}">
+                            <td class="pq-col-source" data-stop-row="true">
+                              ${showSourceTag ? `<span class="source-pr-tag" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>` : ''}
+                            </td>
                             <td class="col-frozen" data-stop-row="true">
                               ${
                                 cmp
@@ -317,24 +315,18 @@ export function renderPQList() {
                                     </button>`
                               }
                             </td>
+                            <td class="col-frozen-num cell-muted">${(Math.max(1, flt.page || 1) - 1) * (flt.pageSize || 20) + idx + 1}</td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo)}</td>
-                            <td>${renderStatusDot(r.quoteOrder, orderColor, { blackText: true })}</td>
+                            <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
+                            <td>${renderVendorCell(r.vendorName)}</td>
+                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
                             <td>${esc(r.createdBy)}</td>
-                            <td data-stop-row="true">
-                              ${
-                                r.source === 'Direct'
-                                  ? `<span>Direct</span>`
-                                  : `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
-                              }
-                            </td>
                             <td>${esc(r.company)}</td>
                             <td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>
-                            <td>${renderVendorCell(r.vendorName)}</td>
-                            <td>${esc(r.vendorRef)}</td>
-                            <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
+                            <td class="cell-muted">${esc(r.vendorRef)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
-                            <td>${esc(r.issuedDate)}</td>
+                            <td class="cell-muted">${esc(r.issuedDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
                       })
@@ -831,7 +823,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
       </div>
     </div>
 
-    <div class="status-tabs" style="margin-bottom:16px">
+    <div class="detail-tabs">
       ${[
         { key: 'detail', label: 'Quotation Detail', ic: icon.form(14) },
         { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
@@ -839,7 +831,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+        <button class="detail-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}">
           ${t.ic}<span>${t.label}</span>
         </button>`
         )
@@ -989,7 +981,7 @@ export function renderPQPRPickerModal(modal) {
                             id: 'pq-picker-company',
                             value: picker.company,
                             placeholder: 'Company',
-                            options: [{ value: '', label: 'All Companies' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+                            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
                             variant: 'filled',
                             height: 28,
                             onSelectType: 'pq-picker-filter',
@@ -1207,7 +1199,7 @@ export function renderPQAdvFilterModal(advMenu) {
             id: 'adv-pq-company',
             value: draft.company,
             placeholder: 'Company',
-            options: [{ value: '', label: 'All Companies' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
             variant: 'outlined',
             height: 30,
             onSelectType: 'adv-draft-field',

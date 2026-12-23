@@ -103,17 +103,6 @@ export function renderPAList() {
       </div>
 
       <div class="list-sticky-controls" id="sticky-controls">
-        <div class="status-tabs">
-          ${['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
-            .map(
-              (tab) => `
-            <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pa" data-tab="${tab}">
-              <span>${tab}</span>
-            </button>`
-            )
-            .join('')}
-        </div>
-
         <div class="filter-toolbar">
           <div class="search-box">
             <input type="text" placeholder="Search anything related to PA" value="${esc(flt.search)}" data-action="filter-search" data-mod="pa" />
@@ -122,8 +111,9 @@ export function renderPAList() {
           ${renderAntSelect({
             id: 'pa-filter-company',
             value: flt.company,
-            placeholder: 'Company',
-            options: [{ value: '', label: 'All Companies' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            placeholder: 'BU',
+            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+            variant: 'outlined',
             onSelectType: 'filter-select',
             payload: { mod: 'pa', key: 'company' },
           })}
@@ -132,6 +122,7 @@ export function renderPAList() {
             value: flt.source,
             placeholder: 'Source',
             options: [{ value: '', label: 'All Sources' }, ...prSources.slice(0, 15).map((s) => ({ value: s, label: s }))],
+            variant: 'outlined',
             onSelectType: 'filter-select',
             payload: { mod: 'pa', key: 'source' },
           })}
@@ -154,6 +145,17 @@ export function renderPAList() {
               : ''
           }
         </div>
+
+        <div class="status-tabs">
+          ${['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
+            .map(
+              (tab) => `
+            <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pa" data-tab="${tab}">
+              <span>${tab}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
       </div>
 
       <div class="table-outer">
@@ -161,6 +163,7 @@ export function renderPAList() {
           <table class="data-table">
             <colgroup>
               <col style="width:50px" />
+              <col style="width:48px" />
               <col style="width:76px" />
               <col style="width:122px" />
               <col style="width:150px" />
@@ -176,8 +179,9 @@ export function renderPAList() {
             <thead>
               <tr>
                 <th class="col-frozen"></th>
+                <th class="col-frozen-num">#</th>
                 <th class="col-frozen-actions"></th>
-                <th class="col-frozen-2">Form No</th>
+                <th class="col-frozen-2">PA #</th>
                 <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
                 <th>${renderFilterHeader('pa', 'prSource', 'Source', { iconType: 'search' })}</th>
@@ -192,9 +196,9 @@ export function renderPAList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
                   : pageRows
-                      .map((r) => {
+                      .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pa' && state.rowMenu?.id === r.id;
                         return `
@@ -204,6 +208,7 @@ export function renderPAList() {
                                 ${icon.ellipsis(13)}
                               </button>
                             </td>
+                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-actions" data-stop-row="true">${renderCodeActionsCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo)}</td>
                             <td>${esc(r.createdBy)}</td>
@@ -212,8 +217,8 @@ export function renderPAList() {
                             <td>${esc(r.company)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
-                            <td title="${esc(r.justification)}">${esc(r.justification)}</td>
-                            <td>${esc(r.createDate)}</td>
+                            <td class="cell-muted" title="${esc(r.justification)}">${esc(r.justification)}</td>
+                            <td class="cell-muted">${esc(r.createDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                           </tr>`;
                       })
@@ -1106,7 +1111,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
       </div>
     </div>
 
-    <div class="status-tabs" style="margin-bottom:16px">
+    <div class="detail-tabs">
       ${[
         { key: 'summary', label: 'Summary', ic: icon.form(14) },
         { key: 'comparison', label: 'Comparison Detail', ic: icon.product(14) },
@@ -1115,7 +1120,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
       ]
         .map(
           (t) => `
-        <button class="status-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}" style="font-size:14px;padding:10px 0;display:inline-flex;align-items:center;gap:6px">
+        <button class="detail-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${t.key}">
           ${t.ic}<span>${t.label}</span>
         </button>`
         )
