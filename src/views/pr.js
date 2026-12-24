@@ -17,7 +17,7 @@ import {
   PROCUREMENT_OFFICERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderCodeActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
 
 function formatRelativeTimeAgo(dateStr) {
   if (!dateStr || dateStr === '-') return '';
@@ -287,7 +287,8 @@ export function renderPRList() {
         <div class="table-scroll" id="table-scroll-pr">
           <table class="data-table">
             <colgroup>
-              <col style="width:172px" />
+              <col style="width:48px" />
+              <col style="width:152px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
               <col style="width:62px" />
@@ -298,10 +299,11 @@ export function renderPRList() {
               <col style="width:62px" />
               <col style="width:126px" />
               ${showStatusCol ? '<col style="width:116px" />' : ''}
-              <col style="width:50px" />
+              <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
+                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'PR #')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
@@ -319,14 +321,15 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${8 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
-                      .map((r) => {
+                      .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pr' && state.rowMenu?.id === r.id;
 
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
+                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-2">
                               ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
@@ -367,9 +370,7 @@ export function renderPRList() {
                             </td>
                             ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
                             <td class="col-frozen-right-opt" data-stop-row="true">
-                              <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pr" data-id="${esc(r.id)}" title="Row options">
-                                ${icon.ellipsis(13)}
-                              </button>
+                              ${renderRowRightActionsCell('pr', r.id, { isMenuOpen })}
                             </td>
                           </tr>
                         `;

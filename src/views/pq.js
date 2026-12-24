@@ -12,7 +12,7 @@ import {
   PROCUREMENT_CATEGORIES,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderCodeActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 
 function getPQGroupKey(r) {
   if (r.source && r.source !== 'Direct') return r.source;
@@ -246,7 +246,8 @@ export function renderPQList() {
           <table class="data-table pq-data-table ${!(flt.sortField && flt.sortDir) ? 'is-grouped' : ''}">
             <colgroup>
               <col style="width:108px" />
-              <col style="width:172px" />
+              <col style="width:48px" />
+              <col style="width:152px" />
               <col style="width:110px" />
               <col style="width:165px" />
               <col style="width:120px" />
@@ -257,11 +258,12 @@ export function renderPQList() {
               <col style="width:60px" />
               <col style="width:112px" />
               <col style="width:118px" />
-              <col style="width:50px" />
+              <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="pq-col-source">${renderFilterHeader('pq', 'source', 'Source', { iconType: 'search' })}</th>
+                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">Quote #</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
@@ -279,7 +281,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -306,6 +308,7 @@ export function renderPQList() {
                                   : `<span class="source-pr-tag is-no-pr">No-PR</span>`
                               }
                             </td>
+                            <td class="col-frozen-num cell-muted">${(Math.max(1, flt.page || 1) - 1) * (flt.pageSize || 20) + idx + 1}</td>
                             <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
                             <td>${renderVendorCell(r.vendorName)}</td>
@@ -318,13 +321,12 @@ export function renderPQList() {
                             <td class="cell-muted">${esc(r.issuedDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                             <td class="col-frozen-right-opt" data-stop-row="true">
-                              ${
-                                cmp
+                              ${renderRowRightActionsCell('pq', r.id, {
+                                isMenuOpen,
+                                compareCheckboxHtml: cmp
                                   ? `<input type="checkbox" ${isChecked ? 'checked' : ''} ${!isPending ? 'disabled' : ''} data-action="pq-compare-toggle-row" data-id="${esc(r.id)}" title="${isPending ? 'Select for Quote Compare' : 'Only Pending quotations can be selected'}" style="cursor:${isPending ? 'pointer' : 'not-allowed'}" />`
-                                  : `<button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pq" data-id="${esc(r.id)}" title="Row options">
-                                      ${icon.ellipsis(13)}
-                                    </button>`
-                              }
+                                  : '',
+                              })}
                             </td>
                           </tr>`;
                       })

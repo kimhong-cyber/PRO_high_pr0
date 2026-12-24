@@ -398,9 +398,13 @@ a:hover {
 .data-table.pq-data-table tbody tr.is-row-selected td.pq-col-source {
   background: var(--table-header-bg);
 }
+.data-table.pq-data-table th.col-frozen-num,
+.data-table.pq-data-table td.col-frozen-num {
+  left: 108px;
+}
 .data-table.pq-data-table th.col-frozen-2,
 .data-table.pq-data-table td.col-frozen-2 {
-  left: 108px;
+  left: 156px;
 }
 .source-pr-tag {
   display: inline-block;
@@ -491,13 +495,17 @@ a:hover {
   border: none;
   box-sizing: border-box;
 }
+.screen-content.is-expanded .data-table th.col-frozen-num,
+.screen-content.is-expanded .data-table td.col-frozen-num {
+  left: 0;
+}
 .screen-content.is-expanded .data-table th.col-frozen-2,
 .screen-content.is-expanded .data-table td.col-frozen-2 {
-  left: 0;
+  left: 48px;
 }
 .screen-content.is-expanded .data-table th.col-frozen-right,
 .screen-content.is-expanded .data-table td.col-frozen-right {
-  right: 50px;
+  right: 96px;
 }
 .screen-content.is-expanded .data-table th.col-frozen-right-opt,
 .screen-content.is-expanded .data-table td.col-frozen-right-opt {
@@ -1055,13 +1063,24 @@ a:hover {
 }
 
 /* Frozen First Option Column + Frozen Code Number Column */
+.data-table th.col-frozen-num,
+.data-table td.col-frozen-num {
+  position: sticky;
+  left: 0;
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+  text-align: center;
+  padding: 4px;
+  overflow: visible;
+}
 .data-table th.col-frozen-2,
 .data-table td.col-frozen-2 {
   position: sticky;
-  left: 0;
-  width: 172px;
-  min-width: 172px;
-  max-width: 172px;
+  left: 48px;
+  width: 152px;
+  min-width: 152px;
+  max-width: 152px;
   overflow: visible;
 }
 .code-cell {
@@ -1072,7 +1091,7 @@ a:hover {
 }
 .code-cell-actions {
   display: inline-grid;
-  grid-template-columns: repeat(3, 20px);
+  grid-template-columns: repeat(2, 20px);
   align-items: center;
   justify-items: center;
   gap: 2px;
@@ -1102,17 +1121,21 @@ a:hover {
   background: rgba(0, 0, 0, 0.06);
   color: var(--color-primary);
 }
+.data-table thead th.col-frozen-num,
 .data-table thead th.col-frozen-2 {
   z-index: 26;
   background: var(--table-header-bg);
 }
+.data-table tbody td.col-frozen-num,
 .data-table tbody td.col-frozen-2 {
   z-index: 10;
   background: #ffffff;
 }
+.data-table tbody tr:hover td.col-frozen-num,
 .data-table tbody tr:hover td.col-frozen-2 {
   background: #fafafa;
 }
+.data-table tbody tr.is-row-selected td.col-frozen-num,
 .data-table tbody tr.is-row-selected td.col-frozen-2 {
   background: #fefce8;
 }
@@ -1121,7 +1144,7 @@ a:hover {
 .data-table th.col-frozen-right,
 .data-table td.col-frozen-right {
   position: sticky;
-  right: 50px;
+  right: 96px;
   z-index: 10;
   background: #ffffff;
   border-left: 1px solid var(--table-border-color);
@@ -1131,14 +1154,20 @@ a:hover {
 .data-table td.col-frozen-right-opt {
   position: sticky;
   right: 0;
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
   text-align: center;
-  padding: 4px;
+  padding: 4px 6px;
   z-index: 10;
   background: #ffffff;
   overflow: visible;
+}
+.row-right-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 .data-table thead th.col-frozen-right-opt {
   z-index: 26;
@@ -1209,13 +1238,17 @@ a:hover {
 .pq-compare-shell .data-table thead th {
   top: 0;
 }
+.pq-compare-shell .data-table th.col-frozen-num,
+.pq-compare-shell .data-table td.col-frozen-num {
+  left: 108px;
+}
 .pq-compare-shell .data-table th.col-frozen-2,
 .pq-compare-shell .data-table td.col-frozen-2 {
-  left: 108px;
+  left: 156px;
 }
 .pq-compare-shell .data-table th.col-frozen-right,
 .pq-compare-shell .data-table td.col-frozen-right {
-  right: 50px;
+  right: 96px;
 }
 .pq-compare-shell .data-table th.col-frozen-right-opt,
 .pq-compare-shell .data-table td.col-frozen-right-opt {

@@ -11,7 +11,7 @@ import {
   PRO_MANAGERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderCodeActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
 import { renderPQDetailBody } from './pq.js';
 
 export function getFilteredPAs() {
@@ -162,7 +162,8 @@ export function renderPAList() {
         <div class="table-scroll" id="table-scroll-pa">
           <table class="data-table">
             <colgroup>
-              <col style="width:172px" />
+              <col style="width:48px" />
+              <col style="width:152px" />
               <col style="width:150px" />
               <col style="width:168px" />
               <col style="width:115px" />
@@ -172,10 +173,11 @@ export function renderPAList() {
               <col style="width:295px" />
               <col style="width:116px" />
               <col style="width:118px" />
-              <col style="width:50px" />
+              <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
+                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">PA #</th>
                 <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
@@ -192,13 +194,14 @@ export function renderPAList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
                   : pageRows
-                      .map((r) => {
+                      .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pa' && state.rowMenu?.id === r.id;
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pa" data-id="${esc(r.id)}">
+                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td>${esc(r.createdBy)}</td>
                             <td>${renderVendorCell(r.chosenVendor)}</td>
@@ -210,9 +213,7 @@ export function renderPAList() {
                             <td class="cell-muted">${esc(r.createDate)}</td>
                             <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                             <td class="col-frozen-right-opt" data-stop-row="true">
-                              <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="pa" data-id="${esc(r.id)}" title="Row options">
-                                ${icon.ellipsis(13)}
-                              </button>
+                              ${renderRowRightActionsCell('pa', r.id, { isMenuOpen })}
                             </td>
                           </tr>`;
                       })

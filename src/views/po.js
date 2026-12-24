@@ -18,6 +18,7 @@ import { state, getRecord } from '../store.js';
 import {
   renderCodeCell,
   renderCodeActionsCell,
+  renderRowRightActionsCell,
   renderVendorCell,
   renderStatusDot,
   renderActivityTimeline,
@@ -193,7 +194,8 @@ export function renderPOList() {
         <div class="table-scroll" id="table-scroll-po">
           <table class="data-table">
             <colgroup>
-              <col style="width:172px" />
+              <col style="width:48px" />
+              <col style="width:152px" />
               <col style="width:142px" />
               <col style="width:168px" />
               <col style="width:116px" />
@@ -204,10 +206,11 @@ export function renderPOList() {
               <col style="width:136px" />
               <col style="width:126px" />
               <col style="width:118px" />
-              <col style="width:50px" />
+              <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
+                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'PO #')}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
                 <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
@@ -225,14 +228,15 @@ export function renderPOList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
-                      .map((r) => {
+                      .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'po' && state.rowMenu?.id === r.id;
 
                         return `
                   <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="po" data-id="${esc(r.id)}">
+                    <td class="col-frozen-num cell-muted">${start + idx + 1}</td>
                     <td class="col-frozen-2">
                       ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
@@ -265,9 +269,7 @@ export function renderPOList() {
                     </td>
                     <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                     <td class="col-frozen-right-opt" data-stop-row="true">
-                      <button class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="po" data-id="${esc(r.id)}" title="Row actions">
-                        ${icon.ellipsis(13)}
-                      </button>
+                      ${renderRowRightActionsCell('po', r.id, { isMenuOpen })}
                     </td>
                   </tr>`;
                       })

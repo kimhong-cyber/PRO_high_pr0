@@ -97,8 +97,18 @@ export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {})
           : `<span class="code-cell-btn-empty" aria-hidden="true"></span>`
       }
       <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
-      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(12)}</button>
     </span>
+  `;
+}
+
+export function renderRowRightActionsCell(mod, id, { isMenuOpen = false, compareCheckboxHtml = '' } = {}) {
+  if (compareCheckboxHtml) return compareCheckboxHtml;
+  return `
+    <div class="row-right-actions" data-stop-row="true">
+      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(13)}</button>
+      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="export-pdf" data-mod="${mod}" data-id="${esc(id)}" title="Export as PDF" aria-label="Export as PDF">${icon.pdf(13)}</button>
+      <button type="button" class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="${mod}" data-id="${esc(id)}" title="Row options" aria-label="Row options">${icon.ellipsis(13)}</button>
+    </div>
   `;
 }
 
@@ -520,26 +530,22 @@ export function renderFloatingMenu() {
       { act: 'edit', label: 'Edit', ic: icon.form(14), disabled: rec?.status !== 'Pending' },
       { act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14), disabled: rec?.status !== 'Approved' || (curRole !== 'admin' && curRole !== 'manager'), hidden: curRole === 'requester' },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
-      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-diagram', label: 'View diagram', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
     ].filter((it) => !it.hidden),
     pq: [
       { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Pending' },
       { act: 'create-pa-from', label: 'Create New PA', ic: icon.plus(14), disabled: rec?.status !== 'Pending' },
-      { act: 'edit', label: 'Edit', ic: icon.form(14) },
+      { act: 'edit', label: 'Edit', ic: icon.form(14), disabled: rec?.status !== 'Pending' },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
-      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
       { act: 'void', label: 'Void', ic: icon.trash(14), danger: true, disabled: rec?.status !== 'Pending' },
     ],
     pa: [
       { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Approved' },
-      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     po: [
-      { act: 'export-pdf', label: 'Export as PDF', ic: icon.pdf(14) },
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
   };
