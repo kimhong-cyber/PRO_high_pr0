@@ -2377,8 +2377,8 @@ select {
   color: var(--color-text);
 }
 .info-k-bar::before {
-  content: '';
-  display: inline-block;
+  content: none;
+  display: none;
   width: 3px;
   height: 14px;
   background: var(--color-link);
