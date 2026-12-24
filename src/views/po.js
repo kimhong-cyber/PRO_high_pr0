@@ -183,7 +183,7 @@ export function renderPOList() {
               (st) => `
             <button class="status-tab ${flt.statusTab === st ? 'is-active' : ''}" data-action="status-tab" data-mod="po" data-tab="${st}">
               <span>${st}</span>
-              ${st === 'Pending' && pendingCount > 0 && !flt.seenTabs?.Pending ? `<span class="tab-badge">${pendingCount}</span>` : ''}
+              ${st === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
             </button>`
             )
             .join('')}

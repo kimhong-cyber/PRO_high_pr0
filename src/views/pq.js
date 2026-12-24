@@ -230,14 +230,18 @@ export function renderPQList() {
         </div>
 
         <div class="status-tabs">
-          ${['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided']
-            .map(
-              (tab) => `
+          ${(() => {
+            const pendingCount = state.pqs.filter((r) => r.status === 'Pending').length;
+            return ['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided']
+              .map(
+                (tab) => `
             <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pq" data-tab="${tab}">
               <span>${tab}</span>
+              ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
             </button>`
-            )
-            .join('')}
+              )
+              .join('');
+          })()}
         </div>
       </div>
 

@@ -397,9 +397,10 @@ function render() {
   // Restore window scroll before syncing sticky bars & focus
   window.scrollTo(winScrollX, winScrollY);
 
-  // Sync sticky bars & back-to-top button after re-render
+  // Sync sticky bars, flow graph scale & back-to-top button after re-render
   initStickyTableHeaders();
   syncWindowScrollUI();
+  syncFlowGraphScale();
 
   // Restore focus seamlessly while typing
   if (focusSelector) {
@@ -430,7 +431,25 @@ function render() {
   }
 }
 
+function syncFlowGraphScale() {
+  const scrollEl = document.querySelector('.flow-graph-scroll');
+  const stageEl = scrollEl?.querySelector('.flow-graph-stage');
+  const canvasEl = stageEl?.querySelector('.flow-graph-canvas');
+  if (!scrollEl || !stageEl || !canvasEl) return;
+  const rawW = Number(stageEl.dataset.flowW) || canvasEl.offsetWidth || 0;
+  const rawH = Number(stageEl.dataset.flowH) || canvasEl.offsetHeight || 0;
+  if (!rawW || !rawH) return;
+  const style = window.getComputedStyle(scrollEl);
+  const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const availW = Math.max(0, scrollEl.clientWidth - padX);
+  const scale = availW > 0 && rawW > availW ? Math.max(0.55, availW / rawW) : 1;
+  stageEl.style.width = `${Math.round(rawW * scale)}px`;
+  stageEl.style.height = `${Math.round(rawH * scale)}px`;
+  canvasEl.style.transform = scale < 1 ? `scale(${scale})` : '';
+}
+
 subscribe(render);
+window.addEventListener('resize', syncFlowGraphScale);
 
 function syncFloatingTableHeaders() {
   const sticky = document.getElementById('sticky-controls');

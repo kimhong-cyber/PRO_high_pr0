@@ -727,31 +727,32 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   });
   const vendorGroups = [...vendorMap.values()];
   const totalPqRows = Math.max(1, linkedPQs.length);
-  const pqRowH = 68;
+  const pqRowH = 76;
   const H = Math.max(240, totalPqRows * pqRowH + 40);
 
   const prX = 32;
-  const prW = 148;
-  const prH = 42;
+  const prW = 152;
+  const prH = 44;
   const prY = H / 2 - prH / 2;
 
-  const vX = 248;
-  const vW = 176;
-  const vH = 52;
+  const vX = prX + prW + 64;
+  const vW = 196;
+  const vH = 58;
 
-  const pqX = 492;
-  const pqW = 166;
-  const pqH = 52;
+  const pqX = vX + vW + 64;
+  const pqW = 172;
+  const pqH = 58;
 
   const hasVendorPqs = vendorGroups.length > 0;
-  const paX = hasVendorPqs ? 726 : prX + prW + 80;
-  const paW = 152;
-  const paH = 42;
+  const paX = hasVendorPqs ? pqX + pqW + 64 : prX + prW + 80;
+  const paW = 156;
+  const paH = 44;
   const paY = H / 2 - paH / 2;
 
   const poX = linkedPA ? paX + paW + 64 : hasVendorPqs ? pqX + pqW + 64 : prX + prW + 80;
-  const poW = 168;
-  const poH = 64;
+  const poW = 196;
+  const poLines = linkedPO ? 1 + (linkedPO.chosenVendor ? 1 : 0) + (linkedPO.chosenPq ? 1 : 0) : 1;
+  const poH = poLines >= 3 ? 78 : poLines === 2 ? 60 : 44;
   const poY = H / 2 - poH / 2;
 
   const totalW = linkedPO
@@ -826,51 +827,53 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
         </div>
         <div class="modal-body">
           <div class="flow-graph-scroll">
-            <div class="flow-graph-canvas" style="width:${totalW}px;height:${H}px">
-              <svg width="${totalW}" height="${H}" style="position:absolute;inset:0;pointer-events:none">
-                ${edges.join('')}
-                ${ports.join('')}
-              </svg>
-              <div class="flow-node flow-node-pr ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
-                ${esc(linkedPR ? linkedPR.code : 'No-PR')}
+            <div class="flow-graph-stage" data-flow-w="${totalW}" data-flow-h="${H}" style="width:${totalW}px;height:${H}px">
+              <div class="flow-graph-canvas" style="width:${totalW}px;height:${H}px">
+                <svg width="${totalW}" height="${H}" style="position:absolute;inset:0;pointer-events:none">
+                  ${edges.join('')}
+                  ${ports.join('')}
+                </svg>
+                <div class="flow-node flow-node-pr ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
+                  <div class="flow-node-title">${esc(linkedPR ? linkedPR.code : 'No-PR')}</div>
+                </div>
+                ${vendorNodes
+                  .map(
+                    (v) => `
+                  <div class="flow-node flow-node-vendor" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px" title="${esc(v.vendorName)}">
+                    <div class="flow-node-title" style="display:flex;align-items:center;gap:5px;font-weight:500;max-width:100%">
+                      <svg width="13" height="13" viewBox="0 0 1024 1024" fill="currentColor" style="flex-shrink:0"><path d="M882 272.1V144c0-17.7-14.3-32-32-32H174c-17.7 0-32 14.3-32 32v128.1c-16.7 1-30 14.9-30 31.9v131.7a177 177 0 0 0 14.4 70.4c4.3 10.2 9.6 19.8 15.6 28.9v345c0 17.7 14.3 32 32 32h676c17.7 0 32-14.3 32-32V535a175 175 0 0 0 15.6-28.9c9.5-22.3 14.4-46 14.4-70.4V304c0-17-13.3-30.9-30-31.9zM212 184h600v88H212v-88zm596 656H216V596.2c26.2 14 55.8 21.8 86.8 21.8 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 3.1 0 6.2-.1 9.2-.3V840z"/></svg>
+                      <span class="flow-node-ellipsis">${esc(v.vendorName)}</span>
+                    </div>
+                    <div class="flow-node-sub">${esc(v.vendorCode)}</div>
+                  </div>`
+                  )
+                  .join('')}
+                ${pqNodes
+                  .map(
+                    (p) => `
+                  <div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pq" data-id="${esc(p.q.id)}" title="Open ${esc(p.q.quoteNo)}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+                    <div class="flow-node-title" style="font-weight:500">${esc(p.q.quoteNo)}</div>
+                    <div class="flow-node-sub">${esc(p.orderSub)}</div>
+                  </div>`
+                  )
+                  .join('')}
+                ${
+                  linkedPA
+                    ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pa" data-id="${esc(linkedPA.id)}" title="Open ${esc(linkedPA.code)}"` : ''} style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
+                        <div class="flow-node-title" style="font-weight:500">${esc(linkedPA.code)}</div>
+                      </div>`
+                    : ''
+                }
+                ${
+                  linkedPO
+                    ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="po" data-id="${esc(linkedPO.id)}" title="Open ${esc(linkedPO.code)}"` : ''} style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
+                        <div class="flow-node-title" style="font-weight:500">${esc(linkedPO.code)}</div>
+                        ${linkedPO.chosenVendor ? `<div class="flow-node-sub flow-node-ellipsis" title="${esc(linkedPO.chosenVendor)}">${esc(linkedPO.chosenVendor)}</div>` : ''}
+                        ${linkedPO.chosenPq ? `<div class="flow-node-sub">from ${esc(linkedPO.chosenPq)}</div>` : ''}
+                      </div>`
+                    : ''
+                }
               </div>
-              ${vendorNodes
-                .map(
-                  (v) => `
-                <div class="flow-node flow-node-vendor" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px">
-                  <div style="display:flex;align-items:center;gap:5px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                    <svg width="13" height="13" viewBox="0 0 1024 1024" fill="currentColor" style="flex-shrink:0"><path d="M882 272.1V144c0-17.7-14.3-32-32-32H174c-17.7 0-32 14.3-32 32v128.1c-16.7 1-30 14.9-30 31.9v131.7a177 177 0 0 0 14.4 70.4c4.3 10.2 9.6 19.8 15.6 28.9v345c0 17.7 14.3 32 32 32h676c17.7 0 32-14.3 32-32V535a175 175 0 0 0 15.6-28.9c9.5-22.3 14.4-46 14.4-70.4V304c0-17-13.3-30.9-30-31.9zM212 184h600v88H212v-88zm596 656H216V596.2c26.2 14 55.8 21.8 86.8 21.8 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 3.1 0 6.2-.1 9.2-.3V840z"/></svg>
-                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.vendorName)}</span>
-                  </div>
-                  <div class="flow-node-sub">${esc(v.vendorCode)}</div>
-                </div>`
-                )
-                .join('')}
-              ${pqNodes
-                .map(
-                  (p) => `
-                <div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pq" data-id="${esc(p.q.id)}" title="Open ${esc(p.q.quoteNo)}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
-                  <div style="font-weight:500">${esc(p.q.quoteNo)}</div>
-                  <div class="flow-node-sub">${esc(p.orderSub)}</div>
-                </div>`
-                )
-                .join('')}
-              ${
-                linkedPA
-                  ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pa" data-id="${esc(linkedPA.id)}" title="Open ${esc(linkedPA.code)}"` : ''} style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
-                      <div style="font-weight:500">${esc(linkedPA.code)}</div>
-                    </div>`
-                  : ''
-              }
-              ${
-                linkedPO
-                  ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="po" data-id="${esc(linkedPO.id)}" title="Open ${esc(linkedPO.code)}"` : ''} style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
-                      <div style="font-weight:500">${esc(linkedPO.code)}</div>
-                      <div class="flow-node-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(linkedPO.chosenVendor || '')}</div>
-                      ${linkedPO.chosenPq ? `<div class="flow-node-sub">from ${esc(linkedPO.chosenPq)}</div>` : ''}
-                    </div>`
-                  : ''
-              }
             </div>
           </div>
         </div>

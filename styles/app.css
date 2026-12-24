@@ -3341,15 +3341,26 @@ select {
 /* View Flow Dotted Node-Graph Canvas */
 .flow-graph-scroll {
   overflow: auto;
+  max-height: 70vh;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
   background-color: #fafafa;
   background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1px);
   background-size: 16px 16px;
   border: 1px solid var(--color-border-secondary);
   border-radius: 8px;
 }
+.flow-graph-stage {
+  position: relative;
+  margin: auto;
+  flex-shrink: 0;
+}
 .flow-graph-canvas {
   position: relative;
   min-height: 240px;
+  transform-origin: top left;
 }
 .flow-node {
   position: absolute;
@@ -3359,7 +3370,20 @@ select {
   justify-content: center;
   text-align: center;
   box-sizing: border-box;
-  padding: 6px 10px;
+  padding: 8px 12px;
+  gap: 2px;
+  line-height: 1.35;
+}
+.flow-node-title {
+  line-height: 18px;
+  flex-shrink: 0;
+}
+.flow-node-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
 }
 .flow-node-pr {
   background: #b5f5ec;
@@ -3396,5 +3420,12 @@ select {
   font-size: 11px;
   color: rgba(0, 0, 0, 0.45);
   line-height: 15px;
-  margin-top: 2px;
+  margin-top: 0;
+  flex-shrink: 0;
+}
+@media (max-width: 768px) {
+  .flow-graph-scroll {
+    max-height: 65vh;
+    padding: 8px;
+  }
 }

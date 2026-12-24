@@ -147,14 +147,18 @@ export function renderPAList() {
         </div>
 
         <div class="status-tabs">
-          ${['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
-            .map(
-              (tab) => `
+          ${(() => {
+            const pendingCount = state.pas.filter((r) => r.status === 'Pending').length;
+            return ['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected']
+              .map(
+                (tab) => `
             <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pa" data-tab="${tab}">
               <span>${tab}</span>
+              ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
             </button>`
-            )
-            .join('')}
+              )
+              .join('');
+          })()}
         </div>
       </div>
 

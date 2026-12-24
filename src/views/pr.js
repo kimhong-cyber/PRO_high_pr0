@@ -146,8 +146,12 @@ export function getFilteredPRs() {
 
 export function renderPRList() {
   const flt = state.listFilter.pr;
+  const curRoleForCount = state.currentUser?.role || 'admin';
+  const curNameForCount = state.currentUser?.name || 'Admin Admin';
   const rows = getFilteredPRs();
-  const pendingCount = state.prs.filter((r) => r.status === 'Pending').length;
+  const pendingCount = state.prs.filter(
+    (r) => r.status === 'Pending' && (curRoleForCount !== 'requester' || r.requester === curNameForCount)
+  ).length;
   const pageSize = flt.pageSize || 20;
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const curPage = Math.min(Math.max(1, flt.page), totalPages);
@@ -265,17 +269,17 @@ export function renderPRList() {
           if (curRole === 'officer') return '';
           const prTabs =
             curRole === 'requester'
-              ? ['All', 'Draft', 'Unassigned', 'Pending', 'Approved', 'Rejected', 'Closed']
+              ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
               : ['All', 'Unassigned', 'Pending', 'Approved', 'Rejected', 'Closed'];
-          const badgeUnassigned = curRole === 'manager' ? unseenUnassignedCount : unassignedCount;
+          const badgeUnassigned = unassignedCount;
           return `<div class="status-tabs">
             ${prTabs
               .map(
                 (tab) => `
               <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${tab}">
                 <span>${tab}</span>
-                ${tab === 'Pending' && pendingCount > 0 && !flt.seenTabs?.Pending ? `<span class="tab-badge">${pendingCount}</span>` : ''}
-                ${tab === 'Unassigned' && badgeUnassigned > 0 && !flt.seenTabs?.Unassigned ? `<span class="tab-badge">${badgeUnassigned}</span>` : ''}
+                ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
+                ${tab === 'Unassigned' && badgeUnassigned > 0 ? `<span class="tab-badge">${badgeUnassigned}</span>` : ''}
               </button>`
               )
               .join('')}
