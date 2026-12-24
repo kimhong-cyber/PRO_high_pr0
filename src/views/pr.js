@@ -351,20 +351,21 @@ export function renderPRList() {
                                 ? `<td data-stop-row="true">
                                     ${
                                       r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Drafted'
-                                        ? `<span style="color:rgba(0,0,0,0.45)">--</span>`
+                                        ? `<span style="color:rgba(0,0,0,0.45)">N/A</span>`
                                         : r.status === 'Approved' && (curRole === 'admin' || curRole === 'manager')
-                                        ? `<button type="button" class="btn btn-text" style="padding:0;height:auto;min-height:22px;gap:0;font-size:14px;line-height:22px;display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;color:${r.assignedOfficer ? 'var(--color-text)' : 'rgba(0,0,0,0.45)'}" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
-                                            ${
-                                              r.assignedOfficer
-                                                ? `<span class="cell-stack"><span class="cell-stack-main">${esc(r.assignedOfficer)}</span><span class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</span></span>`
-                                                : `<span style="display:inline-flex;align-items:center;gap:6px;height:22px;font-size:13px">${icon.form(12)}<span>Unassigned</span></span>`
-                                            }
-                                          </button>`
+                                        ? r.assignedOfficer
+                                          ? `<button type="button" class="btn btn-text" style="padding:0;height:auto;min-height:22px;gap:0;font-size:14px;line-height:22px;display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--color-text)" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
+                                              <span class="cell-stack"><span class="cell-stack-main">${esc(r.assignedOfficer)}</span><span class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</span></span>
+                                            </button>`
+                                          : `<button type="button" class="assign-officer-btn" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
+                                              ${icon.form(12)}
+                                              <span>Unassigned</span>
+                                            </button>`
                                         : r.assignedOfficer
                                         ? curRole === 'requester'
                                           ? `<span>${esc(r.assignedOfficer)}</span>`
                                           : `<div class="cell-stack"><div class="cell-stack-main">${esc(r.assignedOfficer)}</div><div class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</div></div>`
-                                        : `<span style="color:rgba(0,0,0,0.45)">${curRole === 'requester' ? '--' : 'Unassigned'}</span>`
+                                        : `<span style="color:rgba(0,0,0,0.45)">Pending Assignment</span>`
                                     }
                                   </td>`
                                 : ''
