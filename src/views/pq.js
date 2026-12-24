@@ -223,10 +223,6 @@ export function renderPQList() {
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pq">Clear filters</button>`
               : ''
           }
-          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pq">
-            ${icon.form(14)}
-            <span>Created by me</span>
-          </button>
         </div>
 
         <div class="status-tabs">
@@ -243,6 +239,14 @@ export function renderPQList() {
               .join('');
           })()}
         </div>
+
+        <div class="table-top-bar">
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pq">
+            ${icon.form(14)}
+            <span>My Task</span>
+          </button>
+          ${renderPagination('pq', rows.length, flt)}
+        </div>
       </div>
 
       <div class="table-outer">
@@ -256,7 +260,7 @@ export function renderPQList() {
               <col style="width:120px" />
               <col style="width:145px" />
               <col style="width:84px" />
-              <col style="width:172px" />
+              <col style="width:${Math.min(245, Math.max(105, Math.round(Math.max(8, ...pageRows.map((r) => String(r.category || '-').length)) * 7.8 + 34)))}px" />
               <col style="width:140px" />
               <col style="width:60px" />
               <col style="width:112px" />
@@ -337,8 +341,6 @@ export function renderPQList() {
           </table>
         </div>
       </div>
-
-      ${renderPagination('pq', rows.length, flt)}
     </div>
   `;
 }

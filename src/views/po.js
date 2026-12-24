@@ -165,10 +165,6 @@ export function renderPOList() {
             <span>Advanced Filter</span>
             ${advCount > 0 ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
-          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="po">
-            ${icon.form(14)}
-            <span>Created by me</span>
-          </button>
 
           ${
             flt.search || flt.company || flt.createdBy || flt.dateFrom || flt.dateTo || advCount > 0 || Object.keys(flt.colFilters || {}).length > 0
@@ -187,6 +183,14 @@ export function renderPOList() {
             </button>`
             )
             .join('')}
+        </div>
+
+        <div class="table-top-bar">
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="po">
+            ${icon.form(14)}
+            <span>My Task</span>
+          </button>
+          ${renderPagination('po', total, flt)}
         </div>
       </div>
 
@@ -276,8 +280,6 @@ export function renderPOList() {
           </table>
         </div>
       </div>
-
-      ${renderPagination('po', total, flt)}
     </div>
   `;
 }

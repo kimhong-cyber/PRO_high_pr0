@@ -515,6 +515,7 @@ export function buildSeedData() {
       claimedBy: i === 2 ? 'Admin Admin' : null,
       assignedTo: 'Kauv Seth Pisal',
       assignedOfficer: canHaveOfficer && i % 4 !== 0 ? PROCUREMENT_OFFICERS[i % PROCUREMENT_OFFICERS.length] : '',
+      assignedBy: canHaveOfficer && i % 4 !== 0 ? 'Chann Vicheka' : '',
       assignedOfficerDate: canHaveOfficer && i % 4 !== 0 ? `${makeDate(i + 6)} 09:35:10` : '',
       managerSeen: !canHaveOfficer ? true : i % 4 !== 0,
       officerSeen: i % 3 !== 0,

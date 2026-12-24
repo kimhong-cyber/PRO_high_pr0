@@ -135,10 +135,6 @@ export function renderPAList() {
             <span>Advanced Filter</span>
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
-          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pa">
-            ${icon.form(14)}
-            <span>Created by me</span>
-          </button>
           ${
             flt.search || flt.company || flt.source || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pa">Clear filters</button>`
@@ -159,6 +155,14 @@ export function renderPAList() {
               )
               .join('');
           })()}
+        </div>
+
+        <div class="table-top-bar">
+          <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pa">
+            ${icon.form(14)}
+            <span>My Task</span>
+          </button>
+          ${renderPagination('pa', rows.length, flt)}
         </div>
       </div>
 
@@ -224,8 +228,6 @@ export function renderPAList() {
           </table>
         </div>
       </div>
-
-      ${renderPagination('pa', rows.length, flt)}
     </div>
   `;
 }

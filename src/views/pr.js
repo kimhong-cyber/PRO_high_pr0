@@ -164,7 +164,7 @@ export function renderPRList() {
   const curName = state.currentUser?.name || 'Admin Admin';
   const showRequesterCol = curRole !== 'requester';
   const showOfficerCol = curRole !== 'officer';
-  const showCategoryCol = curRole !== 'requester';
+  const showCategoryCol = true;
   const showStatusCol = curRole !== 'officer';
   const unseenUnassignedCount = state.prs.filter((p) => hasUnseenRedDot(p, 'manager', curName)).length;
   const unassignedCount = state.prs.filter((p) => p.status === 'Approved' && !p.assignedOfficer).length;
@@ -251,14 +251,6 @@ export function renderPRList() {
             ${advActive ? `<span class="adv-filter-dot"></span>` : ''}
           </button>
           ${
-            curRole !== 'requester'
-              ? `<button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
-                  ${icon.form(14)}
-                  <span>Created by me</span>
-                </button>`
-              : ''
-          }
-          ${
             flt.search || flt.company || flt.officer || prCatSelected || flt.dateFrom || flt.dateTo || advActive || colFilterActive
               ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pr">Clear filters</button>`
               : ''
@@ -270,8 +262,7 @@ export function renderPRList() {
           const prTabs =
             curRole === 'requester'
               ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
-              : ['All', 'Unassigned', 'Pending', 'Approved', 'Rejected', 'Closed'];
-          const badgeUnassigned = unassignedCount;
+              : ['All', 'Pending', 'Approved', 'Rejected', 'Closed'];
           return `<div class="status-tabs">
             ${prTabs
               .map(
@@ -279,51 +270,70 @@ export function renderPRList() {
               <button class="status-tab ${flt.statusTab === tab ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${tab}">
                 <span>${tab}</span>
                 ${tab === 'Pending' && pendingCount > 0 ? `<span class="tab-badge">${pendingCount}</span>` : ''}
-                ${tab === 'Unassigned' && badgeUnassigned > 0 ? `<span class="tab-badge">${badgeUnassigned}</span>` : ''}
               </button>`
               )
               .join('')}
           </div>`;
         })()}
+
+        <div class="table-top-bar">
+          ${
+            curRole !== 'requester'
+              ? `<div class="task-btn-group">
+                  <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
+                    ${icon.form(14)}
+                    <span>My Task</span>
+                  </button>
+                  <button class="btn adv-filter-btn my-task-btn ${flt.statusTab === 'Unassigned' ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${flt.statusTab === 'Unassigned' ? 'All' : 'Unassigned'}">
+                    <span>Unassigned</span>
+                    ${unassignedCount > 0 ? `<span class="tab-badge">${unassignedCount}</span>` : ''}
+                  </button>
+                </div>`
+              : '<span></span>'
+          }
+          ${renderPagination('pr', rows.length, flt)}
+        </div>
       </div>
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pr">
-          <table class="data-table">
+          <table class="data-table pr-data-table">
             <colgroup>
               <col style="width:152px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
-              ${showOfficerCol ? '<col style="width:156px" />' : ''}
+              <col style="width:350px" />
+              ${showOfficerCol ? '<col style="width:172px" />' : ''}
+              ${showStatusCol ? '<col style="width:116px" />' : ''}
               <col style="width:62px" />
-              ${showCategoryCol ? '<col style="width:172px" />' : ''}
+              ${showCategoryCol ? `<col style="width:${Math.min(245, Math.max(105, Math.round(Math.max(8, ...pageRows.map((r) => String(r.category || '-').length)) * 7.8 + 34)))}px" />` : ''}
               <col style="width:128px" />
               <col style="width:136px" />
               <col style="width:124px" />
               <col style="width:62px" />
               <col style="width:126px" />
-              ${showStatusCol ? '<col style="width:116px" />' : ''}
               <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'PR #')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
+                <th>Summary</th>
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
+                ${showStatusCol ? `<th>${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
                 <th>BU</th>
                 ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
                 <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
                 <th>${renderSortHeader('pr', 'requestedDate', 'Requested Date')}</th>
                 <th>${renderSortHeader('pr', 'expectedDt', 'Expected Date')}</th>
-                <th>${renderSortHeader('pr', 'srv', 'Srv')}</th>
+                <th class="cell-center">${renderSortHeader('pr', 'srv', 'Srv', { align: 'center' })}</th>
                 <th>${renderSortHeader('pr', 'sapStatus', 'SAP Status')}</th>
-                ${showStatusCol ? `<th class="col-frozen-right">${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
                 <th class="col-frozen-right-opt"></th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${8 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -334,7 +344,8 @@ export function renderPRList() {
                             <td class="col-frozen-2">
                               ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
-                            ${showRequesterCol ? `<td title="${esc(r.requester)}"><strong style="font-weight:600">${esc(r.requester)}</strong></td>` : ''}
+                            ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
+                            <td title="${esc(r.reason || '')}">${esc(r.reason || '-')}</td>
                             ${
                               showOfficerCol
                                 ? `<td data-stop-row="true">
@@ -342,18 +353,30 @@ export function renderPRList() {
                                       r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Drafted'
                                         ? `<span style="color:rgba(0,0,0,0.45)">--</span>`
                                         : r.status === 'Approved' && (curRole === 'admin' || curRole === 'manager')
-                                        ? `<button type="button" class="btn btn-text" style="padding:0 4px;height:24px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:${r.assignedOfficer ? 'var(--color-text)' : 'rgba(0,0,0,0.45)'}" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
-                                            ${r.assignedOfficer ? esc(r.assignedOfficer) : `${icon.form(12)}<span>Unassigned</span>`}
+                                        ? `<button type="button" class="btn btn-text" style="padding:0;height:auto;min-height:22px;gap:0;font-size:14px;line-height:22px;display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;color:${r.assignedOfficer ? 'var(--color-text)' : 'rgba(0,0,0,0.45)'}" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
+                                            ${
+                                              r.assignedOfficer
+                                                ? `<span class="cell-stack"><span class="cell-stack-main">${esc(r.assignedOfficer)}</span><span class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</span></span>`
+                                                : `<span style="display:inline-flex;align-items:center;gap:6px;height:22px;font-size:13px">${icon.form(12)}<span>Unassigned</span></span>`
+                                            }
                                           </button>`
-                                        : `<span>${r.assignedOfficer ? esc(r.assignedOfficer) : `<span style="color:rgba(0,0,0,0.45)">${curRole === 'requester' ? '--' : 'Unassigned'}</span>`}</span>`
+                                        : r.assignedOfficer
+                                        ? curRole === 'requester'
+                                          ? `<span>${esc(r.assignedOfficer)}</span>`
+                                          : `<div class="cell-stack"><div class="cell-stack-main">${esc(r.assignedOfficer)}</div><div class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</div></div>`
+                                        : `<span style="color:rgba(0,0,0,0.45)">${curRole === 'requester' ? '--' : 'Unassigned'}</span>`
                                     }
                                   </td>`
                                 : ''
                             }
+                            ${showStatusCol ? `<td>${renderStatusDot(r.status)}</td>` : ''}
                             <td>${esc(r.bu)}</td>
                             ${showCategoryCol ? `<td title="${esc(r.category || '-')}"><strong style="font-weight:600">${esc(r.category || '-')}</strong></td>` : ''}
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
-                            <td class="cell-muted">${esc(r.requestedDate)}</td>
+                            <td>${(() => {
+                              const ago = formatRelativeTimeAgo(r.requestedDateTime || r.requestedDate);
+                              return `<div class="cell-stack"><div class="cell-stack-main">${esc(r.requestedDate)}</div>${ago ? `<div class="cell-stack-sub">${esc(ago)}</div>` : ''}</div>`;
+                            })()}</td>
                             <td class="cell-muted">${esc(r.expectedDt)}</td>
                             <td class="cell-center">
                               ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
@@ -365,11 +388,12 @@ export function renderPRList() {
                                     ? renderStatusDot('Posted', null, { blackText: true })
                                     : r.sapStatus === 'Failed'
                                     ? renderStatusDot('Failed', null, { blackText: true })
+                                    : r.status === 'Pending' || r.status === 'Drafted' || r.status === 'Rejected'
+                                    ? `<span style="color:rgba(0,0,0,0.45)">--</span>`
                                     : `<span></span><button class="sap-upload-btn" data-action="pr-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(16)}</button>`
                                 }
                               </div>
                             </td>
-                            ${showStatusCol ? `<td class="col-frozen-right">${renderStatusDot(r.status)}</td>` : ''}
                             <td class="col-frozen-right-opt" data-stop-row="true">
                               ${renderRowRightActionsCell('pr', r.id, { isMenuOpen })}
                             </td>
@@ -382,8 +406,6 @@ export function renderPRList() {
           </table>
         </div>
       </div>
-
-      ${renderPagination('pr', rows.length, flt)}
     </div>
   `;
 }

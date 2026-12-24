@@ -88,7 +88,8 @@ export function renderPageTabs(mod) {
   `;
 }
 
-export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {}) {
+export function renderCodeActionsCell(mod, id, label, { allowCopy = true, allowQuickView = allowCopy } = {}) {
+  if (!allowCopy && !allowQuickView) return '';
   return `
     <span class="code-cell-actions" data-stop-row="true">
       ${
@@ -96,7 +97,11 @@ export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {})
           ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(16)}</button>`
           : `<span class="code-cell-btn-empty" aria-hidden="true"></span>`
       }
-      <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(16)}</button>
+      ${
+        allowQuickView
+          ? `<button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(16)}</button>`
+          : ''
+      }
     </span>
   `;
 }
@@ -125,9 +130,9 @@ export function renderVendorCell(vendorName) {
   const v = VENDORS.find((x) => x.name === vendorName);
   const sapCode = v && v.type !== 'Pre Vendor' && v.sapCode ? v.sapCode : '';
   return `
-    <div style="display:flex;flex-direction:column;justify-content:center;min-height:36px">
-      ${sapCode ? `<div style="font-size:11px;line-height:14px;color:var(--color-text-description)">${esc(sapCode)}</div>` : ''}
-      <div class="cell-ellipsis" title="${esc(vendorName)}">${esc(vendorName)}</div>
+    <div class="cell-stack">
+      <div class="cell-stack-main cell-ellipsis" title="${esc(vendorName)}">${esc(vendorName)}</div>
+      ${sapCode ? `<div class="cell-stack-sub">${esc(sapCode)}</div>` : ''}
     </div>
   `;
 }
@@ -294,8 +299,11 @@ export function getAntSelectConfig(id) {
 export function renderAntSelectDropdown() {
   const sm = state.selectMenu;
   if (!sm) return '';
+  const isPgSize = String(sm.id || '').startsWith('pg-size-');
+  const dropMinW = isPgSize ? sm.width : Math.max(140, sm.width);
   const top = Math.min(window.innerHeight - 270, sm.y);
-  const left = Math.max(12, Math.min(window.innerWidth - Math.max(220, sm.width) - 12, sm.x));
+  const clampW = sm.mode === 'pr-search' ? 230 : dropMinW;
+  const left = Math.max(12, Math.min(window.innerWidth - clampW - 12, sm.x));
   if (sm.mode === 'pr-search') {
     const pqSources = state.pqs.map((r) => r.source).filter((s) => s && s !== 'Direct');
     const prIds = (state.prs || []).map((p) => p.id).filter(Boolean);
@@ -337,7 +345,7 @@ export function renderAntSelectDropdown() {
     `;
   }
   return `
-    <div class="ant-select-dropdown" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;min-width:${Math.max(140, sm.width)}px">
+    <div class="ant-select-dropdown" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;min-width:${dropMinW}px">
       ${sm.options
         .map((opt) => {
           const valStr = String(opt.value);
@@ -458,11 +466,13 @@ export function renderPagination(mod, totalItems, flt) {
     pages.push(totalPages);
   }
 
+  const start = totalItems === 0 ? 0 : (cur - 1) * pageSize + 1;
+  const end = Math.min(totalItems, cur * pageSize);
+
   return `
     <div class="pagination-bar">
-      <span class="pagination-total">Total ${totalItems} items</span>
-      <button class="pg-btn" ${cur <= 1 ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur - 1}">${icon.left(11)}</button>
-      <button class="pg-btn is-text" ${cur <= 1 ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur - 1}">Previous</button>
+      <span class="pagination-total">${start}-${end} of ${totalItems} items</span>
+      <button class="pg-btn" ${cur <= 1 ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur - 1}" aria-label="Previous page">${icon.left(12)}</button>
       ${pages
         .map((p) =>
           p === '...'
@@ -470,21 +480,17 @@ export function renderPagination(mod, totalItems, flt) {
             : `<button class="pg-btn ${p === cur ? 'is-active' : ''}" data-action="pg-set" data-mod="${mod}" data-page="${p}">${p}</button>`
         )
         .join('')}
-      <button class="pg-btn is-text" ${cur >= totalPages ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur + 1}">Next</button>
-      <button class="pg-btn" ${cur >= totalPages ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur + 1}">${icon.right(11)}</button>
+      <button class="pg-btn" ${cur >= totalPages ? 'disabled' : ''} data-action="pg-set" data-mod="${mod}" data-page="${cur + 1}" aria-label="Next page">${icon.right(12)}</button>
       ${renderAntSelect({
         id: `pg-size-${mod}`,
         value: String(pageSize),
         options: [10, 20, 50, 100].map((sz) => ({ value: String(sz), label: `${sz} / page` })),
-        variant: 'borderless',
-        height: 24,
+        variant: 'outlined',
+        height: 28,
         onSelectType: 'pg-size',
         payload: { mod },
-        style: 'font-size:13.5px;min-width:96px',
+        style: 'font-size:13.5px;min-width:104px;background:#fff',
       })}
-      <span>Go to</span>
-      <input class="pg-jump-input" type="number" min="1" max="${totalPages}" value="" placeholder="" data-action="pg-jump" data-mod="${mod}" />
-      <span>Page</span>
     </div>
   `;
 }

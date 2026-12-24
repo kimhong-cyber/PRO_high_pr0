@@ -32,10 +32,15 @@ function loadPersisted() {
           const canHaveOfficer = pr.status === 'Approved' || pr.status === 'Closed';
           if (!canHaveOfficer) {
             pr.assignedOfficer = '';
+            pr.assignedBy = '';
             pr.assignedOfficerDate = '';
           } else if (pr.assignedOfficer === undefined) {
             pr.assignedOfficer = idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
+            pr.assignedBy = pr.assignedOfficer ? 'Chann Vicheka' : '';
             pr.assignedOfficerDate = pr.assignedOfficer ? `${pr.requestedDate || '2026-11-10'} 09:35:10` : '';
+          } else if (pr.assignedOfficer && !pr.assignedBy) {
+            const assignAct = (pr.activities || []).slice().reverse().find((a) => String(a.title || '').startsWith('Assigned to '));
+            pr.assignedBy = assignAct?.actor || 'Chann Vicheka';
           }
           if (pr.managerSeen === undefined) {
             pr.managerSeen = Boolean(pr.assignedOfficer) || !canHaveOfficer;
@@ -438,6 +443,7 @@ export function savePRForm(form, asDraft = false, editId = null) {
     claimedBy: null,
     assignedTo: 'Kauv Seth Pisal',
     assignedOfficer: '',
+    assignedBy: '',
     managerSeen: false,
     officerSeen: false,
     category: isSrv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === items[0]?.code)?.category || items[0]?.category || 'IT Infrastructure & Software'),
@@ -534,6 +540,7 @@ export function assignPROfficer(prId, officerName) {
   const pr = state.prs.find((p) => p.id === prId);
   if (!pr) return;
   pr.assignedOfficer = officerName || '';
+  pr.assignedBy = officerName ? (state.currentUser?.name || 'Chann Vicheka') : '';
   pr.assignedOfficerDate = officerName ? nowTimestamp() : '';
   pr.managerSeen = true;
   pr.officerSeen = false;

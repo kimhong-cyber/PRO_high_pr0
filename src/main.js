@@ -470,29 +470,21 @@ function syncFloatingTableHeaders() {
   const pageTabsBar = document.querySelector('.page-tabs-bar');
   const tabsH = !isExpanded && pageTabsBar ? pageTabsBar.offsetHeight : 0;
   const baseTop = isExpanded ? 0 : 35 + tabsH;
-  const stickyTop = sticky ? baseTop + sticky.offsetHeight : baseTop;
+  if (sticky) {
+    sticky.style.top = `${baseTop}px`;
+  }
+  const headTop = sticky ? baseTop + sticky.offsetHeight : baseTop;
+  document.documentElement.style.setProperty('--sticky-head-top', `${headTop}px`);
+
   document.querySelectorAll('.table-outer').forEach((outer) => {
     const floatEl = outer.querySelector(':scope > .table-sticky-float');
     const scrollEl = outer.querySelector(':scope > .table-scroll');
-    const table = scrollEl?.querySelector('.data-table');
-    const realThead = table?.querySelector('thead');
-    if (!floatEl || !scrollEl || !table || !realThead) return;
-    const rect = table.getBoundingClientRect();
-    const theadH = realThead.offsetHeight || 0;
-    if (rect.top < stickyTop && rect.bottom - theadH > stickyTop) {
-      const outerRect = outer.getBoundingClientRect();
-      floatEl.style.display = 'block';
-      floatEl.style.top = `${stickyTop}px`;
-      floatEl.style.left = `${outerRect.left}px`;
-      floatEl.style.width = `${outerRect.width}px`;
-      if (floatEl.scrollLeft !== scrollEl.scrollLeft) {
-        floatEl.scrollLeft = scrollEl.scrollLeft;
-      }
-      floatEl.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
-      floatEl.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
-    } else {
-      floatEl.style.display = 'none';
+    if (!floatEl || !scrollEl) return;
+    if (floatEl.scrollLeft !== scrollEl.scrollLeft) {
+      floatEl.scrollLeft = scrollEl.scrollLeft;
     }
+    floatEl.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
+    floatEl.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
   });
 }
 
@@ -533,21 +525,41 @@ function initStickyTableHeaders() {
     cloneTable.appendChild(realThead.cloneNode(true));
     floatEl.appendChild(cloneTable);
     outer.insertBefore(floatEl, scrollEl);
+    const floatH = floatEl.offsetHeight || realThead.offsetHeight || 0;
+    if (floatH > 0) {
+      floatEl.style.marginBottom = `-${floatH}px`;
+    }
 
-    let syncing = false;
+    let activeDriver = null;
+    let clearDriverTimer = 0;
+    const syncScrollX = (source, target, name) => {
+      if (activeDriver && activeDriver !== name) return;
+      activeDriver = name;
+      clearTimeout(clearDriverTimer);
+      clearDriverTimer = setTimeout(() => {
+        activeDriver = null;
+      }, 60);
+      if (target.scrollLeft !== source.scrollLeft) {
+        target.scrollLeft = source.scrollLeft;
+      }
+    };
+    let lastSx = null;
+    let lastCr = null;
     scrollEl.addEventListener('scroll', () => {
-      if (syncing) return;
-      syncing = true;
-      floatEl.scrollLeft = scrollEl.scrollLeft;
-      floatEl.classList.toggle('is-scrolled-x', scrollEl.classList.contains('is-scrolled-x'));
-      floatEl.classList.toggle('can-scroll-right', scrollEl.classList.contains('can-scroll-right'));
-      syncing = false;
+      syncScrollX(scrollEl, floatEl, 'body');
+      const sx = scrollEl.classList.contains('is-scrolled-x');
+      const cr = scrollEl.classList.contains('can-scroll-right');
+      if (sx !== lastSx) {
+        lastSx = sx;
+        floatEl.classList.toggle('is-scrolled-x', sx);
+      }
+      if (cr !== lastCr) {
+        lastCr = cr;
+        floatEl.classList.toggle('can-scroll-right', cr);
+      }
     }, { passive: true });
     floatEl.addEventListener('scroll', () => {
-      if (syncing) return;
-      syncing = true;
-      scrollEl.scrollLeft = floatEl.scrollLeft;
-      syncing = false;
+      syncScrollX(floatEl, scrollEl, 'head');
     }, { passive: true });
   });
 
@@ -580,6 +592,7 @@ function syncWindowScrollUI() {
 
 // Global sticky shadow on window scroll
 window.addEventListener('scroll', syncWindowScrollUI, { passive: true });
+window.addEventListener('resize', syncFloatingTableHeaders, { passive: true });
 
 // Close popovers / drawers on outside click
 document.addEventListener('click', (e) => {
@@ -1139,7 +1152,11 @@ document.addEventListener('click', (e) => {
     case 'toggle-my-task': {
       const mod = target.getAttribute('data-mod');
       if (state.listFilter[mod]) {
-        state.listFilter[mod].myTask = !state.listFilter[mod].myTask;
+        const nextVal = !state.listFilter[mod].myTask;
+        state.listFilter[mod].myTask = nextVal;
+        if (mod === 'pr' && nextVal && state.listFilter[mod].statusTab === 'Unassigned') {
+          state.listFilter[mod].statusTab = 'All';
+        }
         state.listFilter[mod].page = 1;
         notify();
       }
@@ -1213,6 +1230,9 @@ document.addEventListener('click', (e) => {
       const mod = target.getAttribute('data-mod');
       const tab = target.getAttribute('data-tab');
       state.listFilter[mod].statusTab = tab;
+      if (mod === 'pr' && tab === 'Unassigned') {
+        state.listFilter[mod].myTask = false;
+      }
       state.listFilter[mod].page = 1;
       if (!state.listFilter[mod].seenTabs) state.listFilter[mod].seenTabs = {};
       state.listFilter[mod].seenTabs[tab] = true;
