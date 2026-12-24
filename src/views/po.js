@@ -194,7 +194,6 @@ export function renderPOList() {
         <div class="table-scroll" id="table-scroll-po">
           <table class="data-table">
             <colgroup>
-              <col style="width:48px" />
               <col style="width:152px" />
               <col style="width:142px" />
               <col style="width:168px" />
@@ -210,7 +209,6 @@ export function renderPOList() {
             </colgroup>
             <thead>
               <tr>
-                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'PO #')}</th>
                 <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
                 <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
@@ -228,7 +226,7 @@ export function renderPOList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -236,11 +234,10 @@ export function renderPOList() {
 
                         return `
                   <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="po" data-id="${esc(r.id)}">
-                    <td class="col-frozen-num cell-muted">${start + idx + 1}</td>
                     <td class="col-frozen-2">
                       ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
-                    <td>${esc(r.createdBy)}</td>
+                    <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
                     <td>${renderVendorCell(r.chosenVendor)}</td>
                     <td data-stop-row="true">
                       ${
@@ -263,7 +260,7 @@ export function renderPOList() {
                             ? renderStatusDot('Posted', null, { blackText: true })
                             : r.sapStatus === 'Failed'
                             ? renderStatusDot('Failed', null, { blackText: true })
-                            : `<span></span><button class="sap-upload-btn" data-action="po-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(15)}</button>`
+                            : `<span></span><button class="sap-upload-btn" data-action="po-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(16)}</button>`
                         }
                       </div>
                     </td>

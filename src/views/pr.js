@@ -291,7 +291,6 @@ export function renderPRList() {
         <div class="table-scroll" id="table-scroll-pr">
           <table class="data-table">
             <colgroup>
-              <col style="width:48px" />
               <col style="width:152px" />
               ${showRequesterCol ? '<col style="width:152px" />' : ''}
               ${showOfficerCol ? '<col style="width:156px" />' : ''}
@@ -307,7 +306,6 @@ export function renderPRList() {
             </colgroup>
             <thead>
               <tr>
-                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">${renderSortHeader('pr', 'formNo', 'PR #')}</th>
                 ${showRequesterCol ? `<th>${renderFilterHeader('pr', 'requester', 'Requester')}</th>` : ''}
                 ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
@@ -325,7 +323,7 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${8 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -333,11 +331,10 @@ export function renderPRList() {
 
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
-                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-2">
                               ${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                             </td>
-                            ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
+                            ${showRequesterCol ? `<td title="${esc(r.requester)}"><strong style="font-weight:600">${esc(r.requester)}</strong></td>` : ''}
                             ${
                               showOfficerCol
                                 ? `<td data-stop-row="true">
@@ -354,7 +351,7 @@ export function renderPRList() {
                                 : ''
                             }
                             <td>${esc(r.bu)}</td>
-                            ${showCategoryCol ? `<td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>` : ''}
+                            ${showCategoryCol ? `<td title="${esc(r.category || '-')}"><strong style="font-weight:600">${esc(r.category || '-')}</strong></td>` : ''}
                             <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
                             <td class="cell-muted">${esc(r.requestedDate)}</td>
                             <td class="cell-muted">${esc(r.expectedDt)}</td>
@@ -368,7 +365,7 @@ export function renderPRList() {
                                     ? renderStatusDot('Posted', null, { blackText: true })
                                     : r.sapStatus === 'Failed'
                                     ? renderStatusDot('Failed', null, { blackText: true })
-                                    : `<span></span><button class="sap-upload-btn" data-action="pr-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(15)}</button>`
+                                    : `<span></span><button class="sap-upload-btn" data-action="pr-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(16)}</button>`
                                 }
                               </div>
                             </td>

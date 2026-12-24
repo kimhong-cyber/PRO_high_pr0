@@ -250,7 +250,6 @@ export function renderPQList() {
           <table class="data-table pq-data-table ${!(flt.sortField && flt.sortDir) ? 'is-grouped' : ''}">
             <colgroup>
               <col style="width:108px" />
-              <col style="width:48px" />
               <col style="width:152px" />
               <col style="width:110px" />
               <col style="width:165px" />
@@ -267,7 +266,6 @@ export function renderPQList() {
             <thead>
               <tr>
                 <th class="pq-col-source">${renderFilterHeader('pq', 'source', 'Source', { iconType: 'search' })}</th>
-                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">Quote #</th>
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
@@ -285,7 +283,7 @@ export function renderPQList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="14" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -312,14 +310,13 @@ export function renderPQList() {
                                   : `<span class="source-pr-tag is-no-pr">No-PR</span>`
                               }
                             </td>
-                            <td class="col-frozen-num cell-muted">${(Math.max(1, flt.page || 1) - 1) * (flt.pageSize || 20) + idx + 1}</td>
                             <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
                             <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
                             <td>${renderVendorCell(r.vendorName)}</td>
                             <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
-                            <td>${esc(r.createdBy)}</td>
+                            <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
                             <td>${esc(r.company)}</td>
-                            <td title="${esc(r.category || '-')}">${esc(r.category || '-')}</td>
+                            <td title="${esc(r.category || '-')}"><strong style="font-weight:600">${esc(r.category || '-')}</strong></td>
                             <td class="cell-muted">${esc(r.vendorRef)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td class="cell-muted">${esc(r.issuedDate)}</td>

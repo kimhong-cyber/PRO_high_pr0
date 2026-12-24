@@ -166,7 +166,6 @@ export function renderPAList() {
         <div class="table-scroll" id="table-scroll-pa">
           <table class="data-table">
             <colgroup>
-              <col style="width:48px" />
               <col style="width:152px" />
               <col style="width:150px" />
               <col style="width:168px" />
@@ -181,7 +180,6 @@ export function renderPAList() {
             </colgroup>
             <thead>
               <tr>
-                <th class="col-frozen-num">No</th>
                 <th class="col-frozen-2">PA #</th>
                 <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
@@ -198,16 +196,15 @@ export function renderPAList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
                         const isMenuOpen = state.rowMenu?.module === 'pa' && state.rowMenu?.id === r.id;
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pa" data-id="${esc(r.id)}">
-                            <td class="col-frozen-num cell-muted">${(curPage - 1) * pageSize + idx + 1}</td>
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
-                            <td>${esc(r.createdBy)}</td>
+                            <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
                             <td>${renderVendorCell(r.chosenVendor)}</td>
                             <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
                             <td>${esc(r.company)}</td>

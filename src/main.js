@@ -199,6 +199,19 @@ function renderAdvFilterPopover() {
 }
 
 function renderActiveModal() {
+  const html = renderActiveModalInner();
+  const halfDrawerTypes = ['pr-item-picker', 'pq-pr-picker', 'po-picker'];
+  const drawerTypes = [...halfDrawerTypes, 'pa-vendor-modal'];
+  if (html && drawerTypes.includes(state.modal?.type)) {
+    const cls = halfDrawerTypes.includes(state.modal?.type)
+      ? 'modal-backdrop is-drawer is-half-drawer'
+      : 'modal-backdrop is-drawer';
+    return html.replace('class="modal-backdrop"', `class="${cls}"`);
+  }
+  return html;
+}
+
+function renderActiveModalInner() {
   const m = state.modal;
   if (!m) return '';
   if (m.type === 'pr-item-picker') return renderPRItemPickerModal(m);

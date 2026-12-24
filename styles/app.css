@@ -407,13 +407,9 @@ a:hover {
 .data-table.pq-data-table tbody tr.is-row-selected td.pq-col-source {
   background: var(--table-header-bg);
 }
-.data-table.pq-data-table th.col-frozen-num,
-.data-table.pq-data-table td.col-frozen-num {
-  left: 108px;
-}
 .data-table.pq-data-table th.col-frozen-2,
 .data-table.pq-data-table td.col-frozen-2 {
-  left: 156px;
+  left: 108px;
 }
 .source-pr-tag {
   display: inline-block;
@@ -504,13 +500,9 @@ a:hover {
   border: none;
   box-sizing: border-box;
 }
-.screen-content.is-expanded .data-table th.col-frozen-num,
-.screen-content.is-expanded .data-table td.col-frozen-num {
-  left: 0;
-}
 .screen-content.is-expanded .data-table th.col-frozen-2,
 .screen-content.is-expanded .data-table td.col-frozen-2 {
-  left: 48px;
+  left: 0;
 }
 .screen-content.is-expanded .data-table th.col-frozen-right,
 .screen-content.is-expanded .data-table td.col-frozen-right {
@@ -1071,22 +1063,11 @@ a:hover {
   border-right: none;
 }
 
-/* Frozen First Option Column + Frozen Code Number Column */
-.data-table th.col-frozen-num,
-.data-table td.col-frozen-num {
-  position: sticky;
-  left: 0;
-  width: 48px;
-  min-width: 48px;
-  max-width: 48px;
-  text-align: center;
-  padding: 4px;
-  overflow: visible;
-}
+/* Frozen Code Number Column */
 .data-table th.col-frozen-2,
 .data-table td.col-frozen-2 {
   position: sticky;
-  left: 48px;
+  left: 0;
   width: 152px;
   min-width: 152px;
   max-width: 152px;
@@ -1109,15 +1090,15 @@ a:hover {
 }
 .code-cell-btn-empty {
   display: inline-block;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 .code-cell-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: none;
   border-radius: 4px;
@@ -1137,21 +1118,17 @@ a:hover {
 .code-cell-btn.is-gray:hover {
   color: rgba(0, 0, 0, 0.65);
 }
-.data-table thead th.col-frozen-num,
 .data-table thead th.col-frozen-2 {
   z-index: 26;
   background: var(--table-header-bg);
 }
-.data-table tbody td.col-frozen-num,
 .data-table tbody td.col-frozen-2 {
   z-index: 10;
   background: #ffffff;
 }
-.data-table tbody tr:hover td.col-frozen-num,
 .data-table tbody tr:hover td.col-frozen-2 {
   background: #fafafa;
 }
-.data-table tbody tr.is-row-selected td.col-frozen-num,
 .data-table tbody tr.is-row-selected td.col-frozen-2 {
   background: #fefce8;
 }
@@ -1254,13 +1231,9 @@ a:hover {
 .pq-compare-shell .data-table thead th {
   top: 0;
 }
-.pq-compare-shell .data-table th.col-frozen-num,
-.pq-compare-shell .data-table td.col-frozen-num {
-  left: 108px;
-}
 .pq-compare-shell .data-table th.col-frozen-2,
 .pq-compare-shell .data-table td.col-frozen-2 {
-  left: 156px;
+  left: 108px;
 }
 .pq-compare-shell .data-table th.col-frozen-right,
 .pq-compare-shell .data-table td.col-frozen-right {
@@ -1452,25 +1425,26 @@ a:hover {
   color: var(--color-primary);
 }
 
-/* Row Option Ellipsis Circle Button */
+/* Row Option Ellipsis Button */
 .row-opt-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--color-border-secondary);
-  background: #ffffff;
-  color: var(--color-text-description);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 .row-opt-btn:hover,
 .row-opt-btn.is-open {
-  border-color: var(--color-primary);
+  border: none;
   color: var(--color-primary);
-  background: var(--color-primary-bg);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 /* Cell Variants */
@@ -1925,6 +1899,62 @@ select {
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
+}
+
+/* Right-side drawer variant of modals (pickers / add dialogs) */
+.modal-backdrop.is-drawer {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+.modal-backdrop.is-drawer .modal-card {
+  width: 760px !important;
+  max-width: 96vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  border-radius: 0;
+}
+.modal-backdrop.is-drawer.is-half-drawer .modal-card {
+  width: 50vw !important;
+  min-width: min(560px, 100vw);
+  max-width: 100vw !important;
+}
+.modal-backdrop.is-drawer.is-half-drawer .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-modal-body {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr);
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-left,
+.modal-backdrop.is-drawer.is-half-drawer .picker-right {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-left-split {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: minmax(140px, 0.7fr) minmax(0, 1.3fr);
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-left-split[style*="grid-template-columns:1fr"] {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr;
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-cats {
+  border-right: none;
+  border-bottom: 1px solid var(--color-border-secondary);
+  min-height: 0;
+}
+.modal-backdrop.is-drawer.is-half-drawer .picker-list {
+  min-height: 0;
+}
+.is-modal-entering .modal-backdrop.is-drawer .modal-card {
+  animation: drawerIn 0.18s ease-out;
 }
 
 .modal-header {

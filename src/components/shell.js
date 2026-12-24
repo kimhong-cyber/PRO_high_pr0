@@ -93,10 +93,10 @@ export function renderCodeActionsCell(mod, id, label, { allowCopy = true } = {})
     <span class="code-cell-actions" data-stop-row="true">
       ${
         allowCopy
-          ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(12)}</button>`
+          ? `<button type="button" class="code-cell-btn" data-action="copy-text" data-text="${esc(label)}" title="Copy ${esc(label)}" aria-label="Copy ${esc(label)}">${icon.copy(16)}</button>`
           : `<span class="code-cell-btn-empty" aria-hidden="true"></span>`
       }
-      <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(12)}</button>
+      <button type="button" class="code-cell-btn" data-action="quick-view-row" data-mod="${mod}" data-id="${esc(id)}" title="Quick View" aria-label="Quick View">${icon.eye(16)}</button>
     </span>
   `;
 }
@@ -105,9 +105,9 @@ export function renderRowRightActionsCell(mod, id, { isMenuOpen = false, compare
   if (compareCheckboxHtml) return compareCheckboxHtml;
   return `
     <div class="row-right-actions" data-stop-row="true">
-      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(13)}</button>
-      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="export-pdf" data-mod="${mod}" data-id="${esc(id)}" title="Export as PDF" aria-label="Export as PDF">${icon.pdf(13)}</button>
-      <button type="button" class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="${mod}" data-id="${esc(id)}" title="Row options" aria-label="Row options">${icon.ellipsis(13)}</button>
+      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(16)}</button>
+      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="export-pdf" data-mod="${mod}" data-id="${esc(id)}" title="Export as PDF" aria-label="Export as PDF">${icon.pdf(16)}</button>
+      <button type="button" class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="${mod}" data-id="${esc(id)}" title="Row options" aria-label="Row options">${icon.ellipsis(16)}</button>
     </div>
   `;
 }
