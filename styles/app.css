@@ -173,9 +173,18 @@ a:hover {
 .pro-home {
   padding: 48px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   align-items: start;
+}
+@media (max-width: 1400px) {
+  .pro-card-title {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .pro-card {
+    padding: 20px 16px;
+  }
 }
 @media (max-width: 1100px) {
   .pro-home {
@@ -217,9 +226,9 @@ a:hover {
   flex: 1;
 }
 .pro-card-main img {
-  width: 70px;
-  height: 70px;
-  object-fit: cover;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 .pro-card-text {
@@ -229,7 +238,7 @@ a:hover {
   font-size: 20px;
   font-weight: 700;
   line-height: 28px;
-  color: rgba(0, 0, 0, 0.88);
+  color: #1677ff;
   margin: 0;
 }
 .pro-card-desc {
