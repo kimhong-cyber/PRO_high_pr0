@@ -105,8 +105,8 @@ export function renderRowRightActionsCell(mod, id, { isMenuOpen = false, compare
   if (compareCheckboxHtml) return compareCheckboxHtml;
   return `
     <div class="row-right-actions" data-stop-row="true">
-      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(13)}</button>
-      <button type="button" class="code-cell-btn" data-action="row-menu-action" data-menu-act="export-pdf" data-mod="${mod}" data-id="${esc(id)}" title="Export as PDF" aria-label="Export as PDF">${icon.pdf(13)}</button>
+      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="view-flow" data-mod="${mod}" data-id="${esc(id)}" title="View Flow" aria-label="View Flow">${icon.partition(13)}</button>
+      <button type="button" class="code-cell-btn is-gray" data-action="row-menu-action" data-menu-act="export-pdf" data-mod="${mod}" data-id="${esc(id)}" title="Export as PDF" aria-label="Export as PDF">${icon.pdf(13)}</button>
       <button type="button" class="row-opt-btn ${isMenuOpen ? 'is-open' : ''}" data-action="open-row-menu" data-mod="${mod}" data-id="${esc(id)}" title="Row options" aria-label="Row options">${icon.ellipsis(13)}</button>
     </div>
   `;
