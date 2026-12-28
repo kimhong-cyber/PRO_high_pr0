@@ -7,6 +7,8 @@ import {
   switchTab,
   closeTab,
   openDetail,
+  triggerViewLoading,
+  triggerDrawerLoading,
   getRecord,
   addToast,
   dismissToast,
@@ -121,6 +123,7 @@ export function handleGlobalAction(act, target, e) {
 
     case 'list-reload': {
       const mod = target.getAttribute('data-mod');
+      triggerViewLoading(mod, `${mod}-list`, 'list', 150);
       addToast({ title: 'Refreshed', message: `${mod.toUpperCase()} list synchronized.`, type: 'info' });
       return true;
     }
@@ -737,6 +740,7 @@ export function handleGlobalAction(act, target, e) {
       }
       if (state.drawer?.kind === 'quickview' && state.drawer.module === mod) {
         state.drawer = { kind: 'quickview', module: mod, id };
+        triggerDrawerLoading(mod, id, 150);
         notify();
       } else {
         openDetail(mod, id);
@@ -755,6 +759,7 @@ export function handleGlobalAction(act, target, e) {
       }
       if (state.drawer?.kind === 'quickview' && state.drawer.module === mod) {
         state.drawer = { kind: 'quickview', module: mod, id };
+        triggerDrawerLoading(mod, id, 150);
         notify();
       } else {
         state.drawer = null;
@@ -775,6 +780,7 @@ export function handleGlobalAction(act, target, e) {
         markPROfficerSeen(id);
       }
       state.drawer = { kind: 'quickview', module: mod, id, aboveModal: true };
+      triggerDrawerLoading(mod, id, 150);
       notify();
       return true;
     }
@@ -821,6 +827,7 @@ export function handleGlobalAction(act, target, e) {
           markPROfficerSeen(id);
         }
         state.drawer = { kind: 'quickview', module: mod, id };
+        triggerDrawerLoading(mod, id, 150);
         notify();
       } else if (mAct === 'create-pq-from' && mod === 'pr') {
         openPQFromPR(id);
@@ -946,6 +953,7 @@ export function handleGlobalAction(act, target, e) {
       }
       state.rowMenu = null;
       state.drawer = { kind: 'quickview', module: mod, id };
+      triggerDrawerLoading(mod, id, 150);
       notify();
       return true;
     }

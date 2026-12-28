@@ -9,6 +9,7 @@ import {
   addToast,
   markPRManagerSeen,
   markPROfficerSeen,
+  triggerDrawerLoading,
   savePQForm,
   selectPQ,
 } from '../store.js';
@@ -151,6 +152,7 @@ export function handlePQAction(act, target, e) {
         markPROfficerSeen(id);
       }
       state.drawer = { kind: 'quickview', module: mod, id, aboveModal: true };
+      triggerDrawerLoading(mod, id, 150);
       notify();
       return true;
     }

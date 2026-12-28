@@ -1,6 +1,12 @@
 import { esc, icon } from './icons.js';
-import { state, subscribe, notify, getRecord } from './store.js';
+import { state, subscribe, notify, getRecord, triggerViewLoading } from './store.js';
 import { applyRouteToState, syncUrlFromState } from './router.js';
+import {
+  renderListSkeletonPage,
+  renderDetailSkeletonPage,
+  renderFormSkeletonPage,
+  renderDrawerSkeletonBody,
+} from './components/ui/Skeleton.js';
 import {
   renderTopHeader,
   renderPageTabs,
@@ -50,7 +56,7 @@ import { bindInputAndChangeHandlers } from './actions/inputHandlers.js';
 
 const rootEl = document.getElementById('app');
 
-function renderDrawer() {
+function renderDrawer(settling = false) {
   const d = state.drawer;
   if (!d) return '';
   if (d.kind === 'attachment') {
@@ -59,14 +65,17 @@ function renderDrawer() {
   if (d.kind === 'quickview') {
     const rec = getRecord(d.module, d.id);
     if (!rec) return '';
-    const body =
-      d.module === 'pr'
-        ? renderPRDetailBody(rec, { isDrawer: true })
-        : d.module === 'pq'
-        ? renderPQDetailBody(rec, { isDrawer: true })
-        : d.module === 'pa'
-        ? renderPADetailBody(rec, { isDrawer: true })
-        : renderPODetailBody(rec, { isDrawer: true });
+    const isDrawerLoading =
+      state.loadingDrawer && state.loadingDrawer.module === d.module && state.loadingDrawer.id === d.id;
+    const body = isDrawerLoading
+      ? renderDrawerSkeletonBody()
+      : d.module === 'pr'
+      ? renderPRDetailBody(rec, { isDrawer: true })
+      : d.module === 'pq'
+      ? renderPQDetailBody(rec, { isDrawer: true })
+      : d.module === 'pa'
+      ? renderPADetailBody(rec, { isDrawer: true })
+      : renderPODetailBody(rec, { isDrawer: true });
 
     return `
       <div class="drawer-backdrop${d.aboveModal ? ' is-above-modal' : ''}" data-action="close-drawer-backdrop">
@@ -78,7 +87,7 @@ function renderDrawer() {
             </strong>
             <button class="btn-icon-sm btn-text" data-action="close-drawer" title="Close drawer">${icon.close(14)}</button>
           </div>
-          <div class="drawer-body">${body}</div>
+          <div class="drawer-body${settling && !isDrawerLoading ? ' is-drawer-settling' : ''}">${body}</div>
         </div>
       </div>
     `;
@@ -180,15 +189,27 @@ const MODULE_PAGES = {
   po: { list: renderPOListPage, create: renderPOFormPage, detail: renderPODetailPage },
 };
 
-function renderActiveModule() {
+function renderActiveModule(settling = false) {
   if (state.module === 'home') return renderHomePage();
 
   const mod = state.module;
   const tabs = state.tabs[mod];
   const activeTab = tabs.find((t) => t.id === state.activeTab[mod]) || tabs[0];
-  const pageRenderers = MODULE_PAGES[mod];
-  const renderer = pageRenderers?.[activeTab?.type];
-  const bodyHtml = renderer ? renderer(activeTab) : '';
+  const lv = state.loadingView;
+
+  let bodyHtml = '';
+  if (lv && lv.mod === mod && lv.tabId === activeTab?.id) {
+    if (lv.kind === 'create') bodyHtml = renderFormSkeletonPage(mod);
+    else if (lv.kind === 'detail') bodyHtml = renderDetailSkeletonPage(mod);
+    else bodyHtml = renderListSkeletonPage(mod);
+  } else {
+    const pageRenderers = MODULE_PAGES[mod];
+    const renderer = pageRenderers?.[activeTab?.type];
+    bodyHtml = renderer ? renderer(activeTab) : '';
+    if (settling && bodyHtml) {
+      bodyHtml = bodyHtml.replace('class="screen-content', 'class="screen-content is-view-settling');
+    }
+  }
 
   return `${renderPageTabs(mod)}${bodyHtml}`;
 }
@@ -206,6 +227,8 @@ let lastDrawerKind = null;
 let lastAdvMod = null;
 let lastDrOpen = false;
 let lastSyncedRouteKey = null;
+let lastWasViewLoading = false;
+let lastWasDrawerLoading = false;
 
 function render() {
   const curRouteKey = getCurrentRouteKey();
@@ -263,17 +286,22 @@ function render() {
   lastAdvMod = curAdvMod;
   lastDrOpen = curDrOpen;
 
+  const isViewSettling = lastWasViewLoading && !state.loadingView;
+  const isDrawerSettling = lastWasDrawerLoading && !state.loadingDrawer;
+  lastWasViewLoading = Boolean(state.loadingView);
+  lastWasDrawerLoading = Boolean(state.loadingDrawer);
+
   rootEl.innerHTML = `
     <div class="app-shell ${shellFlags}">
       ${renderTopHeader()}
-      ${renderActiveModule()}
+      ${renderActiveModule(isViewSettling)}
       ${renderFloatingMenu()}
       ${renderColFilterMenu()}
       ${renderAdvFilterPopover()}
       ${renderDateRangePopover()}
       ${renderAntSelectDropdown()}
       ${renderPAVendorColMenu()}
-      ${renderDrawer()}
+      ${renderDrawer(isDrawerSettling)}
       ${renderActiveModal()}
       ${renderToasts()}
       <button type="button" class="scroll-top-btn" id="scroll-top-btn" data-action="scroll-to-top" title="Back to top" aria-label="Back to top">
@@ -795,4 +823,9 @@ initFlowNodeDrag();
 applyRouteToState(window.location.pathname);
 syncUrlFromState({ replace: true });
 lastSyncedRouteKey = getCurrentRouteKey();
+if (state.module !== 'home') {
+  const initTabs = state.tabs[state.module] || [];
+  const initTab = initTabs.find((t) => t.id === state.activeTab[state.module]) || initTabs[0];
+  if (initTab) triggerViewLoading(state.module, initTab.id, initTab.type, 150);
+}
 render();

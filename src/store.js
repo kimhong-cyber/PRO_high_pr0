@@ -188,6 +188,8 @@ export const state = {
 
   // Right slide-over drawer
   drawer: null, // { kind: 'quickview', module, id, subTab } | { kind: 'attachment', file }
+  loadingView: null, // { mod, tabId, kind }
+  loadingDrawer: null, // { module, id }
 
   // Active modal
   modal: null,
@@ -258,6 +260,8 @@ export function resetDemoData() {
   state.detailSubTab = {};
   state.expandedItemRows = {};
   state.drawer = null;
+  state.loadingView = null;
+  state.loadingDrawer = null;
   state.modal = null;
   state.rowMenu = null;
   state.colFilterMenu = null;
@@ -271,12 +275,42 @@ export function resetDemoData() {
   addToast({ title: 'Demo Data Restored', message: 'Reset to default PR, PQ, PA, and PO records.', type: 'info' });
 }
 
+let _viewLoadTimer = 0;
+let _drawerLoadTimer = 0;
+
+export function triggerViewLoading(mod, tabId, kind = 'list', ms = 150) {
+  clearTimeout(_viewLoadTimer);
+  if (!mod || mod === 'home') {
+    state.loadingView = null;
+    return;
+  }
+  state.loadingView = { mod, tabId, kind };
+  _viewLoadTimer = setTimeout(() => {
+    state.loadingView = null;
+    notify();
+  }, ms);
+}
+
+export function triggerDrawerLoading(mod, id, ms = 150) {
+  clearTimeout(_drawerLoadTimer);
+  if (!mod || !id) {
+    state.loadingDrawer = null;
+    return;
+  }
+  state.loadingDrawer = { module: mod, id };
+  _drawerLoadTimer = setTimeout(() => {
+    state.loadingDrawer = null;
+    notify();
+  }, ms);
+}
+
 export function goModule(mod) {
   state.module = mod;
   if (mod && state.activeTab[mod]) {
     state.activeTab[mod] = `${mod}-list`;
   }
   state.drawer = null;
+  state.loadingDrawer = null;
   state.rowMenu = null;
   state.colFilterMenu = null;
   state.advFilterMenu = null;
@@ -284,6 +318,11 @@ export function goModule(mod) {
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
   state.pqCompareMode = null;
+  if (mod && mod !== 'home') {
+    triggerViewLoading(mod, `${mod}-list`, 'list', 150);
+  } else {
+    state.loadingView = null;
+  }
   notify();
 }
 
@@ -304,6 +343,9 @@ export function openTab(mod, tabObj) {
   state.dateRangeMenu = null;
   state.vendorColMenu = null;
   state.pqCompareMode = null;
+  if (tabObj.type === 'detail' || tabObj.type === 'create' || tabObj.type === 'list') {
+    triggerViewLoading(mod, tabObj.id, tabObj.type, 150);
+  }
   notify();
 }
 
