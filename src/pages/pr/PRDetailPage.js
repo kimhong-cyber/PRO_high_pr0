@@ -1,0 +1,279 @@
+import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { state, getRecord } from '../../store.js';
+import {
+  renderStatusDot,
+  renderActivityTimeline,
+  renderEmptyState,
+  renderItemFlowToggle,
+  renderItemDocumentFlowRow,
+} from '../../components/shell.js';
+import { renderPageHeader } from '../../components/ui/PageHeader.js';
+import { renderInfoKVCard, renderDetailTabsBar } from '../../components/ui/DataTable.js';
+import { formatRelativeTimeAgo } from './PRListPage.js';
+
+export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
+  const subKey = isDrawer ? `drawer:pr:${pr.id}` : `pr:${pr.id}`;
+  const activeSub = state.detailSubTab[subKey] || 'form';
+
+  const curRole = state.currentUser?.role || 'admin';
+  const isAdmin = curRole === 'admin';
+  const canClaim = isAdmin && pr.status === 'Pending' && !pr.claimedBy;
+  const isClaimed = isAdmin && pr.status === 'Pending' && Boolean(pr.claimedBy);
+  const canAssignOfficer = pr.status === 'Approved' && (curRole === 'manager' || isAdmin);
+  const displayCode = pr.status === 'Drafted' ? 'Drafted' : pr.code;
+  const ago = formatRelativeTimeAgo(pr.requestedDateTime || pr.requestedDate);
+
+  const actionsHtml = `
+    ${canClaim ? `<button class="btn btn-primary" data-action="pr-confirm-claim" data-id="${esc(pr.id)}">${icon.checkCircle(14)} Claim</button>` : ''}
+    ${
+      isClaimed
+        ? `<button class="btn btn-text-primary" data-action="pr-confirm-unclaim" data-id="${esc(pr.id)}">${icon.close(12)} Unclaim</button>
+           <button class="btn btn-danger-outline" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="reject">${icon.closeCircle(14)} Reject</button>
+           <button class="btn btn-primary" data-action="pr-open-approval" data-id="${esc(pr.id)}" data-mode="propose">${icon.checkCircle(14)} Propose</button>`
+        : ''
+    }
+    ${
+      canAssignOfficer
+        ? `<button class="btn btn-primary" data-action="pr-open-assign-officer" data-id="${esc(pr.id)}">${icon.user(14)} ${pr.assignedOfficer ? 'Reassign Officer' : 'Assign Officer'}</button>`
+        : ''
+    }
+    <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pr" data-id="${esc(pr.id)}" title="View Flow" aria-label="View Flow">
+      ${icon.partition(14)}<span>View Flow</span>
+    </button>
+    <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
+      ${icon.ellipsis(14)}
+    </button>
+  `;
+
+  const metaHtml = `
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
+      ${!isDrawer ? icon.calendar(13) : ''}
+      <span>Requested Date <strong>${esc(format12hTime(pr.requestedDateTime || pr.requestedDate))}</strong>${ago ? ` <span style="color:var(--color-text-description)">(${esc(ago)})</span>` : ''}</span>
+      ${
+        curRole === 'officer' || curRole === 'manager'
+          ? `<span>· Assigned to <strong>${esc(pr.assignedOfficer || 'Unassigned')}</strong></span>`
+          : ''
+      }
+    </div>
+  `;
+
+  const claimBannerHtml = isClaimed
+    ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+    : '';
+
+  const headerHtml = !isDrawer
+    ? renderPageHeader({
+        style: 'margin-bottom:16px',
+        breadcrumb: [
+          { label: 'Procurement', iconHtml: icon.home(14), action: 'go-home' },
+          { label: 'Purchase Requisition', action: 'switch-tab', attrs: 'data-mod="pr" data-tab-id="pr-list"' },
+          { label: displayCode, isLast: true },
+        ],
+        titleHtml: `
+          <div class="page-title-row">
+            <h1 class="page-title">${esc(displayCode)}</h1>
+            ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy PR number">${icon.copy(14)}</button>` : ''}
+            ${renderStatusDot(pr.status)}
+          </div>`,
+        metaHtml,
+        extraHtml: claimBannerHtml,
+        actionsHtml,
+      })
+    : `<div style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="page-title-row">
+            <h2 style="margin:0;font-size:20px;font-weight:700">
+              <span class="cell-link" data-action="drawer-open-full" data-mod="pr" data-id="${esc(pr.id)}" title="Open Detail Page">${esc(displayCode)}</span>
+            </h2>
+            ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
+            ${renderStatusDot(pr.status)}
+          </div>
+          <div class="page-actions">${actionsHtml}</div>
+        </div>
+        ${metaHtml}
+        ${claimBannerHtml}
+      </div>`;
+
+  const requesterCard = renderInfoKVCard({
+    rows: [
+      { keyHtml: '<strong>Requester</strong>', keyClass: 'info-k-bar', valHtml: `${esc(pr.requester)} ${esc(pr.requesterId)} ${esc(pr.requesterRole)}` },
+      { keyHtml: 'Company / Function :', keyClass: 'info-k-muted', valHtml: `${esc(pr.func)}, ${esc(pr.bu)}`, valClass: 'info-v-muted' },
+      { keyHtml: 'Expected Date :', valHtml: esc(pr.expectedDt), valClass: 'info-v-muted' },
+      { keyHtml: 'Contact :', valHtml: `<a href="tel:${esc(pr.requesterPhone)}">${icon.phone(12)} ${esc(pr.requesterPhone)}</a>` },
+    ],
+  });
+
+  const rightCard =
+    pr.status === 'Approved' && pr.assignedOfficer
+      ? (() => {
+          const officerPhones = { 'Kong Seyha': '092112233', 'Dav Lina': '093445566', 'Um Phanith': '017889900' };
+          const officerPhone = officerPhones[pr.assignedOfficer] || '092112233';
+          const assignedDate = pr.assignedOfficerDate || pr.taskEndDate || pr.requestedDateTime || '';
+          return renderInfoKVCard({
+            rows: [
+              { keyHtml: '<strong>Procurement Officer</strong>', keyClass: 'info-k-bar', valHtml: esc(pr.assignedOfficer) },
+              { keyHtml: 'Assigned date :', valHtml: esc(format12hTime(assignedDate)), valClass: 'info-v-muted' },
+              { keyHtml: 'Contact :', valHtml: `<a href="tel:${esc(officerPhone)}">${icon.phone(12)} ${esc(officerPhone)}</a>` },
+            ],
+          });
+        })()
+      : pr.status === 'Pending'
+      ? renderInfoKVCard({
+          rows: [
+            {
+              keyHtml: '<strong>Sub Function Propose</strong>',
+              keyClass: 'info-k-bar',
+              valHtml: `Assigned to ${esc(pr.assignedTo)} &nbsp; <span class="status-dot-wrap"><span class="status-dot dot-green"></span><span class="text-status-green">Active</span></span>`,
+            },
+            { keyHtml: 'Task Started Date', valHtml: esc(format12hTime(pr.taskStartedDate)), valClass: 'info-v-muted' },
+            { keyHtml: 'Task End Date', valHtml: esc(format12hTime(pr.taskEndDate)), valClass: 'info-v-muted' },
+          ],
+        })
+      : '';
+
+  const canManageClose = (curRole === 'manager' || curRole === 'officer' || isAdmin) && (pr.status === 'Approved' || pr.status === 'Closed');
+
+  return `
+    ${headerHtml}
+
+    <div class="detail-top-grid" style="${!((pr.status === 'Approved' && pr.assignedOfficer) || pr.status === 'Pending') ? 'grid-template-columns:1fr' : ''}">
+      ${requesterCard}
+      ${rightCard}
+    </div>
+
+    ${renderDetailTabsBar({
+      subKey,
+      activeSub,
+      tabs: [
+        { key: 'form', label: 'Requisition Form', ic: icon.form(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
+      ],
+    })}
+
+    ${
+      activeSub === 'form'
+        ? `
+      <div class="split-reason-card">
+        <div class="split-reason-col">
+          <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Summary</div>
+          <div style="color:var(--color-text)">${esc(pr.reason)}</div>
+        </div>
+        <div class="split-reason-col">
+          <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Requisition Detail</div>
+          <div style="display:grid;grid-template-columns:160px 28px 80px 1fr;gap:8px;align-items:center">
+            <span>Budget Code Required</span>
+            <span class="srv-check-box ${pr.budgetCodeRequired ? '' : 'is-muted'}">${pr.budgetCodeRequired ? icon.check(10) : ''}</span>
+            <span style="color:var(--color-text-secondary)">Remark</span>
+            <span style="color:var(--color-text-description)">${esc(pr.remark || 'No remark added')}</span>
+
+            <span>Service</span>
+            <span class="srv-check-box ${pr.srv ? '' : 'is-muted'}" style="${pr.srv ? '' : 'background:#f5f5f5;border:1px solid #d9d9d9'}">${pr.srv ? icon.check(10) : ''}</span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <table class="line-table">
+          <thead>
+            <tr>
+              <th style="width:36px"></th>
+              <th style="width:40px"></th>
+              <th style="width:80px">Company</th>
+              <th style="width:140px">${pr.mode === 'Pre-Service' || pr.srv ? 'Service' : 'Item Code'}</th>
+              <th>Description</th>
+              <th style="width:65px">Qty</th>
+              <th style="width:80px">UoM</th>
+              <th style="width:105px;text-align:right">Unit Price</th>
+              <th style="width:115px">Budget Code</th>
+              <th style="width:115px;text-align:right">Total Price</th>
+              ${canManageClose ? '<th style="width:84px;text-align:center"></th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              pr.items.length === 0
+                ? `<tr><td colspan="${canManageClose ? 11 : 10}" style="text-align:center;padding:24px;color:var(--color-text-description)">No items added yet.</td></tr>`
+                : pr.items
+                    .map((it, idx) => {
+                      const isRowClosed = Boolean(it.closed) || pr.status === 'Closed';
+                      return `
+                  <tr style="${isRowClosed ? 'background:#fafafa;opacity:0.7' : ''}">
+                    <td style="text-align:center">${renderItemFlowToggle(`pr:${pr.id}:${idx}`)}</td>
+                    <td style="text-align:center">${idx + 1}</td>
+                    <td>${esc(it.company || pr.bu)}</td>
+                    <td>
+                      ${it.code && pr.mode !== 'Pre-Service' ? `<div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}
+                      <div style="font-weight:700">${esc(it.name)}</div>
+                    </td>
+                    <td>${esc(it.description)}</td>
+                    <td>${it.qty}</td>
+                    <td>${esc(it.uom)}</td>
+                    <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
+                    <td>${esc(it.budgetCode || '-')}</td>
+                    <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
+                    ${
+                      canManageClose
+                        ? `<td style="text-align:center">${
+                            isRowClosed
+                              ? renderStatusDot('Closed')
+                              : pr.status === 'Approved'
+                              ? `<button type="button" class="btn-icon-sm btn-text" style="color:#8c8c8c" data-action="pr-confirm-close-item" data-id="${esc(pr.id)}" data-idx="${idx}" title="Close item row">${icon.closeCircle(15)}</button>`
+                              : ''
+                          }</td>`
+                        : ''
+                    }
+                  </tr>
+                  ${renderItemDocumentFlowRow({ mod: 'pr', rec: pr, item: it, idx, colSpan: canManageClose ? 11 : 10 })}`;
+                    })
+                    .join('')
+            }
+          </tbody>
+        </table>
+        <div class="line-table-footer">
+          <span></span>
+          <div style="display:flex;align-items:center;gap:16px">
+            <span style="color:var(--color-text-secondary)">Total Amount</span>
+            <strong style="font-size:16px">${fmtMoney(pr.totalAmount, false)}</strong>
+          </div>
+        </div>
+      </div>
+    `
+        : activeSub === 'activities'
+        ? renderActivityTimeline(pr.activities)
+        : `
+      <div class="detail-attachment-pane">
+        ${
+          !pr.attachments || pr.attachments.length === 0
+            ? renderEmptyState('No attachments')
+            : pr.attachments
+                .map(
+                  (f) => `
+              <div>
+                <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+                  ${icon.paperclip(14)} ${esc(f.name)}
+                </a>
+                <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">
+                  ${icon.calendar(12)} Uploaded ${esc(format12hTime(f.uploadedAt))}
+                </div>
+              </div>`
+                )
+                .join('')
+        }
+      </div>
+    `
+    }
+  `;
+}
+
+export function renderPRDetailPage(tab) {
+  const pr = getRecord('pr', tab.recordId);
+  if (!pr) {
+    return `<div class="screen-content"><p>Record not found.</p></div>`;
+  }
+  return `<div class="screen-content">${renderPRDetailBody(pr, { isDrawer: false })}</div>`;
+}
+
+export const renderPRDetail = renderPRDetailPage;
