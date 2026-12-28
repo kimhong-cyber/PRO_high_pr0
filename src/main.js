@@ -28,6 +28,8 @@ import {
   unclaimPR,
   proposePR,
   rejectPR,
+  closePRItem,
+  closePR,
   savePQForm,
   selectPQ,
   voidPQ,
@@ -131,12 +133,12 @@ function renderDrawer() {
         : renderPODetailBody(rec, { isDrawer: true });
 
     return `
-      <div class="drawer-backdrop">
+      <div class="drawer-backdrop${d.aboveModal ? ' is-above-modal' : ''}" data-action="close-drawer-backdrop">
         <div class="drawer-panel">
           <div class="drawer-header">
             <strong style="font-size:14px">
               Quick View —
-              <span class="cell-link" data-action="drawer-open-full" data-mod="${d.module}" data-id="${esc(rec.id)}" title="Open Detail Page">${esc(rec.code || rec.quoteNo || rec.formNo)}</span>
+              <span class="cell-link" data-action="drawer-open-full" data-mod="${d.module}" data-id="${esc(rec.id)}" title="Open Detail Page">${esc(rec.status === 'Drafted' ? 'Drafted' : (rec.code || rec.quoteNo || rec.formNo))}</span>
             </strong>
             <button class="btn-icon-sm btn-text" data-action="close-drawer" title="Close drawer">${icon.close(14)}</button>
           </div>
@@ -621,6 +623,7 @@ document.addEventListener('click', (e) => {
     state.dateRangeMenu &&
     !e.target.closest('#date-range-popover') &&
     !e.target.closest('[data-action="open-date-range"]') &&
+    !e.target.closest('[data-action="pq-picker-open-date-range"]') &&
     !e.target.closest('[data-action="open-adv-date-range"]') &&
     !e.target.closest('[data-action="open-form-date-picker"]')
   ) {
@@ -1168,7 +1171,7 @@ document.addEventListener('click', (e) => {
       const id = target.getAttribute('data-id');
       const pr = getRecord('pr', id);
       if (!pr || pr.status !== 'Approved') break;
-      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || 'Kong Seyha', search: '' };
+      state.modal = { type: 'pr-assign-officer', id, selectedOfficer: pr.assignedOfficer || '', search: '' };
       notify();
       break;
     }
@@ -1316,6 +1319,37 @@ document.addEventListener('click', (e) => {
       break;
     }
 
+    case 'pq-picker-open-date-range': {
+      e.stopPropagation();
+      const picker = state.modal?.picker;
+      if (!picker) break;
+      const rect = target.getBoundingClientRect();
+      state.rowMenu = null;
+      state.colFilterMenu = null;
+      state.advFilterMenu = null;
+      state.selectMenu = null;
+      if (state.dateRangeMenu && state.dateRangeMenu.scope === 'pq-picker') {
+        state.dateRangeMenu = null;
+      } else {
+        const refDate = picker.dateFrom ? new Date(`${picker.dateFrom}T00:00:00`) : new Date(2026, 10, 1);
+        const validDate = Number.isNaN(refDate.getTime()) ? new Date(2026, 10, 1) : refDate;
+        state.dateRangeMenu = {
+          scope: 'pq-picker',
+          mod: 'pq-picker',
+          fromKey: 'dateFrom',
+          toKey: 'dateTo',
+          x: Math.min(window.innerWidth - 340, rect.left),
+          y: rect.bottom + 8,
+          from: picker.dateFrom || '',
+          to: picker.dateTo || '',
+          calYear: validDate.getFullYear(),
+          calMonth: validDate.getMonth(),
+        };
+      }
+      notify();
+      break;
+    }
+
     case 'open-date-range': {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
@@ -1458,6 +1492,9 @@ document.addEventListener('click', (e) => {
       if (drm?.scope === 'form') {
         const form = drm.mod === 'pq' ? ensurePQFormState(drm.tabId) : drm.mod === 'po' ? ensurePOFormState(drm.tabId) : ensurePRFormState(drm.tabId);
         form[drm.field] = '';
+      } else if (drm?.scope === 'pq-picker' && state.modal?.picker) {
+        state.modal.picker.dateFrom = '';
+        state.modal.picker.dateTo = '';
       } else if (drm?.scope === 'adv' && state.advFilterMenu) {
         state.advFilterMenu.draft[drm.fromKey] = '';
         state.advFilterMenu.draft[drm.toKey] = '';
@@ -1475,7 +1512,10 @@ document.addEventListener('click', (e) => {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
       const drm = state.dateRangeMenu;
-      if (drm?.scope === 'adv' && state.advFilterMenu) {
+      if (drm?.scope === 'pq-picker' && state.modal?.picker) {
+        state.modal.picker.dateFrom = drm.from || '';
+        state.modal.picker.dateTo = drm.to || '';
+      } else if (drm?.scope === 'adv' && state.advFilterMenu) {
         state.advFilterMenu.draft[drm.fromKey] = drm.from || '';
         state.advFilterMenu.draft[drm.toKey] = drm.to || '';
       } else {
@@ -1617,7 +1657,23 @@ document.addEventListener('click', (e) => {
           break;
         }
         case 'pq-picker-filter':
-          if (state.modal?.picker) state.modal.picker[p.key] = val;
+          if (state.modal?.picker) {
+            if (sm.multiple) {
+              const curArr = Array.isArray(state.modal.picker[p.key]) ? [...state.modal.picker[p.key]] : [];
+              if (val === '') {
+                state.modal.picker[p.key] = [];
+                state.selectMenu = null;
+                notify();
+                return;
+              }
+              const next = curArr.includes(val) ? curArr.filter((x) => x !== val) : [...curArr, val];
+              state.modal.picker[p.key] = next;
+              state.selectMenu = { ...sm, value: next };
+              notify();
+              return;
+            }
+            state.modal.picker[p.key] = val;
+          }
           break;
         case 'pa-vendor-filter-vendor': {
           const form = ensurePAFormState(p.tabId);
@@ -1856,13 +1912,12 @@ function togglePQCompareRow(pqId) {
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
       if (!mod || !id) break;
-      state.modal = null;
-      state.drawer = null;
       if (mod === 'pr') {
         markPRManagerSeen(id);
         markPROfficerSeen(id);
       }
-      openDetail(mod, id);
+      state.drawer = { kind: 'quickview', module: mod, id, aboveModal: true };
+      notify();
       break;
     }
 
@@ -1924,7 +1979,17 @@ function togglePQCompareRow(pqId) {
       }
         openDetail(mod, id);
       } else if (mAct === 'assign-officer' && mod === 'pr') {
-        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || 'Kong Seyha', search: '' };
+        state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || '', search: '' };
+        notify();
+      } else if (mAct === 'close-pr' && mod === 'pr' && rec.status === 'Approved') {
+        state.modal = {
+          type: 'confirm',
+          title: `Close ${rec.code}?`,
+          body: `Confirm closing ${rec.code}? A Purchase Requisition can be closed when the actual purchased amount is under the requested amount.`,
+          okText: 'Close PR',
+          danger: true,
+          onOk: () => closePR(id),
+        };
         notify();
       } else if (mAct === 'edit') {
         if (mod === 'pr') openPREdit(id);
@@ -1967,6 +2032,13 @@ function togglePQCompareRow(pqId) {
     case 'close-drawer':
       state.drawer = null;
       notify();
+      break;
+
+    case 'close-drawer-backdrop':
+      if (e.target === target) {
+        state.drawer = null;
+        notify();
+      }
       break;
 
     case 'close-modal':
@@ -2025,6 +2097,14 @@ function togglePQCompareRow(pqId) {
       state.detailSubTab[target.getAttribute('data-sub-key')] = target.getAttribute('data-val');
       notify();
       break;
+
+    case 'toggle-item-row-flow': {
+      const key = target.getAttribute('data-flow-key');
+      if (!key) break;
+      state.expandedItemRows[key] = !state.expandedItemRows[key];
+      notify();
+      break;
+    }
 
     case 'preview-attachment':
       e.preventDefault();
@@ -2336,6 +2416,25 @@ function togglePQCompareRow(pqId) {
       break;
     }
 
+    case 'pr-confirm-close-item': {
+      const id = target.getAttribute('data-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      const pr = getRecord('pr', id);
+      const it = pr?.items?.[idx];
+      if (!pr || !it || it.closed || pr.status !== 'Approved') break;
+      const openCount = pr.items.filter((x) => !x.closed).length;
+      state.modal = {
+        type: 'confirm',
+        title: `Close item "${it.name}"?`,
+        body: `Confirm closing row #${idx + 1} (${it.name}) in ${pr.code}? Items can be closed when the actual purchased amount is under the requested amount.${openCount === 1 ? ' Since this is the last open item, closing it will also close the PR.' : ''}`,
+        okText: 'Close Item',
+        danger: true,
+        onOk: () => closePRItem(id, idx),
+      };
+      notify();
+      break;
+    }
+
     case 'pr-open-approval':
       state.modal = {
         type: 'pr-approval',
@@ -2476,10 +2575,29 @@ function togglePQCompareRow(pqId) {
       notify();
       break;
 
+    case 'pq-picker-set-cat':
+      state.modal.picker.category = target.getAttribute('data-cat');
+      state.modal.picker.subCategory = '';
+      notify();
+      break;
+
     case 'pq-picker-select-pr':
       state.modal.picker.activePrId = target.getAttribute('data-id');
       notify();
       break;
+
+    case 'pq-picker-quickview': {
+      const mod = target.getAttribute('data-mod');
+      const id = target.getAttribute('data-id');
+      if (!mod || !id) break;
+      if (mod === 'pr') {
+        markPRManagerSeen(id);
+        markPROfficerSeen(id);
+      }
+      state.drawer = { kind: 'quickview', module: mod, id, aboveModal: true };
+      notify();
+      break;
+    }
 
     case 'pq-picker-select-all-pr': {
       const pr = getRecord('pr', target.getAttribute('data-pr-id'));
@@ -2569,7 +2687,7 @@ function togglePQCompareRow(pqId) {
       const it = CATALOG_ITEMS.find((x) => x.code === target.getAttribute('data-code'));
       if (!it) break;
       state.modal.picker.selected.push({
-        _key: `Direct::${it.code}::${Date.now()}`,
+        _key: `Direct::${it.code}::${Date.now()}::${Math.random().toString(36).slice(2, 6)}`,
         company: 'OFL',
         code: it.code,
         name: it.name,
@@ -2587,6 +2705,13 @@ function togglePQCompareRow(pqId) {
     case 'pq-picker-remove-src': {
       const src = target.getAttribute('data-src');
       state.modal.picker.selected = state.modal.picker.selected.filter((s) => s.source !== src);
+      notify();
+      break;
+    }
+
+    case 'pq-picker-remove-item': {
+      const key = target.getAttribute('data-key');
+      state.modal.picker.selected = state.modal.picker.selected.filter((s) => s._key !== key);
       notify();
       break;
     }
@@ -4321,6 +4446,157 @@ document.addEventListener('change', (e) => {
     notify();
   }
 });
+
+// Truncated table cell hover tooltip
+(function initTruncatedCellTooltip() {
+  const tip = document.createElement('div');
+  tip.className = 'ant-cell-tooltip';
+  document.body.appendChild(tip);
+
+  let activeTarget = null;
+  const hideTip = () => {
+    tip.style.display = 'none';
+    if (activeTarget && activeTarget.dataset.origTitle !== undefined) {
+      activeTarget.setAttribute('title', activeTarget.dataset.origTitle);
+      delete activeTarget.dataset.origTitle;
+    }
+    activeTarget = null;
+  };
+
+  document.addEventListener('mouseover', (e) => {
+    const td = e.target.closest?.('.data-table tbody td, .line-table tbody td');
+    if (!td || td.classList.contains('col-frozen-2') || td.classList.contains('col-frozen-right-opt')) {
+      if (activeTarget) hideTip();
+      return;
+    }
+    const candidates = [td, ...td.querySelectorAll('.cell-ellipsis, .cell-stack-main, .cell-stack-sub')];
+    const truncEl = candidates.find((el) => el.scrollWidth > el.clientWidth + 1);
+    if (!truncEl) {
+      if (activeTarget) hideTip();
+      return;
+    }
+    const fullText = (truncEl.getAttribute('title') || td.getAttribute('title') || truncEl.textContent || '').trim();
+    if (!fullText) {
+      if (activeTarget) hideTip();
+      return;
+    }
+    if (activeTarget && activeTarget !== td) hideTip();
+    if (td.hasAttribute('title')) {
+      td.dataset.origTitle = td.getAttribute('title');
+      td.removeAttribute('title');
+    }
+    activeTarget = td;
+    tip.textContent = fullText;
+    tip.style.display = 'block';
+    const rect = td.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - tipRect.width - 8, rect.left + Math.min(24, rect.width / 4)));
+    const top = rect.top - tipRect.height - 6 >= 8 ? rect.top - tipRect.height - 6 : rect.bottom + 6;
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (activeTarget && (!e.relatedTarget || !activeTarget.contains(e.relatedTarget))) {
+      hideTip();
+    }
+  });
+  window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+})();
+
+// Draggable nodes & live bezier edges in View Flow modal
+(function initFlowNodeDrag() {
+  let drag = null;
+  let suppressClickUntil = 0;
+
+  document.addEventListener('pointerdown', (e) => {
+    const node = e.target.closest?.('.flow-node.is-draggable');
+    if (!node) return;
+    const canvas = node.closest('.flow-graph-canvas');
+    const svg = canvas?.querySelector('.flow-svg');
+    if (!canvas || !svg) return;
+    e.preventDefault();
+    const tr = window.getComputedStyle(canvas).transform;
+    let scale = 1;
+    if (tr && tr !== 'none') {
+      const m = tr.match(/matrix\(([^,]+)/);
+      if (m) scale = parseFloat(m[1]) || 1;
+    }
+    drag = {
+      node,
+      canvas,
+      svg,
+      scale,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: parseFloat(node.style.left) || 0,
+      origY: parseFloat(node.style.top) || 0,
+      moved: false,
+      edges: JSON.parse(canvas.querySelector('.flow-edges-json')?.textContent || '[]'),
+    };
+    node.classList.add('is-dragging');
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (dist >= 4) drag.moved = true;
+    const dx = (e.clientX - drag.startX) / drag.scale;
+    const dy = (e.clientY - drag.startY) / drag.scale;
+    const nx = Math.max(4, Math.min(drag.canvas.offsetWidth - drag.node.offsetWidth - 4, drag.origX + dx));
+    const ny = Math.max(4, Math.min(drag.canvas.offsetHeight - drag.node.offsetHeight - 4, drag.origY + dy));
+    drag.node.style.left = `${Math.round(nx)}px`;
+    drag.node.style.top = `${Math.round(ny)}px`;
+
+    const rects = new Map();
+    drag.canvas.querySelectorAll('.flow-node[data-flow-id]').forEach((el) => {
+      rects.set(el.dataset.flowId, {
+        x: parseFloat(el.style.left) || 0,
+        y: parseFloat(el.style.top) || 0,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      });
+    });
+
+    const edgeHtml = [];
+    const portHtml = [];
+    drag.edges.forEach((ed) => {
+      const a = rects.get(ed.from);
+      const b = rects.get(ed.to);
+      if (!a || !b) return;
+      const x1 = a.x + a.w;
+      const y1 = a.y + a.h / 2;
+      const x2 = b.x;
+      const y2 = b.y + b.h / 2;
+      const mx = (x2 - x1) * 0.5;
+      edgeHtml.push(
+        `<path d="M ${x1} ${y1} C ${x1 + mx} ${y1}, ${x2 - mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${ed.active ? '#1677ff' : 'rgba(0,0,0,0.25)'}" stroke-width="${ed.active ? '2' : '1.2'}" ${ed.active ? 'class="flow-dash-anim" stroke-dasharray="5 4"' : ''} />`
+      );
+      portHtml.push(`<circle cx="${x1}" cy="${y1}" r="2.5" fill="#262626" />`);
+      portHtml.push(`<circle cx="${x2}" cy="${y2}" r="2.5" fill="#262626" />`);
+    });
+    drag.svg.innerHTML = `${edgeHtml.join('')}${portHtml.join('')}`;
+  });
+
+  document.addEventListener('pointerup', () => {
+    if (drag) {
+      if (drag.moved) suppressClickUntil = Date.now() + 250;
+      drag.node.classList.remove('is-dragging');
+      drag = null;
+    }
+  });
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (Date.now() < suppressClickUntil && e.target.closest?.('.flow-node')) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true
+  );
+})();
 
 // Initial render
 render();

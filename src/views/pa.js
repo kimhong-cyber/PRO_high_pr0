@@ -4,6 +4,7 @@ import {
   icon,
   fmtMoney,
   fmtMoneyTight,
+  format12hTime,
 } from '../icons.js';
 import {
   COMPANIES,
@@ -84,9 +85,7 @@ export function renderPAList() {
       <div class="page-header">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Task List</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item is-last">Purchase Approval</span>
           </div>
@@ -168,39 +167,47 @@ export function renderPAList() {
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-pa">
-          <table class="data-table">
+          <table class="data-table pa-data-table">
             <colgroup>
               <col style="width:152px" />
-              <col style="width:150px" />
-              <col style="width:168px" />
+              <col style="width:${Math.min(260, Math.max(168, Math.round(Math.max(12, ...pageRows.map((r) => String(r.chosenVendor || '').length)) * 7.8 + 28)))}px" />
               <col style="width:115px" />
               <col style="width:82px" />
               <col style="width:120px" />
+              <col style="width:118px" />
+              <col style="width:150px" />
               <col style="width:62px" />
               <col style="width:295px" />
               <col style="width:116px" />
-              <col style="width:118px" />
               <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen-2">PA #</th>
-                <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
                 <th>${renderFilterHeader('pa', 'prSource', 'Source', { iconType: 'search' })}</th>
                 <th>BU</th>
                 <th>${renderSortHeader('pa', 'totalPrice', 'Total Price', { align: 'right' })}</th>
+                <th>${renderFilterHeader('pa', 'status', 'Status')}</th>
+                <th>${renderFilterHeader('pa', 'createdBy', 'Created By')}</th>
                 <th>${renderSortHeader('pa', 'srv', 'Srv')}</th>
                 <th>Comment / Justification</th>
                 <th>${renderSortHeader('pa', 'createDate', 'Created Date')}</th>
-                <th class="col-frozen-right">${renderFilterHeader('pa', 'status', 'Status')}</th>
                 <th class="col-frozen-right-opt"></th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Approval records match your filter.</td></tr>`
+                  ? `<tr><td colspan="11" style="padding:0">${renderEmptyState(
+                      flt.myTask ? 'No Purchase Approval create in your task yet.' : 'No Purchase Approval records match your filter.',
+                      {
+                        compact: true,
+                        actionHtml: flt.myTask
+                          ? `<button type="button" class="btn" data-action="pa-open-create">${icon.plus(14)}<span>Create New PA</span></button>`
+                          : '',
+                      }
+                    )}</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -208,15 +215,15 @@ export function renderPAList() {
                         return `
                           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pa" data-id="${esc(r.id)}">
                             <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
-                            <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
                             <td>${renderVendorCell(r.chosenVendor)}</td>
-                            <td data-stop-row="true"><span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span></td>
+                            <td data-stop-row="true">${r.prSource && r.prSource !== 'Direct' ? `<span class="source-pr-tag" data-action="quick-view-row" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span>` : `<span class="source-pr-tag is-no-pr">No-PR</span>`}</td>
                             <td>${esc(r.company)}</td>
                             <td class="cell-amount">${fmtMoney(r.totalPrice, false)}</td>
+                            <td>${renderStatusDot(r.status)}</td>
+                            <td>${esc(r.createdBy)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td class="cell-muted" title="${esc(r.justification)}">${esc(r.justification)}</td>
                             <td class="cell-muted">${esc(r.createDate)}</td>
-                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                             <td class="col-frozen-right-opt" data-stop-row="true">
                               ${renderRowRightActionsCell('pa', r.id, { isMenuOpen })}
                             </td>
@@ -410,9 +417,7 @@ export function renderPACreate(tab) {
         <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
           <div>
             <div class="breadcrumb">
-              <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-              <span>/</span>
-              <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+              <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
               <span>/</span>
               <span class="breadcrumb-item" data-action="switch-tab" data-mod="pa" data-tab-id="pa-list">Purchase Approval</span>
               <span>/</span>
@@ -646,9 +651,7 @@ export function renderPACreate(tab) {
       <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item" data-action="switch-tab" data-mod="pa" data-tab-id="pa-list">Purchase Approval</span>
             <span>/</span>
@@ -974,13 +977,22 @@ export function renderPACreate(tab) {
         <div class="info-card">
           <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">PRO Unit Manager <span style="color:#ff4d4f">*</span></div>
           <div style="font-size:12px;color:var(--color-text-description);margin-bottom:10px">Example : Company OFL, OFL approval</div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px">
+          <div class="ant-radio-group">
             ${PRO_MANAGERS.map(
-              (m) => `
-              <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;cursor:pointer;background:${form.proManagerName === m.name ? 'var(--color-primary-bg)' : 'transparent'};border:1px solid ${form.proManagerName === m.name ? 'var(--color-primary-border)' : 'transparent'}">
-                <input type="radio" name="proMgr-${esc(tab.id)}" value="${esc(m.name)}" ${form.proManagerName === m.name ? 'checked' : ''} style="accent-color:var(--color-primary)" data-action="pa-set-manager" data-tab-id="${esc(tab.id)}" />
-                <span>${esc(m.name)}</span>
-              </label>`
+              (m) => {
+                const isSel = form.proManagerName === m.name;
+                return `
+              <label class="ant-radio-wrapper">
+                <span class="ant-radio ${isSel ? 'ant-radio-checked' : ''}">
+                  <input type="radio" name="proMgr-${esc(tab.id)}" value="${esc(m.name)}" ${isSel ? 'checked' : ''} data-action="pa-set-manager" data-tab-id="${esc(tab.id)}" />
+                  <span class="ant-radio-inner"></span>
+                </span>
+                <span style="display:flex;flex-direction:column;gap:1px;line-height:1.25">
+                  <span>${esc(m.name)}</span>
+                  ${m.title ? `<span style="font-size:11px;color:var(--color-text-description)">${esc(m.title)}</span>` : ''}
+                </span>
+              </label>`;
+              }
             ).join('')}
           </div>
         </div>
@@ -1019,16 +1031,14 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
         ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
-                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-                <span>/</span>
-                <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
                 <span>/</span>
                 <span class="breadcrumb-item" data-action="switch-tab" data-mod="pa" data-tab-id="pa-list">Purchase Approval</span>
                 <span>/</span>
-                <span class="breadcrumb-item is-last">${esc(pa.code)}</span>
+                <span class="breadcrumb-item is-last">${esc(pa.status === 'Drafted' ? 'Drafted' : pa.code)}</span>
               </div>
               <div class="page-title-row">
-                <h1 class="page-title">${esc(pa.code)}</h1>
+                <h1 class="page-title">${esc(pa.status === 'Drafted' ? 'Drafted' : pa.code)}</h1>
                 ${pa.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pa.status)}
               </div>
@@ -1051,6 +1061,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                      <button class="btn btn-primary" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="approve">${icon.checkCircle(14)} Reviewed</button>`
                   : ''
               }
+              <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pa" data-id="${esc(pa.id)}" title="View Flow" aria-label="View Flow">${icon.partition(14)}<span>View Flow</span></button>
               <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
             </div>
           </div>`
@@ -1058,7 +1069,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
               <div class="page-title-row">
                 <h2 style="margin:0;font-size:20px;font-weight:700">
-                  <span class="cell-link" data-action="drawer-open-full" data-mod="pa" data-id="${esc(pa.id)}" title="Open Detail Page">${esc(pa.code)}</span>
+                  <span class="cell-link" data-action="drawer-open-full" data-mod="pa" data-id="${esc(pa.id)}" title="Open Detail Page">${esc(pa.status === 'Drafted' ? 'Drafted' : pa.code)}</span>
                 </h2>
                 ${pa.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pa.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
                 ${renderStatusDot(pa.status)}
@@ -1072,7 +1083,8 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                        <button class="btn btn-primary" data-action="pa-open-approval" data-id="${esc(pa.id)}" data-mode="approve">${icon.checkCircle(14)} Reviewed</button>`
                     : ''
                 }
-                <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
+                <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pa" data-id="${esc(pa.id)}" title="View Flow" aria-label="View Flow">${icon.partition(14)}<span>View Flow</span></button>
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="pa" data-id="${esc(pa.id)}">${icon.ellipsis(14)}</button>
               </div>
             </div>
             ${
@@ -1102,9 +1114,9 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
           <div class="info-k info-k-bar"><strong>Sub Function Propose</strong></div>
           <div>Assigned to ${esc(pa.assignedTo)} &nbsp; <span class="status-dot-wrap"><span class="status-dot dot-green"></span><span class="text-status-green">Active</span></span></div>
           <div class="info-k">Task Started Date</div>
-          <div class="info-v-muted">${esc(pa.expectedDate)} 10:55:11</div>
+          <div class="info-v-muted">${esc(pa.expectedDate)} ${format12hTime('10:55:11')}</div>
           <div class="info-k">Task End Date</div>
-          <div class="info-v-muted">${esc(pa.expectedDate)} 10:55:11</div>
+          <div class="info-v-muted">${esc(pa.expectedDate)} ${format12hTime('10:55:11')}</div>
         </div>
       </div>
     </div>
@@ -1357,10 +1369,10 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
                 .map(
                   (f) => `
           <div>
-            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
               ${icon.paperclip(14)} ${esc(f.name)}
             </a>
-            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(f.uploadedAt)}</div>
+            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(format12hTime(f.uploadedAt))}</div>
           </div>`
                 )
                 .join('')

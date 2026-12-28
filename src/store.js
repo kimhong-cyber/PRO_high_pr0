@@ -1,4 +1,4 @@
-import { buildSeedData, PRO_MANAGERS, PROCUREMENT_OFFICERS, CATALOG_ITEMS } from './data/seed.js';
+import { buildSeedData, ensureCompletedFlowDemoData, PRO_MANAGERS, PROCUREMENT_OFFICERS, CATALOG_ITEMS } from './data/seed.js';
 import { nowTimestamp, todayDate } from './icons.js';
 
 const STORAGE_KEY = 'ies_pro_prototype_v1';
@@ -34,6 +34,9 @@ function loadPersisted() {
             pr.assignedOfficer = '';
             pr.assignedBy = '';
             pr.assignedOfficerDate = '';
+            pr.sapStatus = 'Blank';
+            pr.docNum = '';
+            pr.postedDt = '';
           } else if (pr.assignedOfficer === undefined) {
             pr.assignedOfficer = idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
             pr.assignedBy = pr.assignedOfficer ? 'Chann Vicheka' : '';
@@ -57,6 +60,7 @@ function loadPersisted() {
             pq.category = CATALOG_ITEMS.find((c) => c.code === pq.items?.[0]?.code)?.category || 'IT Infrastructure & Software';
           }
         });
+        ensureCompletedFlowDemoData(parsed);
         return parsed;
       }
     }
@@ -171,6 +175,7 @@ export const state = {
 
   // Detail sub-tab selection keyed by `${module}:${id}`
   detailSubTab: {},
+  expandedItemRows: {},
 
   // Floating row menu, column filter popover, advanced filter popover, select & date-range popovers
   rowMenu: null, // { module, id, x, y }
@@ -251,6 +256,7 @@ export function resetDemoData() {
   state.listFilter = createDefaultListFilters();
   state.forms = {};
   state.detailSubTab = {};
+  state.expandedItemRows = {};
   state.drawer = null;
   state.modal = null;
   state.rowMenu = null;
@@ -330,7 +336,7 @@ export function closeTab(mod, tabId) {
 export function openDetail(mod, id) {
   const rec = getRecord(mod, id);
   if (!rec) return;
-  const label = rec.code || rec.quoteNo || rec.formNo || id;
+  const label = rec.status === 'Drafted' ? 'Drafted' : (rec.code || rec.quoteNo || rec.formNo || id);
   openTab(mod, {
     id: `${mod}-detail-${id}`,
     type: 'detail',
@@ -627,6 +633,81 @@ export function rejectPR(prId, comment, files = []) {
   addToast({
     title: `${pr.code} Rejected`,
     message: `${pr.code} has successfully rejected, check its activities.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'info',
+  });
+}
+
+export function closePRItem(prId, idx) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr || !Array.isArray(pr.items) || !pr.items[idx]) return;
+  const it = pr.items[idx];
+  if (it.closed) return;
+  const actor = state.currentUser?.name || 'Procurement Officer';
+  const role = state.currentUser?.roleLabel || 'Procurement Officer';
+  const time = nowTimestamp();
+  it.closed = true;
+  it.closedBy = actor;
+  it.closedAt = time;
+  pr.activities = pr.activities || [];
+  pr.activities.push({
+    title: 'Item Closed',
+    actor,
+    role,
+    time,
+    status: 'Closed',
+    comment: `Closed item "${it.name}" (actual purchased amount is under requested amount).`,
+  });
+  const allClosed = pr.items.length > 0 && pr.items.every((x) => Boolean(x.closed));
+  if (allClosed && pr.status === 'Approved') {
+    pr.status = 'Closed';
+    pr.activities.push({
+      title: 'PR Closed',
+      actor,
+      role,
+      time,
+      status: 'Closed',
+      comment: 'All items closed; Purchase Requisition closed.',
+    });
+  }
+  persist();
+  notify();
+  addToast({
+    title: allClosed ? `${pr.code} Closed` : 'Item Closed',
+    message: allClosed
+      ? `Closed "${it.name}" — all items are closed, so ${pr.code} is now Closed.`
+      : `Closed item "${it.name}" in ${pr.code}.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'info',
+  });
+}
+
+export function closePR(prId) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr || pr.status !== 'Approved') return;
+  const actor = state.currentUser?.name || 'Procurement Officer';
+  const role = state.currentUser?.roleLabel || 'Procurement Officer';
+  const time = nowTimestamp();
+  pr.status = 'Closed';
+  pr.items = (pr.items || []).map((it) =>
+    it.closed ? it : { ...it, closed: true, closedBy: actor, closedAt: time }
+  );
+  pr.activities = pr.activities || [];
+  pr.activities.push({
+    title: 'PR Closed',
+    actor,
+    role,
+    time,
+    status: 'Closed',
+    comment: 'Purchase Requisition closed (actual purchased amount is under requested amount).',
+  });
+  persist();
+  notify();
+  addToast({
+    title: `${pr.code} Closed`,
+    message: `${pr.code} has been closed.`,
     linkModule: 'pr',
     linkId: pr.id,
     type: 'info',

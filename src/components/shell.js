@@ -1,4 +1,5 @@
-import { ASSETS, esc, icon, fmtMoney } from '../icons.js';
+import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../icons.js';
+import { renderBpmnDiagramModal } from './bpmn-diagram.js';
 import { VENDORS } from '../data/seed.js';
 import { state, goModule, switchTab, closeTab, openTab, openDetail, getRecord } from '../store.js';
 
@@ -144,16 +145,16 @@ export function renderStatusDot(status, customColor = null, { blackText = false 
   if (customColor === 'pink' || s.includes('2nd') || s.includes('3rd') || s.includes('4th')) {
     cls = 'dot-pink';
     txtCls = '';
-  } else if (s === 'approved' || s === 'selected' || s === 'posted') {
+  } else if (customColor === 'green' || s === 'approved' || s === 'selected' || s === 'posted' || s === 'completed' || s === 'po issued') {
     cls = 'dot-green';
     txtCls = 'text-status-green';
-  } else if (s === 'drafted' || s === 'draft' || s === 'closed') {
+  } else if (s === 'closed') {
     cls = 'dot-orange';
     txtCls = 'text-status-orange';
   } else if (s === 'rejected' || s === 'failed') {
     cls = 'dot-red';
     txtCls = 'text-status-red';
-  } else if (s === 'voided') {
+  } else if (customColor === 'gray' || s === 'drafted' || s === 'draft' || s === 'voided' || s === 'not started' || s === 'waiting for pr approval') {
     cls = 'dot-gray';
     txtCls = 'text-status-gray';
   }
@@ -309,7 +310,14 @@ export function renderAntSelectDropdown() {
     const prIds = (state.prs || []).map((p) => p.id).filter(Boolean);
     const allPrCodes = [...new Set([...pqSources, ...prIds])].sort((a, b) => b.localeCompare(a));
     const q = (sm.prSearch || '').trim().toLowerCase();
-    const filtered = q ? allPrCodes.filter((c) => c.toLowerCase().includes(q)) : allPrCodes;
+    const prByCode = new Map((state.prs || []).map((p) => [p.code || p.id, p]));
+    const filtered = q
+      ? allPrCodes.filter((c) => {
+          if (c.toLowerCase().includes(q)) return true;
+          const prObj = prByCode.get(c);
+          return (prObj?.items || []).some((it) => `${it.name || ''} ${it.code || ''}`.toLowerCase().includes(q));
+        })
+      : allPrCodes;
     const curPr = state.listFilter.pq.sourcePrSearch || '';
     return `
       <div class="floating-menu" id="ant-select-dropdown" style="top:${Math.max(40, top)}px;left:${left}px;width:230px;padding:10px">
@@ -318,7 +326,7 @@ export function renderAntSelectDropdown() {
           <span style="font-size:12px;font-weight:700;color:var(--color-text-secondary)">Filter by PR</span>
         </div>
         <div class="search-box" style="width:100%;height:28px;margin-bottom:8px;background:#fff;border-color:var(--color-border)">
-          <input type="text" placeholder="Search PR code..." value="${esc(sm.prSearch || '')}" data-action="pq-source-pr-popover-search" />
+          <input type="text" placeholder="Search PR code or item name..." value="${esc(sm.prSearch || '')}" data-action="pq-source-pr-popover-search" />
           <span style="color:var(--color-text-description);display:inline-flex">${icon.search(13)}</span>
         </div>
         <div style="max-height:200px;overflow-y:auto">
@@ -535,8 +543,9 @@ export function renderFloatingMenu() {
       { act: 'create-po-from', label: 'Create New PO', ic: icon.plus(14), disabled: rec?.status !== 'Approved', hidden: curRole === 'requester' },
       { act: 'edit', label: 'Edit', ic: icon.form(14), disabled: rec?.status !== 'Pending' },
       { act: 'assign-officer', label: 'Assign Officer', ic: icon.user(14), disabled: rec?.status !== 'Approved' || (curRole !== 'admin' && curRole !== 'manager'), hidden: curRole === 'requester' },
+      { act: 'close-pr', label: 'Close PR', ic: icon.closeCircle(14), danger: true, disabled: rec?.status !== 'Approved', hidden: curRole === 'requester' },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
-      { act: 'view-diagram', label: 'View diagram', ic: icon.partition(14) },
+      { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
     ].filter((it) => !it.hidden),
     pq: [
@@ -544,6 +553,7 @@ export function renderFloatingMenu() {
       { act: 'create-pa-from', label: 'Create New PA', ic: icon.plus(14), disabled: rec?.status !== 'Pending' },
       { act: 'edit', label: 'Edit', ic: icon.form(14), disabled: rec?.status !== 'Pending' },
       { act: 'duplicate', label: 'Duplicate', ic: icon.copy(14) },
+      { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
       { act: 'open-new-tab', label: 'Open in new tab', ic: icon.exportTab(14) },
       { act: 'void', label: 'Void', ic: icon.trash(14), danger: true, disabled: rec?.status !== 'Pending' },
     ],
@@ -556,6 +566,7 @@ export function renderFloatingMenu() {
     ],
   };
   const items = itemsByMod[m.module] || [];
+  if (items.length === 0) return '';
   const top = Math.min(window.innerHeight - items.length * 36 - 24, m.y);
   const left = Math.min(window.innerWidth - 240, m.x);
 
@@ -607,25 +618,28 @@ export function renderDetailSummaryFooter({ subTotal = 0, discountPct = 0, disco
   `;
 }
 
-export function renderEmptyState(text = 'No attachments') {
-  return `
-    <div class="detail-empty-card">
-      <div class="ant-empty">
-        <div class="ant-empty-image">
-          <svg width="64" height="41" viewBox="0 0 64 41" xmlns="http://www.w3.org/2000/svg">
-            <g transform="translate(0 1)" fill="none" fill-rule="evenodd">
-              <ellipse fill="#F5F5F5" cx="32" cy="33" rx="32" ry="7"/>
-              <g fill-rule="nonzero" stroke="#D9D9D9">
-                <path d="M55 12.76L44.854 1.258C44.367.474 43.656 0 42.907 0H21.093c-.749 0-1.46.474-1.947 1.257L9 12.761V22h46v-9.24z"/>
-                <path d="M41.613 15.931c0-1.605.994-2.93 2.227-2.931H55v18.137C55 33.26 53.68 35 52.05 35h-40.1C10.32 35 9 33.259 9 31.137V13h11.16c1.233 0 2.227 1.323 2.227 2.928v.022c0 1.605 1.005 2.901 2.237 2.901h14.752c1.232 0 2.237-1.308 2.237-2.913v-.007z" fill="#FAFAFA"/>
-              </g>
+export function renderEmptyState(text = 'No attachments', secondArg = {}) {
+  const opts = typeof secondArg === 'string' ? { subtitle: secondArg } : secondArg || {};
+  const { subtitle = '', actionHtml = '', compact = false } = opts;
+  const inner = `
+    <div class="ant-empty" style="${compact ? 'padding:32px 16px' : ''}">
+      <div class="ant-empty-image">
+        <svg width="64" height="41" viewBox="0 0 64 41" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(0 1)" fill="none" fill-rule="evenodd">
+            <ellipse fill="#F5F5F5" cx="32" cy="33" rx="32" ry="7"/>
+            <g fill-rule="nonzero" stroke="#D9D9D9">
+              <path d="M55 12.76L44.854 1.258C44.367.474 43.656 0 42.907 0H21.093c-.749 0-1.46.474-1.947 1.257L9 12.761V22h46v-9.24z"/>
+              <path d="M41.613 15.931c0-1.605.994-2.93 2.227-2.931H55v18.137C55 33.26 53.68 35 52.05 35h-40.1C10.32 35 9 33.259 9 31.137V13h11.16c1.233 0 2.227 1.323 2.227 2.928v.022c0 1.605 1.005 2.901 2.237 2.901h14.752c1.232 0 2.237-1.308 2.237-2.913v-.007z" fill="#FAFAFA"/>
             </g>
-          </svg>
-        </div>
-        <div class="ant-empty-description">${esc(text)}</div>
+          </g>
+        </svg>
       </div>
+      <div class="ant-empty-description">${esc(text)}</div>
+      ${subtitle ? `<div style="font-size:12.5px;color:var(--color-text-description);margin-top:4px">${esc(subtitle)}</div>` : ''}
+      ${actionHtml ? `<div style="margin-top:14px">${actionHtml}</div>` : ''}
     </div>
   `;
+  return compact ? inner : `<div class="detail-empty-card">${inner}</div>`;
 }
 
 export function renderAttachmentDrawer(file) {
@@ -643,7 +657,7 @@ export function renderAttachmentDrawer(file) {
                 <div style="font-size:18px;font-weight:700;color:#b49900">IES Procurement Document</div>
                 <div style="font-size:12px;color:var(--color-text-description)">${esc(file.name)} • ${esc(file.size || '1.1 MB')}</div>
               </div>
-              <span style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(file.uploadedAt || '2026-11-10 12:34:29')}</span>
+              <span style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(format12hTime(file.uploadedAt || '2026-11-10 12:34:29'))}</span>
             </div>
             <p style="color:var(--color-text-secondary);line-height:24px">
               This attachment preview represents the uploaded supporting document (<strong>${esc(file.name)}</strong>) attached to the procurement requisition / vendor quotation package.
@@ -660,6 +674,121 @@ export function renderAttachmentDrawer(file) {
   `;
 }
 
+function renderRequesterPRStepsModal(pr, linkedPQs, linkedPA, linkedPO, titlePrefix = 'View Flow') {
+  const prStatus = pr?.status || 'Pending';
+  const hasOfficer = Boolean(pr?.assignedOfficer);
+  const isPrApproved = prStatus === 'Approved' || prStatus === 'Closed';
+
+  const withTime = (d, actTime) => {
+    const raw = d || actTime || '';
+    if (!raw || raw === '-') return '';
+    if (/\d{1,2}:\d{2}/.test(raw)) return format12hTime(raw);
+    const tMatch = String(actTime || '').match(/\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\b/i);
+    return format12hTime(`${raw} ${tMatch ? tMatch[0] : '10:55 AM'}`);
+  };
+
+  const prDate = prStatus === 'Drafted' ? '' : withTime(pr?.requestedDateTime || pr?.requestedDate, pr?.activities?.[0]?.time);
+  const officerDate = hasOfficer ? withTime(pr?.assignedOfficerDate, '09:35 AM') : '';
+  const pqRec = linkedPQs.length > 0 ? linkedPQs[linkedPQs.length - 1] || linkedPQs[0] : null;
+  const pqDate = pqRec ? withTime(pqRec.issuedDate, pqRec.activities?.[0]?.time) : '';
+  const paDate = linkedPA ? withTime(linkedPA.createDate, linkedPA.activities?.[0]?.time) : '';
+  const poDate = linkedPO ? withTime(linkedPO.createdDate, linkedPO.activities?.[0]?.time) : '';
+
+  const step1 =
+    prStatus === 'Rejected'
+      ? { status: 'error', title: 'Purchase Requisition', desc: 'Rejected', date: prDate }
+      : prStatus === 'Drafted'
+      ? { status: 'process', title: 'Purchase Requisition', desc: 'Draft', date: '' }
+      : prStatus === 'Pending'
+      ? { status: 'process', title: 'Purchase Requisition', desc: 'Waiting for Approval', date: prDate }
+      : { status: 'finish', title: 'Purchase Requisition', desc: 'Approved', date: prDate };
+
+  const step2 =
+    !isPrApproved
+      ? { status: 'wait', title: 'Officer Assignment', desc: 'Waiting for PR approval', date: '' }
+      : !hasOfficer
+      ? { status: 'process', title: 'Officer Assignment', desc: 'Pending Assignment', date: '' }
+      : { status: 'finish', title: 'Officer Assignment', desc: pr.assignedOfficer, date: officerDate };
+
+  const step3 =
+    linkedPA || linkedPO
+      ? { status: 'finish', title: 'Quotation', desc: 'Completed', date: pqDate || paDate || poDate }
+      : isPrApproved && hasOfficer
+      ? { status: 'process', title: 'Quotation', desc: linkedPQs.length > 0 ? 'Quoting' : 'Preparing Quotation', date: pqDate }
+      : { status: 'wait', title: 'Quotation', desc: 'Not started', date: '' };
+
+  const step4 = linkedPA
+    ? linkedPA.status === 'Rejected'
+      ? { status: 'error', title: 'Purchase Approval', desc: 'Rejected', date: paDate }
+      : linkedPA.status === 'Approved'
+      ? { status: 'finish', title: 'Purchase Approval', desc: 'Approved', date: paDate }
+      : { status: 'process', title: 'Purchase Approval', desc: 'In Approval', date: paDate }
+    : linkedPO
+    ? { status: 'finish', title: 'Purchase Approval', desc: 'Approved', date: poDate }
+    : { status: 'wait', title: 'Purchase Approval', desc: 'Not started', date: '' };
+
+  const step5 = linkedPO
+    ? linkedPO.status === 'Rejected'
+      ? { status: 'error', title: 'Purchase Order', desc: 'Rejected', date: poDate }
+      : linkedPO.status === 'Approved'
+      ? { status: 'finish', title: 'Purchase Order', desc: 'PO Issued', date: poDate }
+      : { status: 'process', title: 'Purchase Order', desc: 'Processing PO', date: poDate }
+    : { status: 'wait', title: 'Purchase Order', desc: 'Not started', date: '' };
+
+  const steps = [step1, step2, step3, step4, step5];
+
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:1180px;max-width:95vw">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">${esc(titlePrefix)} — ${esc(pr.code || pr.formNo)}</h3>
+            <p class="modal-subtitle">Current procurement progress for your purchase requisition</p>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+        </div>
+        <div class="modal-body" style="padding:28px 24px">
+          <div class="ant-steps">
+            ${steps
+              .map((st, idx) => {
+                const iconInner =
+                  st.status === 'finish'
+                    ? icon.check(13)
+                    : st.status === 'error'
+                    ? icon.close(12)
+                    : idx + 1;
+                return `
+                  <div class="ant-steps-item ant-steps-item-${st.status}">
+                    <div class="ant-steps-item-container">
+                      <div class="ant-steps-item-icon">${iconInner}</div>
+                      <div class="ant-steps-item-content">
+                        <div class="ant-steps-item-title-row">
+                          <span class="ant-steps-item-title">${esc(st.title)}</span>
+                        </div>
+                        <div class="ant-steps-item-description">
+                          ${
+                            st.status === 'wait' || (st.status === 'finish' && idx === 1)
+                              ? esc(st.desc)
+                              : renderStatusDot(st.desc)
+                          }
+                        </div>
+                        ${st.date ? `<div class="ant-steps-item-subtitle" style="margin-top:2px">${esc(format12hTime(st.date))}</div>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-action="close-modal">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   const canNavigateFlow = (state.currentUser?.role || 'admin') !== 'requester';
   let prCode = null;
@@ -669,7 +798,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
 
   const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
   const prUnstarted = mod === 'pr' && Boolean(linkedPR && (!linkedPR.assignedOfficer || linkedPR.status !== 'Approved'));
-  const linkedPQs = prUnstarted
+  const rawLinkedPQs = prUnstarted
     ? []
     : prCode
     ? state.pqs.filter((q) => q.source === prCode && q.status !== 'Voided')
@@ -687,13 +816,25 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
     : null;
   const linkedPO = prUnstarted
     ? null
-    : prCode
-    ? state.pos.find((o) => o.prSource === prCode)
     : mod === 'po'
     ? rec
+    : mod === 'pq' && !linkedPA
+    ? state.pos.find((o) => o.chosenPq === rec.quoteNo || o.chosenPq === rec.id) || null
+    : prCode
+    ? state.pos.find((o) => o.prSource === prCode)
     : linkedPA
     ? state.pos.find((o) => o.paSource === linkedPA.code)
     : null;
+  const linkedPQs =
+    !linkedPA && mod === 'po' && linkedPO?.chosenPq
+      ? rawLinkedPQs.filter((q) => q.quoteNo === linkedPO.chosenPq || q.id === linkedPO.chosenPq)
+      : !linkedPA && mod === 'pq'
+      ? rawLinkedPQs.filter((q) => q.id === rec.id || q.quoteNo === rec.quoteNo)
+      : rawLinkedPQs;
+
+  if ((state.currentUser?.role || 'admin') === 'requester' && mod === 'pr') {
+    return renderRequesterPRStepsModal(linkedPR || rec, linkedPQs, linkedPA, linkedPO, titlePrefix);
+  }
 
   const selectedPq = linkedPQs.find((q) => q.status === 'Selected') || null;
   const paPq = linkedPA?.chosenPq ? linkedPQs.find((q) => q.id === linkedPA.chosenPq || q.quoteNo === linkedPA.chosenPq) : null;
@@ -731,7 +872,14 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
     }
     vendorMap.get(k).pqs.push(q);
   });
-  const vendorGroups = [...vendorMap.values()];
+  const orderRank = (o) => {
+    const m = String(o || '').match(/(\d+)/);
+    return m ? Number(m[1]) : 99;
+  };
+  const vendorGroups = [...vendorMap.values()].map((vg) => ({
+    ...vg,
+    pqs: vg.pqs.slice().sort((a, b) => orderRank(a.quoteOrder) - orderRank(b.quoteOrder)),
+  }));
   const totalPqRows = Math.max(1, linkedPQs.length);
   const pqRowH = 76;
   const H = Math.max(240, totalPqRows * pqRowH + 40);
@@ -771,20 +919,23 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
 
   const edges = [];
   const ports = [];
+  const edgeDefs = [];
   const vendorNodes = [];
   const pqNodes = [];
 
-  const bezier = (x1, y1, x2, y2, active) => {
+  const bezier = (fromId, toId, x1, y1, x2, y2, active) => {
     const dx = (x2 - x1) * 0.5;
+    edgeDefs.push({ from: fromId, to: toId, active: Boolean(active) });
     edges.push(
-      `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${active ? '#1677ff' : 'rgba(0,0,0,0.25)'}" stroke-width="${active ? '2' : '1.2'}" ${active ? 'stroke-dasharray="5 4"' : ''} />`
+      `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${active ? '#1677ff' : 'rgba(0,0,0,0.25)'}" stroke-width="${active ? '2' : '1.2'}" ${active ? 'class="flow-dash-anim" stroke-dasharray="5 4"' : ''} />`
     );
     ports.push(`<circle cx="${x1}" cy="${y1}" r="2.5" fill="#262626" />`);
     ports.push(`<circle cx="${x2}" cy="${y2}" r="2.5" fill="#262626" />`);
   };
 
   let curPqIdx = 0;
-  vendorGroups.forEach((vg) => {
+  vendorGroups.forEach((vg, vIdx) => {
+    const vId = `v-${vIdx}`;
     const startIdx = curPqIdx;
     const endIdx = curPqIdx + vg.pqs.length - 1;
     const firstCenterY = 20 + startIdx * pqRowH + pqH / 2;
@@ -793,32 +944,30 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
     const vY = vCenterY - vH / 2;
     const isWinVendor = winningVendor && vg.vendorName === winningVendor;
 
-    vendorNodes.push({ ...vg, x: vX, y: vY, w: vW, h: vH });
-    bezier(prX + prW, H / 2, vX, vCenterY, isWinVendor);
+    vendorNodes.push({ ...vg, flowId: vId, x: vX, y: vY, w: vW, h: vH });
+    bezier('pr', vId, prX + prW, H / 2, vX, vCenterY, isWinVendor);
 
     vg.pqs.forEach((q) => {
+      const pqId = `pq-${q.id}`;
       const qCenterY = 20 + curPqIdx * pqRowH + pqH / 2;
       const qY = qCenterY - pqH / 2;
       const isWinPq = winningPqId && (q.id === winningPqId || q.quoteNo === winningPqId);
       const orderSub = String(q.quoteOrder || '1st Offer').replace(/Offer/i, 'quotation');
-      pqNodes.push({ q, orderSub, x: pqX, y: qY, w: pqW, h: pqH });
-      bezier(vX + vW, vCenterY, pqX, qCenterY, isWinPq);
+      pqNodes.push({ q, flowId: pqId, orderSub, x: pqX, y: qY, w: pqW, h: pqH });
+      bezier(vId, pqId, vX + vW, vCenterY, pqX, qCenterY, isWinPq);
       if (linkedPA) {
-        bezier(pqX + pqW, qCenterY, paX, H / 2, isWinPq);
-      } else if (linkedPO) {
-        bezier(pqX + pqW, qCenterY, poX, H / 2, isWinPq || linkedPQs.length === 1);
+        bezier(pqId, 'pa', pqX + pqW, qCenterY, paX, H / 2, isWinPq);
+      } else if (linkedPO && (isWinPq || (!winningPqId && linkedPQs.length === 1))) {
+        bezier(pqId, 'po', pqX + pqW, qCenterY, poX, H / 2, true);
       }
       curPqIdx++;
     });
   });
 
-  if (!hasVendorPqs && linkedPA) {
-    bezier(prX + prW, H / 2, paX, H / 2, true);
-  }
   if (linkedPA && linkedPO) {
-    bezier(paX + paW, H / 2, poX, H / 2, true);
+    bezier('pa', 'po', paX + paW, H / 2, poX, H / 2, true);
   } else if (!hasVendorPqs && !linkedPA && linkedPO) {
-    bezier(prX + prW, H / 2, poX, H / 2, true);
+    bezier('pr', 'po', prX + prW, H / 2, poX, H / 2, true);
   }
 
   return `
@@ -835,17 +984,18 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
           <div class="flow-graph-scroll">
             <div class="flow-graph-stage" data-flow-w="${totalW}" data-flow-h="${H}" style="width:${totalW}px;height:${H}px">
               <div class="flow-graph-canvas" style="width:${totalW}px;height:${H}px">
-                <svg width="${totalW}" height="${H}" style="position:absolute;inset:0;pointer-events:none">
+                <script type="application/json" class="flow-edges-json">${JSON.stringify(edgeDefs)}</script>
+                <svg class="flow-svg" width="${totalW}" height="${H}" style="position:absolute;inset:0;pointer-events:none">
                   ${edges.join('')}
                   ${ports.join('')}
                 </svg>
-                <div class="flow-node flow-node-pr ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
+                <div class="flow-node flow-node-pr is-draggable ${canNavigateFlow && linkedPR ? 'is-clickable' : ''}" data-flow-id="pr" ${canNavigateFlow && linkedPR ? `data-action="flow-open-detail" data-mod="pr" data-id="${esc(linkedPR.id)}" title="Open ${esc(linkedPR.code)}"` : ''} style="left:${prX}px;top:${prY}px;width:${prW}px;height:${prH}px">
                   <div class="flow-node-title">${esc(linkedPR ? linkedPR.code : 'No-PR')}</div>
                 </div>
                 ${vendorNodes
                   .map(
                     (v) => `
-                  <div class="flow-node flow-node-vendor" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px" title="${esc(v.vendorName)}">
+                  <div class="flow-node flow-node-vendor is-draggable" data-flow-id="${esc(v.flowId)}" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px" title="${esc(v.vendorName)}">
                     <div class="flow-node-title" style="display:flex;align-items:center;gap:5px;font-weight:500;max-width:100%">
                       <svg width="13" height="13" viewBox="0 0 1024 1024" fill="currentColor" style="flex-shrink:0"><path d="M882 272.1V144c0-17.7-14.3-32-32-32H174c-17.7 0-32 14.3-32 32v128.1c-16.7 1-30 14.9-30 31.9v131.7a177 177 0 0 0 14.4 70.4c4.3 10.2 9.6 19.8 15.6 28.9v345c0 17.7 14.3 32 32 32h676c17.7 0 32-14.3 32-32V535a175 175 0 0 0 15.6-28.9c9.5-22.3 14.4-46 14.4-70.4V304c0-17-13.3-30.9-30-31.9zM212 184h600v88H212v-88zm596 656H216V596.2c26.2 14 55.8 21.8 86.8 21.8 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 48.2 0 92.2-19.3 124.2-50.6 32 31.3 76 50.6 124.2 50.6 3.1 0 6.2-.1 9.2-.3V840z"/></svg>
                       <span class="flow-node-ellipsis">${esc(v.vendorName)}</span>
@@ -857,7 +1007,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
                 ${pqNodes
                   .map(
                     (p) => `
-                  <div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pq" data-id="${esc(p.q.id)}" title="Open ${esc(p.q.quoteNo)}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+                  <div class="flow-node flow-node-box is-draggable ${canNavigateFlow ? 'is-clickable' : ''}" data-flow-id="${esc(p.flowId)}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pq" data-id="${esc(p.q.id)}" title="Open ${esc(p.q.quoteNo)}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
                     <div class="flow-node-title" style="font-weight:500">${esc(p.q.quoteNo)}</div>
                     <div class="flow-node-sub">${esc(p.orderSub)}</div>
                   </div>`
@@ -865,14 +1015,14 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
                   .join('')}
                 ${
                   linkedPA
-                    ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pa" data-id="${esc(linkedPA.id)}" title="Open ${esc(linkedPA.code)}"` : ''} style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
+                    ? `<div class="flow-node flow-node-box is-draggable ${canNavigateFlow ? 'is-clickable' : ''}" data-flow-id="pa" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="pa" data-id="${esc(linkedPA.id)}" title="Open ${esc(linkedPA.code)}"` : ''} style="left:${paX}px;top:${paY}px;width:${paW}px;height:${paH}px">
                         <div class="flow-node-title" style="font-weight:500">${esc(linkedPA.code)}</div>
                       </div>`
                     : ''
                 }
                 ${
                   linkedPO
-                    ? `<div class="flow-node flow-node-box ${canNavigateFlow ? 'is-clickable' : ''}" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="po" data-id="${esc(linkedPO.id)}" title="Open ${esc(linkedPO.code)}"` : ''} style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
+                    ? `<div class="flow-node flow-node-box is-draggable ${canNavigateFlow ? 'is-clickable' : ''}" data-flow-id="po" ${canNavigateFlow ? `data-action="flow-open-detail" data-mod="po" data-id="${esc(linkedPO.id)}" title="Open ${esc(linkedPO.code)}"` : ''} style="left:${poX}px;top:${poY}px;width:${poW}px;height:${poH}px">
                         <div class="flow-node-title" style="font-weight:500">${esc(linkedPO.code)}</div>
                         ${linkedPO.chosenVendor ? `<div class="flow-node-sub flow-node-ellipsis" title="${esc(linkedPO.chosenVendor)}">${esc(linkedPO.chosenVendor)}</div>` : ''}
                         ${linkedPO.chosenPq ? `<div class="flow-node-sub">from ${esc(linkedPO.chosenPq)}</div>` : ''}
@@ -896,7 +1046,7 @@ export function renderFlowModal(mod, rec) {
 }
 
 export function renderDiagramModal(mod, rec) {
-  return renderUnifiedFlowModal(mod, rec, 'Procurement Flow Diagram');
+  return renderBpmnDiagramModal(mod, rec);
 }
 
 export function renderPdfPreviewModal(mod, rec) {
@@ -1029,7 +1179,7 @@ export function renderActivityTimeline(activities) {
             <div class="ant-timeline-item-head" style="border-color:${dotColor};color:${dotColor}"></div>
             <div class="ant-timeline-item-content">
               <span class="activity-row-title">${esc(act.title)}</span>
-              <span class="activity-row-meta">${icon.calendar(13)} <span>${esc(act.time || '')}</span></span>
+              <span class="activity-row-meta">${icon.calendar(13)} <span>${esc(format12hTime(act.time || ''))}</span></span>
               <span class="activity-row-meta">${icon.user(13)} <span>By: <strong style="color:var(--color-text)">${esc(act.actor || '')}</strong></span></span>
               <span class="activity-row-comment">${icon.form(13)} <span>${esc(act.comment || '-')}</span></span>
             </div>
@@ -1158,5 +1308,191 @@ export function renderPRAssignOfficerModal(m) {
         </div>
       </div>
     </div>
+  `;
+}
+
+export function renderItemFlowToggle(flowKey) {
+  const isOpen = Boolean(state.expandedItemRows?.[flowKey]);
+  return `<button type="button" data-action="toggle-item-row-flow" data-flow-key="${esc(flowKey)}" title="${isOpen ? 'Collapse document flow' : 'Expand document flow'}" style="width:18px;height:18px;border:1px solid ${isOpen ? '#91caff' : '#d9d9d9'};border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:${isOpen ? '#1677ff' : '#8c8c8c'};cursor:pointer;font-size:13px;line-height:1;padding:0">${isOpen ? '−' : '+'}</button>`;
+}
+
+export function renderItemDocumentFlowRow({ mod, rec, item, idx, colSpan }) {
+  const flowKey = `${mod}:${rec.id}:${idx}`;
+  if (!state.expandedItemRows?.[flowKey]) return '';
+
+  const prCode =
+    mod === 'pr'
+      ? rec.code
+      : item.source && item.source !== 'Direct'
+      ? item.source
+      : rec.prSource && rec.prSource !== 'Direct'
+      ? rec.prSource
+      : rec.source && rec.source !== 'Direct'
+      ? rec.source
+      : null;
+  const pr = mod === 'pr' ? rec : prCode ? state.prs.find((p) => p.code === prCode) : null;
+
+  const matchesItem = (x) => {
+    if (!x) return false;
+    if (item.code && x.code && item.code === x.code) return true;
+    return String(x.name || '').trim().toLowerCase() === String(item.name || '').trim().toLowerCase();
+  };
+
+  const prItem = pr ? (pr.items || []).find(matchesItem) || (pr.items || [])[idx] || (pr.items || [])[0] : null;
+  const requestedQty = Number(prItem?.qty || item.prQty || item.qty || 0);
+  const estUnitPrice = Number(prItem?.unitPrice ?? item.unitPrice ?? 0);
+  const itemUom = prItem?.uom || item.uom || 'Unit';
+
+  // Calculate PO breakdown for this PR item across state.pos
+  let purchasedQty = 0;
+  let awaitingQty = 0;
+  const linkedPosForItem = [];
+  if (pr) {
+    state.pos.forEach((po) => {
+      if (po.status === 'Drafted' || po.status === 'Rejected') return;
+      const poHasPr = po.prSource === pr.code || (po.items || []).some((oi) => oi.source === pr.code);
+      if (!poHasPr) return;
+      const matchedPoItems = (po.items || []).filter((oi) => (!oi.source || oi.source === pr.code) && matchesItem(oi));
+      if (!matchedPoItems.length) return;
+      const qtySum = matchedPoItems.reduce((s, oi) => s + Number(oi.qty || 0), 0);
+      const amtSum = matchedPoItems.reduce((s, oi) => s + Number(oi.totalPrice ?? (Number(oi.qty || 0) * Number(oi.unitPrice || 0))), 0);
+      if (po.status === 'Approved' || po.status === 'Closed') purchasedQty += qtySum;
+      else awaitingQty += qtySum;
+      linkedPosForItem.push({ po, qtySum, amtSum });
+    });
+  }
+  const stillOpenQty = Math.max(0, requestedQty - purchasedQty - awaitingQty);
+  const purchasedPct = requestedQty > 0 ? Math.min(100, Math.round((purchasedQty / requestedQty) * 100)) : 0;
+  const awaitingPct = requestedQty > 0 ? Math.min(100 - purchasedPct, Math.round((awaitingQty / requestedQty) * 100)) : 0;
+
+  const curUnitPrice = Number(item.unitPrice || 0);
+  const curAmount = Number(item.totalPrice ?? (Number(item.qty || 0) * curUnitPrice));
+
+  // Variance badge for PQ / PO vs PR estimate
+  let varianceBadge = '';
+  let arrowLabel = '';
+  if (pr && estUnitPrice > 0 && (mod === 'pq' || mod === 'po') && curUnitPrice !== estUnitPrice) {
+    const isBelow = curUnitPrice < estUnitPrice;
+    const pct = Math.round(Math.abs(((estUnitPrice - curUnitPrice) / estUnitPrice) * 100));
+    if (pct > 0) {
+      varianceBadge = isBelow
+        ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#f6ffed;border:1px solid #b7eb8f;color:#389e0d;font-size:11.5px;font-weight:500">● ${pct}% below the PR estimate of ${fmtMoney(estUnitPrice, true)}</span>`
+        : `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fff2f0;border:1px solid #ffccc7;color:#cf1322;font-size:11.5px;font-weight:500">● ${pct}% above the PR estimate of ${fmtMoney(estUnitPrice, true)}</span>`;
+      arrowLabel = isBelow
+        ? `<div style="font-size:11px;font-weight:600;color:#52c41a;margin-bottom:2px">↓ ${pct}%</div>`
+        : `<div style="font-size:11px;font-weight:600;color:#ff4d4f;margin-bottom:2px">↑ ${pct}%</div>`;
+    }
+  }
+
+  const prCardHtml = pr
+    ? `<div style="min-width:255px;max-width:280px;background:#fff;border:1px solid ${mod === 'pr' ? '#d4b106' : '#e8e8e8'};border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:11px;font-weight:600;letter-spacing:0.04em;color:${mod === 'pr' ? '#b49900' : '#8c8c8c'}">${mod === 'pr' ? 'THIS REQUISITION' : 'REQUISITION'}</span>
+          ${pr.docNum ? `<span style="font-size:11px;color:#8c8c8c;display:inline-flex;align-items:center;gap:4px">SAP ${esc(pr.docNum)} <button type="button" class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.docNum)}" title="Copy SAP Doc">${icon.copy(11)}</button></span>` : ''}
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span class="cell-link" style="font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:4px" data-action="open-detail-link" data-mod="pr" data-id="${esc(pr.id)}">${esc(pr.code)} ${icon.exportTab(11)}</span>
+            <button type="button" class="btn-text" style="font-size:12px;color:#1677ff;display:inline-flex;align-items:center;gap:4px;padding:0;border:none;background:none;cursor:pointer" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pr" data-id="${esc(pr.id)}">${icon.partition(12)} Flow</button>
+          </div>
+          <div style="font-size:11.5px;color:#8c8c8c;margin-top:2px">Requested by ${esc(pr.requester)} · ${esc(pr.requestedDate)}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;row-gap:4px;font-size:12.5px;margin-top:2px">
+          <span style="color:#8c8c8c">Estimated</span>
+          <strong style="color:#262626">${fmtMoney(estUnitPrice, true)}</strong>
+          <span style="color:#8c8c8c">Requested</span>
+          <strong style="color:#262626">${requestedQty} ${esc(itemUom)}</strong>
+        </div>
+        <div style="margin-top:2px">
+          <div style="height:6px;border-radius:999px;background:#f0f0f0;overflow:hidden;display:flex">
+            ${purchasedPct > 0 ? `<div style="width:${purchasedPct}%;background:#52c41a"></div>` : ''}
+            ${awaitingPct > 0 ? `<div style="width:${awaitingPct}%;background:#1677ff"></div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:11.5px;color:#595959">
+            ${
+              requestedQty > 0 && purchasedQty >= requestedQty
+                ? `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:2px;background:#52c41a;display:inline-block"></span>All ${purchasedQty} purchased</span>`
+                : `
+                  ${purchasedQty > 0 ? `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:2px;background:#52c41a;display:inline-block"></span>${purchasedQty} purchased</span>` : ''}
+                  ${awaitingQty > 0 ? `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:2px;background:#1677ff;display:inline-block"></span>${awaitingQty} on a PO awaiting approval</span>` : ''}
+                  ${stillOpenQty > 0 ? `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:2px;background:#bfbfbf;display:inline-block"></span>${stillOpenQty} still open</span>` : ''}
+                `
+            }
+          </div>
+        </div>
+      </div>`
+    : '';
+
+  let targetCardHtml = '';
+  if (mod === 'pq') {
+    targetCardHtml = `
+      <div style="min-width:195px;background:#fff;border:1px solid #d4b106;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:11px;font-weight:600;letter-spacing:0.04em;color:#b49900">THIS QUOTATION</span>
+        <div style="display:grid;grid-template-columns:1fr auto;row-gap:6px;font-size:12.5px">
+          <span style="color:#8c8c8c">Quoted</span>
+          <strong style="color:#262626">${fmtMoney(curUnitPrice, true)}</strong>
+          <span style="color:#8c8c8c">Qty</span>
+          <strong style="color:#262626">${Number(item.qty || 0)} ${esc(item.uom || itemUom)}</strong>
+          <span style="color:#8c8c8c">Amount</span>
+          <strong style="color:#262626">${fmtMoney(curAmount, true)}</strong>
+        </div>
+      </div>`;
+  } else if (mod === 'po') {
+    targetCardHtml = `
+      <div style="min-width:195px;background:#fff;border:1px solid #d4b106;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:11px;font-weight:600;letter-spacing:0.04em;color:#b49900">THIS PO</span>
+        <div style="display:grid;grid-template-columns:1fr auto;row-gap:6px;font-size:12.5px">
+          <span style="color:#8c8c8c">On this PO</span>
+          <strong style="color:#262626">${fmtMoney(curAmount, true)}</strong>
+          <span style="color:#8c8c8c">Qty</span>
+          <strong style="color:#262626">${Number(item.qty || 0)} ${esc(item.uom || itemUom)}</strong>
+        </div>
+      </div>`;
+  } else if (mod === 'pr') {
+    if (linkedPosForItem.length > 0) {
+      targetCardHtml = linkedPosForItem
+        .map(
+          ({ po, qtySum, amtSum }) => `
+        <div style="min-width:205px;background:#fff;border:1px solid #e8e8e8;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span style="font-size:11px;font-weight:600;letter-spacing:0.04em;color:#8c8c8c">PURCHASE ORDER</span>
+            ${renderStatusDot(po.status)}
+          </div>
+          <span class="cell-link" style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px" data-action="open-detail-link" data-mod="po" data-id="${esc(po.id)}">${esc(po.code)} ${icon.exportTab(11)}</span>
+          <div style="display:grid;grid-template-columns:1fr auto;row-gap:4px;font-size:12.5px">
+            <span style="color:#8c8c8c">Amount</span>
+            <strong style="color:#262626">${fmtMoney(amtSum, true)}</strong>
+            <span style="color:#8c8c8c">Qty</span>
+            <strong style="color:#262626">${qtySum} ${esc(itemUom)}</strong>
+          </div>
+        </div>`
+        )
+        .join('');
+    } else {
+      targetCardHtml = `
+        <div style="min-width:205px;background:#fff;border:1px dashed #d9d9d9;border-radius:8px;padding:12px 14px;display:flex;align-items:center;justify-content:center;color:#8c8c8c;font-size:12.5px">
+          No PO issued for this item yet
+        </div>`;
+    }
+  }
+
+  return `
+    <tr>
+      <td colspan="${colSpan}" style="background:#fafafa;padding:14px 20px;border-bottom:1px solid #f0f0f0">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <strong style="font-size:13px;color:#262626">Document flow</strong>
+          ${varianceBadge}
+        </div>
+        <div style="display:flex;align-items:stretch;gap:14px;flex-wrap:wrap">
+          ${prCardHtml}
+          ${
+            prCardHtml && targetCardHtml
+              ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8c8c8c;padding:0 2px">${arrowLabel}<span style="font-size:16px">→</span></div>`
+              : ''
+          }
+          ${targetCardHtml}
+        </div>
+      </td>
+    </tr>
   `;
 }

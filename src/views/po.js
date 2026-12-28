@@ -5,6 +5,7 @@ import {
   fmtMoney,
   fmtMoneyTight,
   todayDate,
+  format12hTime,
 } from '../icons.js';
 import {
   COMPANIES,
@@ -22,6 +23,8 @@ import {
   renderVendorCell,
   renderStatusDot,
   renderActivityTimeline,
+  renderItemFlowToggle,
+  renderItemDocumentFlowRow,
   renderSortHeader,
   renderFilterHeader,
   renderPagination,
@@ -106,9 +109,7 @@ export function renderPOList() {
       <div class="page-header">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Task List</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item is-last">Purchase Order</span>
           </div>
@@ -196,41 +197,49 @@ export function renderPOList() {
 
       <div class="table-outer">
         <div class="table-scroll" id="table-scroll-po">
-          <table class="data-table">
+          <table class="data-table po-data-table">
             <colgroup>
               <col style="width:152px" />
-              <col style="width:142px" />
-              <col style="width:168px" />
+              <col style="width:${Math.min(260, Math.max(168, Math.round(Math.max(12, ...pageRows.map((r) => String(r.chosenVendor || '').length)) * 7.8 + 28)))}px" />
               <col style="width:116px" />
               <col style="width:82px" />
               <col style="width:132px" />
               <col style="width:118px" />
+              <col style="width:142px" />
+              <col style="width:118px" />
               <col style="width:62px" />
               <col style="width:136px" />
               <col style="width:126px" />
-              <col style="width:118px" />
               <col style="width:96px" />
             </colgroup>
             <thead>
               <tr>
                 <th class="col-frozen-2">${renderSortHeader('po', 'formNo', 'PO #')}</th>
-                <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
-                <th>${renderSortHeader('po', 'chosenVendor', 'Chosen Vendor')}</th>
+                <th>${renderSortHeader('po', 'chosenVendor', 'Vendor')}</th>
                 <th>${renderFilterHeader('po', 'prSource', 'Source', { iconType: 'search' })}</th>
                 <th>BU</th>
                 <th>${renderSortHeader('po', 'paymentDue', 'Payment Due', { align: 'right' })}</th>
+                <th>${renderFilterHeader('po', 'status', 'PO Status')}</th>
+                <th>${renderFilterHeader('po', 'createdBy', 'Created By')}</th>
                 <th>Payment Term</th>
                 <th>${renderSortHeader('po', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('po', 'createdDate', 'Created Date')}</th>
                 <th>${renderSortHeader('po', 'sapStatus', 'SAP Status')}</th>
-                <th class="col-frozen-right">${renderFilterHeader('po', 'status', 'PO Status')}</th>
                 <th class="col-frozen-right-opt"></th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="12" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Order records match the current filters.</td></tr>`
+                  ? `<tr><td colspan="12" style="padding:0">${renderEmptyState(
+                      flt.myTask ? 'No Purchase Order create in your task yet.' : 'No Purchase Order records match the current filters.',
+                      {
+                        compact: true,
+                        actionHtml: flt.myTask
+                          ? `<button type="button" class="btn" data-action="po-open-create">${icon.plus(14)}<span>Create New PO</span></button>`
+                          : '',
+                      }
+                    )}</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -241,17 +250,18 @@ export function renderPOList() {
                     <td class="col-frozen-2">
                       ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
                     </td>
-                    <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
                     <td>${renderVendorCell(r.chosenVendor)}</td>
                     <td data-stop-row="true">
                       ${
                         r.prSource && r.prSource !== 'Direct'
-                          ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span>`
-                          : `<span style="color:var(--color-text-description)">No-PR</span>`
+                          ? `<span class="source-pr-tag" data-action="quick-view-row" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span>`
+                          : `<span class="source-pr-tag is-no-pr">No-PR</span>`
                       }
                     </td>
                     <td>${esc(r.company || '-')}</td>
                     <td class="cell-amount">${r.status === 'Drafted' ? '$ -' : fmtMoney(r.paymentDue, false)}</td>
+                    <td>${renderStatusDot(r.status)}</td>
+                    <td>${esc(r.createdBy)}</td>
                     <td class="cell-muted">${esc(r.paymentTerm || 'COD')}</td>
                     <td class="cell-center">
                       ${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}
@@ -268,7 +278,6 @@ export function renderPOList() {
                         }
                       </div>
                     </td>
-                    <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                     <td class="col-frozen-right-opt" data-stop-row="true">
                       ${renderRowRightActionsCell('po', r.id, { isMenuOpen })}
                     </td>
@@ -380,9 +389,7 @@ export function renderPOCreate(tab) {
       <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item" data-action="switch-tab" data-mod="po" data-tab-id="po-list">Purchase Order</span>
             <span>/</span>
@@ -781,13 +788,22 @@ export function renderPOCreate(tab) {
                 <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:10px">PRO Unit Manager <span class="req">*</span></div>
                 <div style="border:1px solid var(--color-border-secondary);border-radius:8px;padding:12px">
                   <div style="font-size:12px;color:var(--color-text-description);margin-bottom:10px">Example : Company OFL, OFL approval</div>
-                  <div class="radio-pill-group">
+                  <div class="ant-radio-group">
                     ${PRO_MANAGERS.map(
-                      (m) => `
-                      <label class="radio-pill ${form.proManagerName === m.name ? 'is-selected' : ''}" data-action="po-set-manager" data-tab-id="${esc(tab.id)}" data-name="${esc(m.name)}">
-                        <span class="radio-circle"></span>
-                        <span>${esc(m.name)}</span>
-                      </label>`
+                      (m) => {
+                        const isSel = form.proManagerName === m.name;
+                        return `
+                      <label class="ant-radio-wrapper" data-action="po-set-manager" data-tab-id="${esc(tab.id)}" data-name="${esc(m.name)}">
+                        <span class="ant-radio ${isSel ? 'ant-radio-checked' : ''}">
+                          <input type="radio" name="poProMgr-${esc(tab.id)}" value="${esc(m.name)}" ${isSel ? 'checked' : ''} />
+                          <span class="ant-radio-inner"></span>
+                        </span>
+                        <span style="display:flex;flex-direction:column;gap:1px;line-height:1.25">
+                          <span>${esc(m.name)}</span>
+                          ${m.title ? `<span style="font-size:11px;color:var(--color-text-description)">${esc(m.title)}</span>` : ''}
+                        </span>
+                      </label>`;
+                      }
                     ).join('')}
                   </div>
                 </div>
@@ -810,7 +826,7 @@ export function renderPOCreate(tab) {
                 .map(
                   (f, idx) => `
                 <div class="attach-row">
-                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}">${icon.paperclip(14)} ${esc(f.name)}</span>
+                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${icon.paperclip(14)} ${esc(f.name)}</span>
                   <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="po-remove-attach" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(14)}</button>
                 </div>`
                 )
@@ -841,7 +857,8 @@ export function renderPOPickerModal(modal) {
     if (picker.preServiceOnly && p.mode !== 'Pre-Service') return false;
     if (picker.companyFilter && p.bu !== picker.companyFilter) return false;
     if (!q) return true;
-    return `${p.code} ${p.requester} ${p.bu}`.toLowerCase().includes(q);
+    const itemText = (p.items || []).map((it) => `${it.name || ''} ${it.code || ''} ${it.description || ''}`).join(' ');
+    return `${p.code} ${p.requester} ${p.bu} ${itemText}`.toLowerCase().includes(q);
   });
 
   const pqs = state.pqs.filter((pq) => {
@@ -912,7 +929,7 @@ export function renderPOPickerModal(modal) {
                 </div>
                 <div class="search-box" style="width:100%;background:#fff;border-color:var(--color-border)">
                   <span style="color:var(--color-text-description);margin-right:6px;display:inline-flex">${icon.search(14)}</span>
-                  <input type="text" placeholder="${tabMode === 'pa' ? 'Search PA code, vendor, or PR source' : tabMode === 'pr' ? 'Search PR code or requester name' : 'Search quotation no or vendor name'}" value="${esc(picker.search || '')}" data-action="po-picker-search" />
+                  <input type="text" placeholder="${tabMode === 'pa' ? 'Search PA code, vendor, or PR source' : tabMode === 'pr' ? 'Search PR code, requester, or item name' : 'Search quotation no or vendor name'}" value="${esc(picker.search || '')}" data-action="po-picker-search" />
                 </div>
               </div>
 
@@ -1143,16 +1160,14 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
         ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
-                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-                <span>/</span>
-                <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
                 <span>/</span>
                 <span class="breadcrumb-item" data-action="switch-tab" data-mod="po" data-tab-id="po-list">Purchase Order</span>
                 <span>/</span>
-                <span class="breadcrumb-item is-last">${esc(po.code)}</span>
+                <span class="breadcrumb-item is-last">${esc(po.status === 'Drafted' ? 'Drafted' : po.code)}</span>
               </div>
               <div class="page-title-row">
-                <h1 class="page-title">${esc(po.code)}</h1>
+                <h1 class="page-title">${esc(po.status === 'Drafted' ? 'Drafted' : po.code)}</h1>
                 ${po.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy PO number">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(po.status)}
               </div>
@@ -1184,6 +1199,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                      <button class="btn btn-primary" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="approve">${icon.checkCircle(14)} Approve</button>`
                   : ''
               }
+              <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="po" data-id="${esc(po.id)}" title="View Flow" aria-label="View Flow">${icon.partition(14)}<span>View Flow</span></button>
               <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
             </div>
           </div>`
@@ -1191,7 +1207,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
               <div class="page-title-row">
                 <h2 style="margin:0;font-size:20px;font-weight:700">
-                  <span class="cell-link" data-action="drawer-open-full" data-mod="po" data-id="${esc(po.id)}" title="Open Detail Page">${esc(po.code)}</span>
+                  <span class="cell-link" data-action="drawer-open-full" data-mod="po" data-id="${esc(po.id)}" title="Open Detail Page">${esc(po.status === 'Drafted' ? 'Drafted' : po.code)}</span>
                 </h2>
                 ${po.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(po.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
                 ${renderStatusDot(po.status)}
@@ -1214,7 +1230,8 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                        <button class="btn btn-primary" data-action="po-open-approval" data-id="${esc(po.id)}" data-mode="approve">${icon.checkCircle(14)} Approve</button>`
                     : ''
                 }
-                <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
+                <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="po" data-id="${esc(po.id)}" title="View Flow" aria-label="View Flow">${icon.partition(14)}<span>View Flow</span></button>
+              <button class="btn btn-icon" data-action="open-row-menu" data-mod="po" data-id="${esc(po.id)}">${icon.ellipsis(14)}</button>
               </div>
             </div>
             ${
@@ -1244,9 +1261,9 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
           <div class="info-k info-k-bar"><strong>DMD (Approve / Edit PO)</strong></div>
           <div>Assigned to ${esc(po.assignedTo)} &nbsp; <span class="status-dot-wrap"><span class="status-dot dot-green"></span><span class="text-status-green">Active</span></span></div>
           <div class="info-k">Task Started Date</div>
-          <div class="info-v-muted">${esc(po.expectedDate)} 10:55:11</div>
+          <div class="info-v-muted">${esc(po.expectedDate)} ${format12hTime('10:55:11')}</div>
           <div class="info-k">Task End Date</div>
-          <div class="info-v-muted">${esc(po.expectedDate)} 10:55:11</div>
+          <div class="info-v-muted">${esc(po.expectedDate)} ${format12hTime('10:55:11')}</div>
         </div>
       </div>
     </div>
@@ -1295,19 +1312,19 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
 
         <div style="border-left:1px solid var(--color-border-secondary);padding-left:16px;display:flex;flex-direction:column;gap:10px;font-size:13px">
           <div>
-            <div style="font-weight:700;margin-bottom:2px">Pay To</div>
+            <div class="info-k" style="margin-bottom:2px">Pay To</div>
             <div class="info-v-muted">${esc(po.payToName || po.chosenVendor)}</div>
           </div>
           <div>
-            <div style="font-weight:700;margin-bottom:2px">Pay to Address</div>
+            <div class="info-k" style="margin-bottom:2px">Pay to Address</div>
             <div class="info-v-muted">${esc(po.payToAddress || po.address || '-')}</div>
           </div>
           <div>
-            <div style="font-weight:700;margin-bottom:2px">Ship to</div>
+            <div class="info-k" style="margin-bottom:2px">Ship to</div>
             <div class="info-v-muted">${esc(po.shipToLabel || 'Head Office')}</div>
           </div>
           <div>
-            <div style="font-weight:700;margin-bottom:2px">Ship to Address</div>
+            <div class="info-k" style="margin-bottom:2px">Ship to Address</div>
             <div class="info-v-muted">${esc(po.shipToAddress || '-')}</div>
           </div>
         </div>
@@ -1371,6 +1388,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
         <table class="line-table">
           <thead>
             <tr>
+              <th style="width:36px"></th>
               <th style="width:40px"></th>
               <th style="width:72px">Company</th>
               <th style="width:105px">Source</th>
@@ -1398,6 +1416,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                   : it.totalPrice;
                 return `
               <tr style="${it._removed ? 'opacity:0.45;background:#fafafa' : ''}">
+                <td style="text-align:center">${renderItemFlowToggle(`po:${po.id}:${idx}`)}</td>
                 <td style="text-align:center">${idx + 1}</td>
                 <td>${esc(it.company || po.company)}</td>
                 <td>
@@ -1439,7 +1458,8 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                       </td>`
                     : ''
                 }
-              </tr>`;
+              </tr>
+              ${renderItemDocumentFlowRow({ mod: 'po', rec: po, item: it, idx, colSpan: isEditingDetail ? 14 : 13 })}`;
               })
               .join('')}
           </tbody>
@@ -1516,10 +1536,10 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
                 .map(
                   (f) => `
           <div>
-            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
               ${icon.paperclip(14)} ${esc(f.name)}
             </a>
-            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(f.uploadedAt)}</div>
+            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(format12hTime(f.uploadedAt))}</div>
           </div>`
                 )
                 .join('')

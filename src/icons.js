@@ -107,10 +107,28 @@ export function fmtMoneyTight(val) {
   return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
 }
 
+export function format12hTime(val) {
+  if (!val || val === '-') return val || '';
+  return String(val).replace(/\b(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([AP]M))?\b/gi, (full, hStr, mStr, existingAmpm) => {
+    const hNum = Number(hStr);
+    if (Number.isNaN(hNum) || hNum > 23) return full;
+    const pad = (x) => String(x).padStart(2, '0');
+    if (existingAmpm) {
+      return `${pad(hNum)}:${mStr} ${existingAmpm.toUpperCase()}`;
+    }
+    const ampm = hNum >= 12 ? 'PM' : 'AM';
+    const h12 = hNum % 12 === 0 ? 12 : hNum % 12;
+    return `${pad(h12)}:${mStr} ${ampm}`;
+  });
+}
+
 export function nowTimestamp() {
   const d = new Date();
   const pad = (x) => String(x).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const h24 = d.getHours();
+  const ampm = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(h12)}:${pad(d.getMinutes())} ${ampm}`;
 }
 
 export function todayDate() {

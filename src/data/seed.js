@@ -3,9 +3,11 @@ export const FUNCTIONS = ['MKT', 'ICT', 'FIN', 'OPS', 'HRM', 'ADM'];
 export const BUDGET_CODES = ['IT-CCP01', 'IT-INF02', 'MKT-004', 'OPS-012', 'FIN-008', 'HRM-003', 'ADM-005'];
 export const UOMS = ['Unit', 'EA', 'Case', 'Box', 'Set', 'M', 'Pack', 'License', 'Service'];
 export const PRO_MANAGERS = [
-  { name: 'Meas Sokha', code: '002841' },
-  { name: 'Chann Vicheka', code: '003015' },
-  { name: 'Nhem Sophea', code: '003190' },
+  { name: 'Linh Thom', code: '002841', title: 'Manager, Procurement' },
+  { name: 'Kim Mara', code: '003015', title: 'Senior Supervisor, Procurement' },
+  { name: 'Thai Rithy', code: '003190', title: 'Manager, Procurement' },
+  { name: 'Sao Seiha', code: '003245', title: 'Manager, Procurement' },
+  { name: 'Nget Pheara', code: '003312', title: 'Senior Supervisor, Procurement' },
 ];
 export const PROCUREMENT_OFFICERS = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
 
@@ -357,7 +359,7 @@ export function buildSeedData() {
     // SAP status logic: Posted | Blank | Failed
     // When Blank or Failed -> DocNum is '' and Posted Dt is ''
     let sapStatus = 'Posted';
-    if (isDraft || isSrv || i % 7 === 0 || i === 11 || i === 19 || i === 27 || i === 36 || i === 44 || i === 55) {
+    if (isDraft || status === 'Pending' || status === 'Rejected' || isSrv || i % 7 === 0 || i === 11 || i === 19 || i === 27 || i === 36 || i === 44 || i === 55) {
       sapStatus = 'Blank';
     } else if (i === 7 || i === 18 || i === 32 || i === 46 || i === 58) {
       sapStatus = 'Failed';
@@ -954,7 +956,7 @@ export function buildSeedData() {
     const payTerm = i % 3 === 1 ? 'COD' : 'CR30';
     const createdBy = PO_CREATORS[(i - 1) % PO_CREATORS.length];
     const requester = REQUESTERS[(i - 1) % REQUESTERS.length];
-    const prSource = i === 1 ? 'PR-000014' : `PR-${String(((i - 1) % 15) + 1).padStart(6, '0')}`;
+    const prSource = i === 1 ? 'PR-000014' : approvedPrs[(i - 1) % approvedPrs.length].code;
     const chosenPq = i === 1 ? 'PQ-000001' : `PQ-${String(((i - 1) % 30) + 1).padStart(6, '0')}`;
     const linkedPaId = i % 3 === 0 ? null : `PA-${String(((i - 1) % 20) + 1).padStart(6, '0')}`;
 
@@ -1117,5 +1119,532 @@ export function buildSeedData() {
     });
   }
 
-  return { prs, pqs, pas, pos };
+  return ensureCompletedFlowDemoData({ prs, pqs, pas, pos });
+}
+
+export function ensureCompletedFlowDemoData(data) {
+  if (!data || !Array.isArray(data.prs) || !Array.isArray(data.pqs) || !Array.isArray(data.pas) || !Array.isArray(data.pos)) {
+    return data;
+  }
+  const req = REQUESTERS.find((r) => r.name === 'Heng Dara') || REQUESTERS[0];
+  const specs = [
+    {
+      prCode: 'PR-000091',
+      pqCode: 'PQ-000191',
+      paCode: 'PA-000091',
+      poCode: 'PO-000091',
+      grpId: 'grp-pr91',
+      officer: 'Kong Seyha',
+      bu: 'OFL',
+      func: 'IT',
+      category: 'IT Infrastructure & Software',
+      item: { code: 'FI04000001', name: 'Laptop', qty: 2, uom: 'Unit', unitPrice: 1200, budgetCode: 'IT-CCP01', description: 'Macbook Pro, Apple M4 Max, Ram 36GB, Storage 1TB', remark: 'For engineering team' },
+      reason: 'Full end-to-end completed procurement workflow (PR → Quotation → PA → PO Issued).',
+      prDate: '2026-11-21',
+      prTime: '2026-11-21 10:15 AM',
+      prApprovedTime: '2026-11-21 02:40 PM',
+      officerTime: '2026-11-22 09:35 AM',
+      pqDate: '2026-11-23',
+      pqTime: '2026-11-23 11:20 AM',
+      paDate: '2026-11-24',
+      paTime: '2026-11-24 03:15 PM',
+      poDate: '2026-11-25',
+      poTime: '2026-11-25 04:10 PM',
+      expectedDt: '2026-11-28',
+      vendorIdx: 0,
+      docSuffix: '091',
+    },
+    {
+      prCode: 'PR-000092',
+      pqCode: 'PQ-000192',
+      paCode: 'PA-000092',
+      poCode: 'PO-000092',
+      grpId: 'grp-pr92',
+      officer: 'Um Phanith',
+      bu: 'OMM',
+      func: 'Operations',
+      category: 'Operations Support',
+      item: { code: 'IT000091', name: 'Speed Doom CCTV', qty: 4, uom: 'Unit', unitPrice: 105, budgetCode: 'OPS-012', description: 'Warehouse security surveillance upgrade', remark: 'Urgent warehouse install' },
+      reason: 'Completed warehouse CCTV procurement across all approval and PO stages.',
+      prDate: '2026-11-26',
+      prTime: '2026-11-26 08:45 AM',
+      prApprovedTime: '2026-11-26 01:15 PM',
+      officerTime: '2026-11-27 10:05 AM',
+      pqDate: '2026-11-28',
+      pqTime: '2026-11-28 02:30 PM',
+      paDate: '2026-11-29',
+      paTime: '2026-11-29 11:10 AM',
+      poDate: '2026-11-30',
+      poTime: '2026-11-30 03:50 PM',
+      expectedDt: '2026-12-05',
+      vendorIdx: 1,
+      docSuffix: '092',
+    },
+  ];
+
+  specs.forEach((sp) => {
+    const v = VENDORS[sp.vendorIdx] || VENDORS[0];
+    const total = sp.item.qty * sp.item.unitPrice;
+    if (!data.prs.some((p) => p.id === sp.prCode || p.code === sp.prCode)) {
+      data.prs.unshift({
+        id: sp.prCode,
+        code: sp.prCode,
+        formNo: sp.prCode,
+        requester: req.name,
+        requesterId: req.id,
+        requesterRole: req.role,
+        requesterFunc: req.func,
+        requesterPhone: req.phone,
+        bu: sp.bu,
+        func: sp.func,
+        expectedDt: sp.expectedDt,
+        reason: sp.reason,
+        srv: false,
+        mode: 'Item',
+        status: 'Approved',
+        totalAmount: total,
+        requestedDate: sp.prDate,
+        requestedDateTime: sp.prTime,
+        docNum: `260000${sp.docSuffix}`,
+        postedDt: sp.prApprovedTime,
+        sapStatus: 'Posted',
+        claimedBy: null,
+        assignedTo: 'Kauv Seth Pisal',
+        assignedOfficer: sp.officer,
+        assignedBy: 'Chann Vicheka',
+        assignedOfficerDate: sp.officerTime,
+        managerSeen: true,
+        officerSeen: true,
+        category: sp.category,
+        taskStartedDate: sp.prTime,
+        taskEndDate: sp.prApprovedTime,
+        items: [{ id: `${sp.prCode}-i1`, ...sp.item }],
+        activities: [
+          { title: 'PR Created', actor: req.name, role: req.role, time: sp.prTime, status: null, comment: 'Submitted purchase requisition.' },
+          { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: sp.prApprovedTime, status: 'Approved', comment: 'Checked and Approved.' },
+          { title: `Assigned to ${sp.officer}`, actor: 'Chann Vicheka', role: 'Procurement Manager', time: sp.officerTime, status: 'Pending', comment: `Assigned PR to Procurement Officer ${sp.officer}.` },
+        ],
+        attachments: [{ name: 'Dummy_Document.pdf', size: '1.2 MB', uploadedAt: sp.prTime }],
+      });
+    }
+    if (!data.pqs.some((q) => q.id === sp.pqCode || q.quoteNo === sp.pqCode)) {
+      data.pqs.unshift({
+        id: sp.pqCode,
+        quoteNo: sp.pqCode,
+        quoteOrder: '1st Offer',
+        quoteGroupId: sp.grpId,
+        source: sp.prCode,
+        company: sp.bu,
+        vendorId: v.id,
+        vendorName: v.name,
+        vendorType: v.type,
+        preVendor: false,
+        vendorRef: `QTN-2026-${sp.docSuffix}`,
+        currency: 'USD',
+        issuedDate: sp.pqDate,
+        validUntil: sp.expectedDt,
+        paymentTerm: 'Net 30',
+        srv: false,
+        mode: 'Item',
+        category: sp.category,
+        amountDue: total,
+        createdBy: sp.officer,
+        status: 'Selected',
+        items: [{ id: `${sp.pqCode}-i1`, code: sp.item.code, name: sp.item.name, qty: sp.item.qty, uom: sp.item.uom, unitPrice: sp.item.unitPrice, discountPct: 0, vatPct: 0, total, description: sp.item.description }],
+        activities: [{ title: 'Quotation Created', actor: sp.officer, role: 'Procurement Officer', time: sp.pqTime, status: 'Selected', comment: 'Selected quotation for PA.' }],
+        attachments: [],
+      });
+    }
+    if (!data.pas.some((a) => a.id === sp.paCode || a.code === sp.paCode)) {
+      data.pas.unshift({
+        id: sp.paCode,
+        code: sp.paCode,
+        formNo: sp.paCode,
+        prSource: sp.prCode,
+        company: sp.bu,
+        chosenVendor: v.name,
+        chosenPq: sp.pqCode,
+        totalPrice: total,
+        srv: false,
+        justification: 'Best offer with immediate stock availability.',
+        createDate: sp.paDate,
+        expectedDate: sp.expectedDt,
+        createdBy: sp.officer,
+        assignedTo: 'Chann Vicheka',
+        status: 'Approved',
+        summaryItems: [{ code: sp.item.code, name: sp.item.name, qty: sp.item.qty, uom: sp.item.uom, unitPrice: sp.item.unitPrice, description: sp.item.description }],
+        activities: [{ title: 'PA Approved', actor: 'Chann Vicheka', role: 'Procurement Manager', time: sp.paTime, status: 'Approved', comment: 'Approved for PO issuance.' }],
+        attachments: [],
+      });
+    }
+    if (!data.pos.some((o) => o.id === sp.poCode || o.formNo === sp.poCode)) {
+      data.pos.unshift({
+        id: sp.poCode,
+        formNo: sp.poCode,
+        code: sp.poCode,
+        createdDate: sp.poDate,
+        expectedDate: sp.expectedDt,
+        deliveryDate: sp.expectedDt,
+        requestedDate: sp.prDate,
+        docNum: `450000${sp.docSuffix}`,
+        postedDt: sp.poTime,
+        sapStatus: 'Posted',
+        company: sp.bu,
+        vendorId: v.id,
+        vendorType: v.type,
+        chosenVendor: v.name,
+        vendorContact: v.contact,
+        phone1: v.phone1,
+        phone2: v.phone2,
+        email: v.email,
+        address: v.address,
+        vendorRef: `QTN-2026-${sp.docSuffix}`,
+        payToName: v.name,
+        payToAddress: v.address,
+        shipToLabel: 'Head Office',
+        shipToAddress: SHIP_TO_PRESETS[0].address,
+        paymentTerm: 'Net 30',
+        srv: false,
+        mode: 'Item',
+        paymentDue: total,
+        subTotalDue: total,
+        discountPct: 0,
+        discountAmt: 0,
+        vatPct: 0,
+        vatAmt: 0,
+        totalPrice: total,
+        requester: req.name,
+        requesterId: req.id,
+        requesterRole: req.role,
+        requesterFunc: req.func,
+        requesterPhone: req.phone,
+        prSource: sp.prCode,
+        chosenPq: sp.pqCode,
+        linkedPaId: sp.paCode,
+        paSource: sp.paCode,
+        createdBy: sp.officer,
+        status: 'Approved',
+        claimedBy: null,
+        assignedTo: 'Kauv Seth Pisal',
+        remark: 'Completed end-to-end purchase order.',
+        proManager: PRO_MANAGERS[1],
+        changeHistory: [],
+        items: [{ id: `${sp.poCode}-i1`, code: sp.item.code, name: sp.item.name, qty: sp.item.qty, uom: sp.item.uom, unitPrice: sp.item.unitPrice, budgetCode: sp.item.budgetCode, description: sp.item.description, source: sp.prCode, chosenPq: sp.pqCode }],
+        activities: [{ title: 'PO Issued', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: sp.poTime, status: 'Approved', comment: 'Checked and Approved' }],
+        attachments: [],
+      });
+    }
+  });
+  return ensureFlowLinkageConsistency(data);
+}
+
+export function ensureFlowLinkageConsistency(data) {
+  if (!data || !Array.isArray(data.prs) || !Array.isArray(data.pqs) || !Array.isArray(data.pas) || !Array.isArray(data.pos)) {
+    return data;
+  }
+
+  const prByCode = new Map(data.prs.map((p) => [p.code, p]));
+  const pqByCode = new Map();
+  data.pqs.forEach((q) => {
+    if (q.quoteNo) pqByCode.set(q.quoteNo, q);
+    if (q.id) pqByCode.set(q.id, q);
+  });
+
+  // 0. Ensure Drafted PRs stay Drafted (and are never referenced as prSource by PQs/PAs/POs)
+  data.prs.forEach((pr) => {
+    if (pr.formNo === 'Drafted' || pr.status === 'Drafted') {
+      pr.status = 'Drafted';
+      pr.formNo = 'Drafted';
+      pr.assignedOfficer = '';
+      pr.assignedBy = '';
+      pr.assignedOfficerDate = '';
+      pr.sapStatus = 'Blank';
+      pr.docNum = '';
+      pr.postedDt = '';
+    }
+  });
+  const isDraftPr = (prCode) => {
+    const pr = prByCode.get(prCode);
+    return Boolean(pr && (pr.status === 'Drafted' || pr.formNo === 'Drafted'));
+  };
+  const fallbackPr = data.prs.find((p) => p.status === 'Approved' && p.formNo !== 'Drafted') || data.prs.find((p) => p.status !== 'Drafted' && p.formNo !== 'Drafted');
+  if (fallbackPr) {
+    data.pqs.forEach((q) => {
+      if (q.source && isDraftPr(q.source)) {
+        q.source = fallbackPr.code;
+        (q.items || []).forEach((it) => {
+          if (it.source && isDraftPr(it.source)) it.source = fallbackPr.code;
+        });
+      }
+    });
+    data.pas.forEach((pa) => {
+      if (pa.prSource && isDraftPr(pa.prSource)) {
+        pa.prSource = fallbackPr.code;
+        (pa.summaryItems || []).forEach((it) => {
+          if (it.source && isDraftPr(it.source)) it.source = fallbackPr.code;
+        });
+      }
+    });
+    data.pos.forEach((po) => {
+      if (po.prSource && isDraftPr(po.prSource)) {
+        po.prSource = fallbackPr.code;
+        (po.items || []).forEach((it) => {
+          if (it.source && isDraftPr(it.source)) it.source = fallbackPr.code;
+        });
+      }
+    });
+  }
+
+  // 1. Ensure any non-draft PR that has a PA or PO is Approved and has an assignedOfficer
+  const ensurePrReady = (prCode) => {
+    if (!prCode || prCode === 'Direct') return null;
+    const pr = prByCode.get(prCode);
+    if (!pr || pr.status === 'Drafted' || pr.formNo === 'Drafted') return null;
+    if (pr.status !== 'Approved' && pr.status !== 'Closed') {
+      pr.status = 'Approved';
+    }
+    if (!pr.assignedOfficer) {
+      pr.assignedOfficer = PROCUREMENT_OFFICERS[0];
+      pr.assignedBy = pr.assignedBy || 'Chann Vicheka';
+      pr.assignedOfficerDate = pr.assignedOfficerDate || `${pr.requestedDate || '2026-11-10'} 09:35 AM`;
+    }
+    return pr;
+  };
+
+  data.pas.forEach((pa) => ensurePrReady(pa.prSource));
+  data.pos.forEach((po) => ensurePrReady(po.prSource));
+
+  let autoPqSeq = 900;
+  const nextAutoPqCode = () => {
+    while (pqByCode.has(`PQ-${pad6(autoPqSeq)}`)) autoPqSeq += 1;
+    const code = `PQ-${pad6(autoPqSeq)}`;
+    autoPqSeq += 1;
+    return code;
+  };
+
+  const makeComparablePq = ({ code, pr, vendor, status, amountDue, createdBy, issuedDate, items, quoteOrder }) => {
+    const pqItems = (items && items.length ? items : pr?.items || []).map((it, idx) => ({
+      id: `${code}-i${idx + 1}`,
+      company: pr?.bu || 'OFL',
+      code: it.code || 'FI04000001',
+      name: it.name || 'Item',
+      description: it.description || it.name || 'Item',
+      qty: Number(it.qty || 1),
+      uom: it.uom || 'Unit',
+      unitPrice: Number(it.unitPrice || 100),
+      budgetCode: it.budgetCode || 'IT-CCP01',
+      source: pr?.code || 'Direct',
+      totalPrice: Number(it.totalPrice || (Number(it.qty || 1) * Number(it.unitPrice || 100))),
+    }));
+    const computedTotal = amountDue || pqItems.reduce((s, x) => s + Number(x.totalPrice || 0), 0) || 1000;
+    const pq = {
+      id: code,
+      quoteNo: code,
+      quoteOrder: quoteOrder || '1st Offer',
+      quoteGroupId: `grp-${pr?.code || code}-${vendor.id}`,
+      source: pr?.code || 'Direct',
+      company: pr?.bu || 'OFL',
+      vendorId: vendor.id,
+      vendorName: vendor.name,
+      vendorType: vendor.type || 'Vendor',
+      preVendor: vendor.type === 'Pre Vendor',
+      vendorContact: vendor.contact || '',
+      phone1: vendor.phone1 || '',
+      phone2: vendor.phone2 || '',
+      email: vendor.email || '',
+      address: vendor.address || '',
+      vendorRef: `QTN-${code}`,
+      paymentTerms: vendor.paymentTerms || 'Net 30',
+      tradeTerms: 'CIF Phnom Penh',
+      warranty: vendor.warranty || '1 Year',
+      leadTime: vendor.leadTime || '3-5 days',
+      specifications: 'Standard OEM Warranty & Delivery Included',
+      srv: Boolean(pr?.srv),
+      issuedDate: issuedDate || pr?.requestedDate || '2026-11-12',
+      requiredDate: pr?.expectedDt || '2026-11-28',
+      validUntil: pr?.expectedDt || '2026-12-15',
+      subTotal: computedTotal,
+      discountPct: 0,
+      discountAmt: 0,
+      vatPct: 0,
+      vatAmt: 0,
+      amountDue: computedTotal,
+      createdBy: createdBy || pr?.assignedOfficer || PROCUREMENT_OFFICERS[0],
+      sourcePr: pr?.code || 'Direct',
+      status: status || 'In Progress',
+      category: pr?.category || 'IT Infrastructure & Software',
+      items: pqItems,
+      activities: [
+        {
+          title: `${createdBy || pr?.assignedOfficer || PROCUREMENT_OFFICERS[0]} Created Quotation`,
+          actor: createdBy || pr?.assignedOfficer || PROCUREMENT_OFFICERS[0],
+          role: 'Procurement Officer',
+          time: `${issuedDate || pr?.requestedDate || '2026-11-12'} 10:30 AM`,
+          status: status || 'In Progress',
+          comment: 'Quotation submitted for vendor comparison.',
+        },
+      ],
+      attachments: [],
+    };
+    data.pqs.push(pq);
+    pqByCode.set(code, pq);
+    return pq;
+  };
+
+  // 2. Align PO -> chosenPq & prSource so PO's chosenPq actually belongs to PO's prSource and chosenVendor
+  data.pos.forEach((po) => {
+    if (!po.prSource || po.prSource === 'Direct') return;
+    const pr = prByCode.get(po.prSource);
+    const vendor = VENDORS.find((v) => v.name === po.chosenVendor || v.id === po.vendorId) || VENDORS[0];
+    let pq = po.chosenPq ? pqByCode.get(po.chosenPq) : null;
+    if (pq) {
+      // Only re-point if this PQ isn't already bound to a different PR that has its own PA/PO
+      const otherBound = data.pas.some((a) => a.prSource === pq.source && a.prSource !== po.prSource && a.chosenPq === pq.quoteNo);
+      if (pq.source !== po.prSource && !otherBound) {
+        pq.source = po.prSource;
+        pq.vendorId = vendor.id;
+        pq.vendorName = vendor.name;
+        pq.vendorType = vendor.type;
+        pq.preVendor = vendor.type === 'Pre Vendor';
+        pq.company = po.company || pr?.bu || pq.company;
+        if (po.status !== 'Drafted') pq.status = 'Selected';
+      } else if (pq.source !== po.prSource) {
+        pq = null;
+      }
+    }
+    if (!pq) {
+      const existing = data.pqs.find((q) => q.source === po.prSource && q.vendorName === vendor.name && q.status !== 'Voided');
+      if (existing) {
+        pq = existing;
+      } else {
+        const code = po.chosenPq && !pqByCode.has(po.chosenPq) ? po.chosenPq : nextAutoPqCode();
+        pq = makeComparablePq({
+          code,
+          pr,
+          vendor,
+          status: po.status === 'Drafted' ? 'In Progress' : 'Selected',
+          amountDue: po.totalPrice || po.paymentDue || pr?.totalAmount,
+          createdBy: po.createdBy,
+          issuedDate: po.createdDate,
+          items: po.items,
+        });
+      }
+      po.chosenPq = pq.quoteNo;
+    }
+  });
+
+  // 3. Ensure every PA has at least 2 compared vendor quotations in data.pqs for its prSource
+  data.pas.forEach((pa) => {
+    if (!pa.prSource || pa.prSource === 'Direct') return;
+    const pr = prByCode.get(pa.prSource);
+    let prPqs = data.pqs.filter((q) => q.source === pa.prSource && q.status !== 'Voided');
+
+    // Ensure at least one PQ matches pa.chosenVendor / pa.chosenPq
+    const chosenVendor = VENDORS.find((v) => v.name === pa.chosenVendor) || VENDORS[0];
+    let hasChosen = prPqs.some((q) => q.quoteNo === pa.chosenPq || q.vendorName === chosenVendor.name);
+    if (!hasChosen) {
+      const code = pa.chosenPq && !pqByCode.has(pa.chosenPq) ? pa.chosenPq : nextAutoPqCode();
+      const created = makeComparablePq({
+        code,
+        pr,
+        vendor: chosenVendor,
+        status: pa.status === 'Approved' ? 'Selected' : 'In Progress',
+        amountDue: pa.totalPrice || pr?.totalAmount || 1200,
+        createdBy: pa.createdBy,
+        issuedDate: pa.createDate,
+      });
+      pa.chosenPq = created.quoteNo;
+      prPqs.push(created);
+    }
+
+    // Ensure at least 2 distinct vendors are compared for this PA
+    const distinctVendors = new Set(prPqs.map((q) => q.vendorName));
+    if (distinctVendors.size < 2) {
+      const altVendor = VENDORS.find((v) => !distinctVendors.has(v.name)) || VENDORS[1];
+      const baseAmount = Number(prPqs[0]?.amountDue || pa.totalPrice || pr?.totalAmount || 1200);
+      const altPq = makeComparablePq({
+        code: nextAutoPqCode(),
+        pr,
+        vendor: altVendor,
+        status: pa.status === 'Approved' ? 'Rejected' : 'In Progress',
+        amountDue: Math.round(baseAmount * 1.08),
+        createdBy: pa.createdBy,
+        issuedDate: pa.createDate,
+      });
+      prPqs.push(altPq);
+    }
+
+    // Ensure EACH vendor compared in this PA has at least 2 quotations (1st Offer & 2nd Offer)
+    const byVendor = new Map();
+    prPqs.forEach((q) => {
+      const k = q.vendorName || 'Vendor';
+      if (!byVendor.has(k)) byVendor.set(k, []);
+      byVendor.get(k).push(q);
+    });
+    for (const [vName, vQuotes] of byVendor.entries()) {
+      if (vQuotes.length >= 2) continue;
+      const existing = vQuotes[0];
+      const vObj = VENDORS.find((v) => v.name === vName || v.id === existing.vendorId) || VENDORS[0];
+      const baseAmount = Number(existing.amountDue || pa.totalPrice || pr?.totalAmount || 1200);
+      if (existing.status === 'Selected') {
+        // Keep the winning PQ code (which PO/PA may reference) as 2nd Offer, and add a 1st Offer before it
+        existing.quoteOrder = '2nd Offer';
+        const firstOffer = makeComparablePq({
+          code: nextAutoPqCode(),
+          pr,
+          vendor: vObj,
+          quoteOrder: '1st Offer',
+          status: 'Rejected',
+          amountDue: Math.round(baseAmount * 1.06),
+          createdBy: existing.createdBy || pa.createdBy,
+          issuedDate: existing.issuedDate || pa.createDate,
+          items: existing.items,
+        });
+        prPqs.push(firstOffer);
+      } else {
+        existing.quoteOrder = existing.quoteOrder || '1st Offer';
+        const secondOffer = makeComparablePq({
+          code: nextAutoPqCode(),
+          pr,
+          vendor: vObj,
+          quoteOrder: '2nd Offer',
+          status: pa.status === 'Approved' ? 'Rejected' : 'In Progress',
+          amountDue: Math.round(baseAmount * 0.94),
+          createdBy: existing.createdBy || pa.createdBy,
+          issuedDate: existing.issuedDate || pa.createDate,
+          items: existing.items,
+        });
+        prPqs.push(secondOffer);
+      }
+    }
+  });
+
+  // 4. Ensure every PR that has at least 1 quotation (or a PO) has at least 2 distinct vendor quotations
+  const pqsByPr = new Map();
+  data.pqs.forEach((q) => {
+    if (!q.source || q.source === 'Direct' || q.status === 'Voided') return;
+    if (!pqsByPr.has(q.source)) pqsByPr.set(q.source, []);
+    pqsByPr.get(q.source).push(q);
+  });
+  for (const [prCode, prPqs] of pqsByPr.entries()) {
+    const distinctVendors = new Set(prPqs.map((q) => q.vendorName));
+    if (distinctVendors.size < 2) {
+      const pr = prByCode.get(prCode);
+      const firstQ = prPqs[0];
+      const altVendor = VENDORS.find((v) => !distinctVendors.has(v.name)) || VENDORS[1];
+      const baseAmount = Number(firstQ?.amountDue || pr?.totalAmount || 1200);
+      makeComparablePq({
+        code: nextAutoPqCode(),
+        pr,
+        vendor: altVendor,
+        status: firstQ?.status === 'Selected' ? 'Rejected' : 'Pending',
+        amountDue: Math.round(baseAmount * 1.08),
+        createdBy: firstQ?.createdBy || pr?.assignedOfficer,
+        issuedDate: firstQ?.issuedDate || pr?.requestedDate,
+        items: firstQ?.items,
+      });
+    }
+  }
+
+  return data;
 }

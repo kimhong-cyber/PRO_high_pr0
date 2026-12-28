@@ -4,15 +4,17 @@ import {
   icon,
   fmtMoney,
   todayDate,
+  format12hTime,
 } from '../icons.js';
 import {
   COMPANIES,
   VENDORS,
   CATALOG_ITEMS,
+  ITEM_CATEGORIES,
   PROCUREMENT_CATEGORIES,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderVendorCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderDetailSummaryFooter, renderItemFlowToggle, renderItemDocumentFlowRow } from '../components/shell.js';
 
 function getPQGroupKey(r) {
   if (r.source && r.source !== 'Direct') return r.source;
@@ -146,9 +148,7 @@ export function renderPQList() {
       <div class="page-header">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Task List</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item is-last">Quotation</span>
           </div>
@@ -256,15 +256,15 @@ export function renderPQList() {
               <col style="width:108px" />
               <col style="width:152px" />
               <col style="width:110px" />
-              <col style="width:165px" />
+              <col style="width:${Math.min(260, Math.max(168, Math.round(Math.max(12, ...pageRows.map((r) => String(r.vendorName || '').length)) * 7.8 + 28)))}px" />
               <col style="width:120px" />
+              <col style="width:118px" />
               <col style="width:145px" />
               <col style="width:84px" />
               <col style="width:${Math.min(245, Math.max(105, Math.round(Math.max(8, ...pageRows.map((r) => String(r.category || '-').length)) * 7.8 + 34)))}px" />
               <col style="width:140px" />
               <col style="width:60px" />
               <col style="width:112px" />
-              <col style="width:118px" />
               <col style="width:96px" />
             </colgroup>
             <thead>
@@ -274,20 +274,28 @@ export function renderPQList() {
                 <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
                 <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
                 <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>
+                <th>${renderFilterHeader('pq', 'status', 'Status')}</th>
                 <th>${renderFilterHeader('pq', 'createdBy', 'Created By')}</th>
                 <th>BU</th>
                 <th>${renderFilterHeader('pq', 'category', 'Category')}</th>
                 <th>Vendor Ref</th>
                 <th>${renderSortHeader('pq', 'srv', 'Srv')}</th>
                 <th>${renderSortHeader('pq', 'issuedDate', 'Issued Date')}</th>
-                <th class="col-frozen-right">${renderFilterHeader('pq', 'status', 'Status')}</th>
                 <th class="col-frozen-right-opt"></th>
               </tr>
             </thead>
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="13" style="text-align:center;padding:48px;color:var(--color-text-description)">No Quotation records match your filter.</td></tr>`
+                  ? `<tr><td colspan="13" style="padding:0">${renderEmptyState(
+                      flt.myTask ? 'No Quotation create in your task yet.' : 'No Quotation records match your filter.',
+                      {
+                        compact: true,
+                        actionHtml: flt.myTask
+                          ? `<button type="button" class="btn" data-action="pq-open-create">${icon.plus(14)}<span>Create New Quotation</span></button>`
+                          : '',
+                      }
+                    )}</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isChecked = cmp ? selectedPqIds.has(r.id) : false;
@@ -310,7 +318,7 @@ export function renderPQList() {
                                 !showSourceTag
                                   ? ''
                                   : r.source && r.source !== 'Direct'
-                                  ? `<span class="source-pr-tag" data-action="open-detail-link" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
+                                  ? `<span class="source-pr-tag" data-action="quick-view-row" data-mod="pr" data-id="${esc(r.source)}">${esc(r.source)}</span>`
                                   : `<span class="source-pr-tag is-no-pr">No-PR</span>`
                               }
                             </td>
@@ -318,13 +326,13 @@ export function renderPQList() {
                             <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
                             <td>${renderVendorCell(r.vendorName)}</td>
                             <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>
-                            <td><strong style="font-weight:600">${esc(r.createdBy)}</strong></td>
+                            <td>${renderStatusDot(r.status)}</td>
+                            <td>${esc(r.createdBy)}</td>
                             <td>${esc(r.company)}</td>
                             <td title="${esc(r.category || '-')}"><strong style="font-weight:600">${esc(r.category || '-')}</strong></td>
                             <td class="cell-muted">${esc(r.vendorRef)}</td>
                             <td class="cell-center">${r.srv ? `<span style="color:var(--color-text);font-weight:700;display:inline-flex;align-items:center;justify-content:center">${icon.check(13)}</span>` : ''}</td>
                             <td class="cell-muted">${esc(r.issuedDate)}</td>
-                            <td class="col-frozen-right">${renderStatusDot(r.status)}</td>
                             <td class="col-frozen-right-opt" data-stop-row="true">
                               ${renderRowRightActionsCell('pq', r.id, {
                                 isMenuOpen,
@@ -419,9 +427,7 @@ export function renderPQCreate(tab) {
       <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item" data-action="switch-tab" data-mod="pq" data-tab-id="pq-list">Quotation</span>
             <span>/</span>
@@ -733,7 +739,7 @@ export function renderPQCreate(tab) {
                 .map(
                   (f, idx) => `
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--color-border-secondary);border-radius:6px;background:#fff">
-                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}">${icon.paperclip(14)} ${esc(f.name)}</span>
+                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${icon.paperclip(14)} ${esc(f.name)}</span>
                   <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pq-remove-att" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(13)}</button>
                 </div>`
                 )
@@ -758,9 +764,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
         ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
-                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-                <span>/</span>
-                <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
                 <span>/</span>
                 <span class="breadcrumb-item" data-action="switch-tab" data-mod="pq" data-tab-id="pq-list">Quotation</span>
                 <span>/</span>
@@ -785,6 +789,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
                      <button class="btn btn-icon" data-action="pq-confirm-edit" data-id="${esc(pq.id)}" title="Edit Quotation">${icon.form(14)}</button>`
                   : ''
               }
+              <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pq" data-id="${esc(pq.id)}" title="View Flow" aria-label="View Flow">${icon.partition(14)}<span>View Flow</span></button>
               <button class="btn btn-icon" data-action="open-row-menu" data-mod="pq" data-id="${esc(pq.id)}">${icon.ellipsis(14)}</button>
             </div>
           </div>`
@@ -799,7 +804,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
               </div>
             </div>
             <div style="display:flex;gap:12px;font-size:13px;color:var(--color-text-secondary);margin-top:6px">
-              ${renderStatusDot(pq.quoteOrder, orderColor)}
+              ${renderStatusDot(pq.quoteOrder, orderColor, { blackText: true })}
               <span>Issued ${esc(pq.issuedDate)}</span>
               <span>Created by ${esc(pq.createdBy)}</span>
             </div>
@@ -890,6 +895,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
         <table class="line-table">
           <thead>
             <tr>
+              <th style="width:36px"></th>
               <th style="width:40px"></th>
               <th style="width:75px">Company</th>
               <th style="width:135px">Item Code</th>
@@ -907,6 +913,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
               .map(
                 (it, idx) => `
               <tr>
+                <td style="text-align:center">${renderItemFlowToggle(`pq:${pq.id}:${idx}`)}</td>
                 <td style="text-align:center">${idx + 1}</td>
                 <td>${esc(it.company || pq.company)}</td>
                 <td>
@@ -920,7 +927,8 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
                 <td>${esc(it.budgetCode || '-')}</td>
                 <td>${it.source && it.source !== 'Direct' ? `<span class="cell-link" data-action="open-detail-link" data-mod="pr" data-id="${esc(it.source)}">${esc(it.source)}</span>` : 'No-PR'}</td>
                 <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
-              </tr>`
+              </tr>
+              ${renderItemDocumentFlowRow({ mod: 'pq', rec: pq, item: it, idx, colSpan: 11 })}`
               )
               .join('')}
           </tbody>
@@ -946,10 +954,10 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
                 .map(
                   (f) => `
           <div>
-            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+            <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
               ${icon.paperclip(14)} ${esc(f.name)}
             </a>
-            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(f.uploadedAt)}</div>
+            <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">${icon.calendar(12)} Uploaded ${esc(format12hTime(f.uploadedAt))}</div>
           </div>`
                 )
                 .join('')
@@ -971,10 +979,17 @@ export function renderPQPRPickerModal(modal) {
   const picker = modal.picker;
   const approvedPRs = state.prs.filter((p) => p.status === 'Approved' && p.items.length > 0);
   const q = (picker.search || '').trim().toLowerCase();
+  const prCatSelected = Array.isArray(picker.prCategory) ? picker.prCategory.filter(Boolean) : [];
   const filteredPRs = approvedPRs.filter((p) => {
     if (picker.company && p.bu !== picker.company) return false;
     if (picker.func && p.func !== picker.func) return false;
-    if (q && !`${p.code} ${p.requester} ${p.bu}`.toLowerCase().includes(q)) return false;
+    if (prCatSelected.length > 0 && !prCatSelected.includes(p.category)) return false;
+    if (picker.dateFrom && (!p.requestedDate || p.requestedDate < picker.dateFrom)) return false;
+    if (picker.dateTo && (!p.requestedDate || p.requestedDate > picker.dateTo)) return false;
+    if (q) {
+      const itemText = (p.items || []).map((it) => `${it.name || ''} ${it.code || ''} ${it.description || ''}`).join(' ');
+      if (!`${p.code} ${p.requester} ${p.bu} ${itemText}`.toLowerCase().includes(q)) return false;
+    }
     return true;
   });
 
@@ -1004,28 +1019,67 @@ export function renderPQPRPickerModal(modal) {
                     <button type="button" class="segmented-btn ${picker.kind === 'PR' ? 'is-active' : ''}" data-action="pq-picker-kind" data-kind="PR">PR</button>
                     <button type="button" class="segmented-btn ${picker.kind === 'Items' ? 'is-active' : ''}" data-action="pq-picker-kind" data-kind="Items">Items</button>
                   </div>
+                </div>
+                ${(() => {
+                  const activeCat = picker.category || 'Items';
+                  const activeCatObj = ITEM_CATEGORIES.find((c) => c.id === activeCat);
+                  const itemSubCats =
+                    activeCat === 'Items'
+                      ? [...new Set(ITEM_CATEGORIES.flatMap((c) => c.subCategories || []))]
+                      : activeCatObj?.subCategories || [];
+                  return `
+                <div style="display:flex;align-items:center;gap:8px;width:100%">
+                  <div class="search-box" style="flex:1;background:#fff;border-color:var(--color-border)">
+                    <span style="color:var(--color-text-description);margin-right:6px;display:inline-flex">${icon.search(14)}</span>
+                    <input type="text" placeholder="${picker.kind === 'PR' ? 'Search PR code, requester, or item name' : 'Search item name or code'}" value="${esc(picker.search)}" data-action="pq-picker-search" />
+                  </div>
                   ${
-                    picker.kind === 'PR'
-                      ? `<div style="display:flex;gap:8px">
-                          ${renderAntSelect({
-                            id: 'pq-picker-company',
-                            value: picker.company,
-                            placeholder: 'Company',
-                            options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
-                            variant: 'filled',
-                            height: 28,
-                            onSelectType: 'pq-picker-filter',
-                            payload: { key: 'company' },
-                            style: 'min-width:110px',
-                          })}
-                        </div>`
+                    picker.kind !== 'PR' && itemSubCats.length > 0
+                      ? renderAntSelect({
+                          id: 'pq-picker-subcat',
+                          value: picker.subCategory || '',
+                          placeholder: 'All Sub-Categories',
+                          options: [{ value: '', label: 'All Sub-Categories' }, ...itemSubCats.map((s) => ({ value: s, label: s }))],
+                          variant: 'outlined',
+                          onSelectType: 'picker-set-subcat',
+                          payload: {},
+                          style: 'min-width:170px',
+                        })
                       : ''
                   }
-                </div>
-                <div class="search-box" style="width:100%;background:#fff;border-color:var(--color-border)">
-                  <span style="color:var(--color-text-description);margin-right:6px;display:inline-flex">${icon.search(14)}</span>
-                  <input type="text" placeholder="${picker.kind === 'PR' ? 'Search PR code or requester name' : 'Search item name or code'}" value="${esc(picker.search)}" data-action="pq-picker-search" />
-                </div>
+                </div>`;
+                })()}
+                ${
+                  picker.kind === 'PR'
+                    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        ${renderAntSelect({
+                          id: 'pq-picker-company',
+                          value: picker.company,
+                          placeholder: 'All BU',
+                          options: [{ value: '', label: 'All BU' }, ...COMPANIES.map((c) => ({ value: c, label: c }))],
+                          variant: 'outlined',
+                          onSelectType: 'pq-picker-filter',
+                          payload: { key: 'company' },
+                          style: 'min-width:105px',
+                        })}
+                        ${renderAntSelect({
+                          id: 'pq-picker-category',
+                          value: picker.prCategory || [],
+                          placeholder: 'All Categories',
+                          options: [{ value: '', label: 'All Categories' }, ...PROCUREMENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))],
+                          variant: 'outlined',
+                          multiple: true,
+                          onSelectType: 'pq-picker-filter',
+                          payload: { key: 'prCategory' },
+                          style: 'min-width:140px',
+                        })}
+                        <button type="button" class="date-range-trigger is-outlined ${picker.dateFrom || picker.dateTo ? 'is-active' : ''}" data-action="pq-picker-open-date-range">
+                          <span>${picker.dateFrom || picker.dateTo ? `${picker.dateFrom || '...'} → ${picker.dateTo || '...'}` : 'Requested Date Range'}</span>
+                          <span style="color:var(--color-text-description);display:inline-flex">${icon.calendar(14)}</span>
+                        </button>
+                      </div>`
+                    : ''
+                }
               </div>
 
               ${
@@ -1056,7 +1110,10 @@ export function renderPQPRPickerModal(modal) {
                                   activePR.items.every((it) => picker.selected.some((s) => s._key === `${activePR.code}::${it.id}`));
                                 return `
                             <div class="picker-group-hdr" style="display:flex;justify-content:space-between;align-items:center">
-                              <strong>${esc(activePR.code)}</strong>
+                              <span style="display:inline-flex;align-items:center;gap:6px">
+                                <strong>${esc(activePR.code)}</strong>
+                                <button type="button" class="btn-icon-sm btn-text" style="color:#8c8c8c" data-action="pq-picker-quickview" data-mod="pr" data-id="${esc(activePR.id)}" title="Quick View ${esc(activePR.code)}">${icon.eye(14)}</button>
+                              </span>
                               <button type="button" class="btn-text-primary" style="border:none;background:transparent;cursor:pointer;font-size:13px" data-action="pq-picker-select-all-pr" data-pr-id="${esc(activePR.id)}">${allSel ? 'Deselect all' : 'Select all'} ${icon.check(11)}</button>
                             </div>
                             ${activePR.items
@@ -1077,22 +1134,65 @@ export function renderPQPRPickerModal(modal) {
                         }
                       </div>
                     </div>`
-                  : `<div class="picker-list" style="flex:1" data-scroll-key="pq-picker-list">
-                      ${CATALOG_ITEMS.filter((it) => !q || `${it.name} ${it.code}`.toLowerCase().includes(q))
-                        .map((it) => {
-                          const isChecked = picker.selected.some((s) => s.source === 'Direct' && s.code === it.code);
-                          return `
-                        <div class="picker-item-row ${isChecked ? 'is-selected' : ''}" data-action="pq-picker-toggle-direct" data-code="${esc(it.code)}">
-                          <div style="flex:1;min-width:0">
-                            <div style="font-weight:700">${esc(it.name)}</div>
-                            <div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)} • ${fmtMoney(it.price, false)} / ${esc(it.uom)}</div>
-                          </div>
-                          <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-primary)" data-action="pq-picker-add-direct" data-code="${esc(it.code)}" title="Add another line">${icon.plusCircle(18)}</button>
-                          <input type="checkbox" ${isChecked ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--color-primary);cursor:pointer;flex-shrink:0" />
-                        </div>`;
-                        })
-                        .join('')}
-                    </div>`
+                  : (() => {
+                      const activeCat = picker.category || 'Items';
+                      const catFiltered = CATALOG_ITEMS.filter((it) => {
+                        if (activeCat && activeCat !== 'Items' && it.category !== activeCat) return false;
+                        if (picker.subCategory && it.subCategory !== picker.subCategory) return false;
+                        if (q && !`${it.name} ${it.code} ${it.category} ${it.subCategory || ''}`.toLowerCase().includes(q)) return false;
+                        return true;
+                      });
+                      const groups = {};
+                      for (const it of catFiltered) {
+                        if (!groups[it.category]) groups[it.category] = [];
+                        groups[it.category].push(it);
+                      }
+                      return `
+                    <div class="picker-left-split">
+                      <div class="picker-cats" data-scroll-key="pq-picker-cats">
+                        ${ITEM_CATEGORIES.map(
+                          (cat) => `
+                          <button type="button" class="picker-cat-item ${activeCat === cat.id ? 'is-active' : ''}" data-action="pq-picker-set-cat" data-cat="${esc(cat.id)}">
+                            ${activeCat === cat.id ? `<span>${icon.check(11)}</span>` : ''}
+                            <span>${esc(cat.label)}</span>
+                          </button>`
+                        ).join('')}
+                      </div>
+                      <div class="picker-list" data-scroll-key="pq-picker-list">
+                        ${
+                          Object.keys(groups).length === 0
+                            ? `<div style="padding:32px;text-align:center;color:var(--color-text-description)">No matching items found.</div>`
+                            : Object.entries(groups)
+                                .map(
+                                  ([cat, list]) => `
+                              <div class="picker-group-hdr">${esc(cat)}</div>
+                              ${list
+                                .map(
+                                  (it) => `
+                                <div class="picker-item-row" data-action="pq-picker-add-direct" data-code="${esc(it.code)}">
+                                  <div style="flex:1;min-width:0">
+                                    <div style="font-weight:700">${esc(it.name)}</div>
+                                    <div style="display:flex;gap:18px;font-size:12px;color:var(--color-text-description);margin-top:2px">
+                                      <span>${esc(it.code)}</span>
+                                      <span>Last Purchase Price <strong style="color:var(--color-text)">${fmtMoney(it.price, false)}</strong></span>
+                                      <span>UoM <strong style="color:var(--color-text)">${esc(it.uom)}</strong></span>
+                                    </div>
+                                    ${
+                                      it.desc || it.description
+                                        ? `<div style="font-size:11px;color:var(--color-text-description);text-transform:uppercase;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.desc || it.description)}</div>`
+                                        : ''
+                                    }
+                                  </div>
+                                  <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-primary)" data-action="pq-picker-add-direct" data-code="${esc(it.code)}" title="Add item">${icon.plusCircle(18)}</button>
+                                </div>`
+                                )
+                                .join('')}`
+                                )
+                                .join('')
+                        }
+                      </div>
+                    </div>`;
+                    })()
               }
             </div>
 
@@ -1113,9 +1213,10 @@ export function renderPQPRPickerModal(modal) {
                         ${list
                           .map(
                             (it) => `
-                          <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-top:1px solid var(--color-border-secondary)">
-                            <div><strong>${esc(it.name)}</strong> × ${it.qty} ${esc(it.uom)}<br/><small style="color:var(--color-text-description)">${esc(it.code)}</small></div>
-                            <div style="color:var(--color-text-secondary)">Est. ${fmtMoney(it.unitPrice, false)}</div>
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:6px 0;border-top:1px solid var(--color-border-secondary)">
+                            <div style="flex:1;min-width:0"><strong>${esc(it.name)}</strong> × ${it.qty} ${esc(it.uom)}<br/><small style="color:var(--color-text-description)">${esc(it.code)}</small></div>
+                            <div style="color:var(--color-text-secondary);white-space:nowrap">Est. ${fmtMoney(it.unitPrice, false)}</div>
+                            <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description);flex-shrink:0" data-action="pq-picker-remove-item" data-key="${esc(it._key)}" title="Remove item">${icon.close(11)}</button>
                           </div>`
                           )
                           .join('')}

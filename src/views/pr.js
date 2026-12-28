@@ -4,6 +4,7 @@ import {
   icon,
   fmtMoney,
   nowTimestamp,
+  format12hTime,
 } from '../icons.js';
 import {
   COMPANIES,
@@ -17,11 +18,19 @@ import {
   PROCUREMENT_OFFICERS,
 } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
-import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../components/shell.js';
+import { renderCodeCell, renderCodeActionsCell, renderRowRightActionsCell, renderStatusDot, renderActivityTimeline, renderSortHeader, renderFilterHeader, renderPagination, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState, renderItemFlowToggle, renderItemDocumentFlowRow } from '../components/shell.js';
 
 function formatRelativeTimeAgo(dateStr) {
   if (!dateStr || dateStr === '-') return '';
-  const norm = String(dateStr).trim().replace(' ', 'T');
+  let norm = String(dateStr).trim();
+  const m12 = norm.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
+  if (m12) {
+    let h = Number(m12[2]) % 12;
+    if (m12[5].toUpperCase() === 'PM') h += 12;
+    norm = `${m12[1]}T${String(h).padStart(2, '0')}:${m12[3]}:${m12[4] || '00'}`;
+  } else {
+    norm = norm.replace(' ', 'T');
+  }
   const ts = Date.parse(norm);
   if (Number.isNaN(ts)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -175,9 +184,7 @@ export function renderPRList() {
       <div class="page-header">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Task List</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item is-last">Purchase Requisition</span>
           </div>
@@ -278,7 +285,7 @@ export function renderPRList() {
 
         <div class="table-top-bar">
           ${
-            curRole !== 'requester'
+            curRole === 'admin' || curRole === 'manager'
               ? `<div class="task-btn-group">
                   <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
                     ${icon.form(14)}
@@ -289,6 +296,11 @@ export function renderPRList() {
                     ${unassignedCount > 0 ? `<span class="tab-badge">${unassignedCount}</span>` : ''}
                   </button>
                 </div>`
+              : curRole === 'officer'
+              ? `<button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
+                  ${icon.form(14)}
+                  <span>My Task</span>
+                </button>`
               : '<span></span>'
           }
           ${renderPagination('pr', rows.length, flt)}
@@ -333,7 +345,15 @@ export function renderPRList() {
             <tbody>
               ${
                 pageRows.length === 0
-                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="text-align:center;padding:48px;color:var(--color-text-description)">No Purchase Requisition records match your filter.</td></tr>`
+                  ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="padding:0">${renderEmptyState(
+                      flt.myTask ? 'No Purchase Requisition create in your task yet.' : 'No Purchase Requisition records match your filter.',
+                      {
+                        compact: true,
+                        actionHtml: flt.myTask
+                          ? `<button type="button" class="btn" data-action="new-tab-create" data-mod="pr">${icon.plus(14)}<span>Create New PR</span></button>`
+                          : '',
+                      }
+                    )}</td></tr>`
                   : pageRows
                       .map((r, idx) => {
                         const isSel = activeDrawerId === r.id;
@@ -385,12 +405,12 @@ export function renderPRList() {
                             <td data-stop-row="true">
                               <div class="sap-cell">
                                 ${
-                                  r.sapStatus === 'Posted'
+                                  r.status === 'Pending' || r.status === 'Drafted' || r.status === 'Rejected'
+                                    ? `<span style="color:rgba(0,0,0,0.45)">N/A</span>`
+                                    : r.sapStatus === 'Posted'
                                     ? renderStatusDot('Posted', null, { blackText: true })
                                     : r.sapStatus === 'Failed'
                                     ? renderStatusDot('Failed', null, { blackText: true })
-                                    : r.status === 'Pending' || r.status === 'Drafted' || r.status === 'Rejected'
-                                    ? `<span style="color:rgba(0,0,0,0.45)">--</span>`
                                     : `<span></span><button class="sap-upload-btn" data-action="pr-post-sap" data-id="${esc(r.id)}" title="Post to SAP">${icon.upload(16)}</button>`
                                 }
                               </div>
@@ -459,9 +479,7 @@ export function renderPRCreate(tab) {
       <div class="page-header create-sticky-header" id="create-sticky-header" style="margin-bottom:16px">
         <div>
           <div class="breadcrumb">
-            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-            <span>/</span>
-            <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+            <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
             <span>/</span>
             <span class="breadcrumb-item" data-action="switch-tab" data-mod="pr" data-tab-id="pr-list">Purchase Requisition</span>
             <span>/</span>
@@ -631,7 +649,6 @@ export function renderPRCreate(tab) {
                         value: it.budgetCode || '',
                         placeholder: 'Select',
                         mutedPlaceholder: true,
-                        disabled: !form.budgetCodeRequired,
                         options: [{ value: '', label: 'Select' }, ...BUDGET_CODES.map((b) => ({ value: b, label: b }))],
                         variant: 'outlined',
                         onSelectType: 'pr-item-field',
@@ -682,7 +699,7 @@ export function renderPRCreate(tab) {
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--color-border-secondary);border-radius:6px;background:#fff">
                   <div style="display:flex;align-items:center;gap:8px">
                     <span style="color:var(--color-link)">${icon.paperclip(14)}</span>
-                    <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}">${esc(f.name)}</span>
+                    <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${esc(f.name)}</span>
                     <small style="color:var(--color-text-description)">(${esc(f.size)})</small>
                   </div>
                   <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pr-remove-att" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(13)}</button>
@@ -713,22 +730,20 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         ? `<div class="page-header" style="margin-bottom:16px">
             <div>
               <div class="breadcrumb">
-                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Home</span>
-                <span>/</span>
-                <span class="breadcrumb-item" data-action="go-home">Procurement</span>
+                <span class="breadcrumb-item" data-action="go-home">${icon.home(14)} Procurement</span>
                 <span>/</span>
                 <span class="breadcrumb-item" data-action="switch-tab" data-mod="pr" data-tab-id="pr-list">Purchase Requisition</span>
                 <span>/</span>
-                <span class="breadcrumb-item is-last">${esc(pr.code)}</span>
+                <span class="breadcrumb-item is-last">${esc(pr.status === 'Drafted' ? 'Drafted' : pr.code)}</span>
               </div>
               <div class="page-title-row">
-                <h1 class="page-title">${esc(pr.code)}</h1>
+                <h1 class="page-title">${esc(pr.status === 'Drafted' ? 'Drafted' : pr.code)}</h1>
                 ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy PR number">${icon.copy(14)}</button>` : ''}
                 ${renderStatusDot(pr.status)}
               </div>
               <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-top:4px;flex-wrap:wrap">
                 ${icon.calendar(13)}
-                <span>Requested Date <strong>${esc(pr.requestedDateTime || pr.requestedDate)}</strong>${(() => {
+                <span>Requested Date <strong>${esc(format12hTime(pr.requestedDateTime || pr.requestedDate))}</strong>${(() => {
                   const ago = formatRelativeTimeAgo(pr.requestedDateTime || pr.requestedDate);
                   return ago ? ` <span style="color:var(--color-text-description)">(${esc(ago)})</span>` : '';
                 })()}</span>
@@ -762,6 +777,9 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   ? `<button class="btn btn-primary" data-action="pr-open-assign-officer" data-id="${esc(pr.id)}">${icon.user(14)} ${pr.assignedOfficer ? 'Reassign Officer' : 'Assign Officer'}</button>`
                   : ''
               }
+              <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pr" data-id="${esc(pr.id)}" title="View Flow" aria-label="View Flow">
+                ${icon.partition(14)}<span>View Flow</span>
+              </button>
               <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
                 ${icon.ellipsis(14)}
               </button>
@@ -771,7 +789,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
               <div class="page-title-row">
                 <h2 style="margin:0;font-size:20px;font-weight:700">
-                  <span class="cell-link" data-action="drawer-open-full" data-mod="pr" data-id="${esc(pr.id)}" title="Open Detail Page">${esc(pr.code)}</span>
+                  <span class="cell-link" data-action="drawer-open-full" data-mod="pr" data-id="${esc(pr.id)}" title="Open Detail Page">${esc(pr.status === 'Drafted' ? 'Drafted' : pr.code)}</span>
                 </h2>
                 ${pr.status !== 'Drafted' ? `<button class="btn-icon-sm btn-text" data-action="copy-text" data-text="${esc(pr.code)}" title="Copy">${icon.copy(13)}</button>` : ''}
                 ${renderStatusDot(pr.status)}
@@ -794,13 +812,16 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   ? `<button class="btn btn-primary" data-action="pr-open-assign-officer" data-id="${esc(pr.id)}">${icon.user(14)} ${pr.assignedOfficer ? 'Reassign Officer' : 'Assign Officer'}</button>`
                   : ''
               }
-              <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
+              <button class="btn" data-action="row-menu-action" data-menu-act="view-flow" data-mod="pr" data-id="${esc(pr.id)}" title="View Flow" aria-label="View Flow">
+                  ${icon.partition(14)}<span>View Flow</span>
+                </button>
+                <button class="btn btn-icon" data-action="open-row-menu" data-mod="pr" data-id="${esc(pr.id)}" title="More actions">
                   ${icon.ellipsis(14)}
                 </button>
               </div>
             </div>
             <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span>Requested Date <strong>${esc(pr.requestedDateTime || pr.requestedDate)}</strong>${(() => {
+              <span>Requested Date <strong>${esc(format12hTime(pr.requestedDateTime || pr.requestedDate))}</strong>${(() => {
                 const ago = formatRelativeTimeAgo(pr.requestedDateTime || pr.requestedDate);
                 return ago ? ` <span style="color:var(--color-text-description)">(${esc(ago)})</span>` : '';
               })()}</span>
@@ -851,7 +872,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                   <div>${esc(pr.assignedOfficer)}</div>
 
                   <div class="info-k">Assigned date :</div>
-                  <div class="info-v-muted">${esc(assignedDate)}</div>
+                  <div class="info-v-muted">${esc(format12hTime(assignedDate))}</div>
 
                   <div class="info-k">Contact :</div>
                   <div><a href="tel:${esc(officerPhone)}">${icon.phone(12)} ${esc(officerPhone)}</a></div>
@@ -868,10 +889,10 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                 </div>
 
                 <div class="info-k">Task Started Date</div>
-                <div class="info-v-muted">${esc(pr.taskStartedDate)}</div>
+                <div class="info-v-muted">${esc(format12hTime(pr.taskStartedDate))}</div>
 
                 <div class="info-k">Task End Date</div>
-                <div class="info-v-muted">${esc(pr.taskEndDate)}</div>
+                <div class="info-v-muted">${esc(format12hTime(pr.taskEndDate))}</div>
               </div>
             </div>`
           : ''
@@ -918,9 +939,13 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
       </div>
 
       <div class="section-card">
+        ${(() => {
+          const canManageClose = (curRole === 'manager' || curRole === 'officer' || isAdmin) && (pr.status === 'Approved' || pr.status === 'Closed');
+          return `
         <table class="line-table">
           <thead>
             <tr>
+              <th style="width:36px"></th>
               <th style="width:40px"></th>
               <th style="width:80px">Company</th>
               <th style="width:140px">${pr.mode === 'Pre-Service' || pr.srv ? 'Service' : 'Item Code'}</th>
@@ -930,16 +955,19 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               <th style="width:105px;text-align:right">Unit Price</th>
               <th style="width:115px">Budget Code</th>
               <th style="width:115px;text-align:right">Total Price</th>
+              ${canManageClose ? '<th style="width:84px;text-align:center"></th>' : ''}
             </tr>
           </thead>
           <tbody>
             ${
               pr.items.length === 0
-                ? `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--color-text-description)">No items added yet.</td></tr>`
+                ? `<tr><td colspan="${canManageClose ? 11 : 10}" style="text-align:center;padding:24px;color:var(--color-text-description)">No items added yet.</td></tr>`
                 : pr.items
-                    .map(
-                      (it, idx) => `
-                  <tr>
+                    .map((it, idx) => {
+                      const isRowClosed = Boolean(it.closed) || pr.status === 'Closed';
+                      return `
+                  <tr style="${isRowClosed ? 'background:#fafafa;opacity:0.7' : ''}">
+                    <td style="text-align:center">${renderItemFlowToggle(`pr:${pr.id}:${idx}`)}</td>
                     <td style="text-align:center">${idx + 1}</td>
                     <td>${esc(it.company || pr.bu)}</td>
                     <td>
@@ -952,12 +980,25 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                     <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
                     <td>${esc(it.budgetCode || '-')}</td>
                     <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
-                  </tr>`
-                    )
+                    ${
+                      canManageClose
+                        ? `<td style="text-align:center">${
+                            isRowClosed
+                              ? renderStatusDot('Closed')
+                              : pr.status === 'Approved'
+                              ? `<button type="button" class="btn-icon-sm btn-text" style="color:#8c8c8c" data-action="pr-confirm-close-item" data-id="${esc(pr.id)}" data-idx="${idx}" title="Close item row">${icon.closeCircle(15)}</button>`
+                              : ''
+                          }</td>`
+                        : ''
+                    }
+                  </tr>
+                  ${renderItemDocumentFlowRow({ mod: 'pr', rec: pr, item: it, idx, colSpan: canManageClose ? 11 : 10 })}`;
+                    })
                     .join('')
             }
           </tbody>
-        </table>
+        </table>`;
+        })()}
         <div class="line-table-footer">
           <span></span>
           <div style="display:flex;align-items:center;gap:16px">
@@ -978,11 +1019,11 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                 .map(
                   (f) => `
               <div>
-                <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(f.uploadedAt)}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+                <a href="#" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}" style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
                   ${icon.paperclip(14)} ${esc(f.name)}
                 </a>
                 <div style="font-size:12px;color:var(--color-text-description);margin-top:3px">
-                  ${icon.calendar(12)} Uploaded ${esc(f.uploadedAt)}
+                  ${icon.calendar(12)} Uploaded ${esc(format12hTime(f.uploadedAt))}
                 </div>
               </div>`
                 )
@@ -1111,6 +1152,11 @@ export function renderPRItemPickerModal(modal) {
                                 <span>Last Purchase Price <strong style="color:var(--color-text)">${fmtMoney(it.price, false)}</strong></span>
                                 <span>UoM <strong style="color:var(--color-text)">${esc(it.uom)}</strong></span>
                               </div>
+                              ${
+                                it.desc || it.description
+                                  ? `<div style="font-size:11px;color:var(--color-text-description);text-transform:uppercase;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.desc || it.description)}</div>`
+                                  : ''
+                              }
                             </div>
                             <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-primary)" data-action="picker-add-item" data-code="${esc(it.code)}" title="Add item">
                               ${icon.plusCircle(18)}
