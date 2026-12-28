@@ -606,6 +606,65 @@ function initTruncatedCellTooltip() {
   window.addEventListener('scroll', hideTip, { passive: true, capture: true });
 }
 
+function initInfoTooltips() {
+  const tip = document.createElement('div');
+  tip.className = 'ant-info-tooltip is-top';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+
+  let activeAnchor = null;
+  const hideTip = () => {
+    tip.style.display = 'none';
+    activeAnchor = null;
+  };
+  const showTip = (iconEl, hoverRegion) => {
+    const text = (iconEl.getAttribute('data-tooltip') || '').trim();
+    if (!text) return;
+    activeAnchor = hoverRegion;
+    tip.textContent = text;
+    tip.classList.remove('is-top', 'is-bottom');
+    tip.classList.add('is-top');
+    tip.style.display = 'block';
+
+    const rect = iconEl.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - tipRect.width - 8, rect.left + rect.width / 2 - tipRect.width / 2));
+    let top = rect.top - tipRect.height - 8;
+    if (top < 8) {
+      top = rect.bottom + 8;
+      tip.classList.remove('is-top');
+      tip.classList.add('is-bottom');
+    }
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  };
+
+  document.addEventListener('mouseover', (e) => {
+    const directIcon = e.target.closest?.('[data-tooltip]');
+    const labelWithTip = !directIcon ? e.target.closest?.('.form-label')?.querySelector?.('[data-tooltip]') : null;
+    const iconEl = directIcon || labelWithTip;
+    if (!iconEl) {
+      if (activeAnchor) hideTip();
+      return;
+    }
+    const region = directIcon || e.target.closest('.form-label');
+    if (activeAnchor !== region) showTip(iconEl, region);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (activeAnchor && (!e.relatedTarget || !activeAnchor.contains(e.relatedTarget))) {
+      hideTip();
+    }
+  });
+
+  document.addEventListener('focusin', (e) => {
+    const iconEl = e.target.closest?.('[data-tooltip]');
+    if (iconEl) showTip(iconEl, iconEl);
+  });
+  document.addEventListener('focusout', () => hideTip());
+  window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+}
+
 function initFlowNodeDrag() {
   let drag = null;
   let suppressClickUntil = 0;
@@ -818,6 +877,7 @@ window.addEventListener('popstate', () => {
 
 bindInputAndChangeHandlers();
 initTruncatedCellTooltip();
+initInfoTooltips();
 initFlowNodeDrag();
 
 applyRouteToState(window.location.pathname);

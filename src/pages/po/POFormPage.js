@@ -123,7 +123,7 @@ export function renderPOFormPage(tab) {
           <div class="section-card-title" style="margin-bottom:14px">${icon.form(15)} Order Information</div>
 
           <div class="form-field">
-            <label class="form-label"><span class="req">*</span> Company <span style="color:var(--color-text-description)">${icon.infoCircle(12)}</span></label>
+            <label class="form-label"><span class="req">*</span> Company <span class="info-tip-icon" tabindex="0" data-tooltip="Select the legal entity / company issuing this Purchase Order." aria-label="Select the legal entity / company issuing this Purchase Order.">${icon.infoCircle(12)}</span></label>
             <div class="company-cards" style="grid-template-columns:repeat(4,1fr);gap:8px">
               ${COMPANIES.map(
                 (c) => `
@@ -137,7 +137,7 @@ export function renderPOFormPage(tab) {
           </div>
 
           <div class="form-field">
-            <label class="form-label"><span class="req">*</span> Vendor Type <span style="color:var(--color-text-description)">${icon.infoCircle(12)}</span></label>
+            <label class="form-label"><span class="req">*</span> Vendor Type <span class="info-tip-icon" tabindex="0" data-tooltip="Choose SAP Vendor (registered), Pre Vendor (temporary), or Minor Vendor (one-off purchase)." aria-label="Choose SAP Vendor (registered), Pre Vendor (temporary), or Minor Vendor (one-off purchase).">${icon.infoCircle(12)}</span></label>
             <div class="segmented" style="display:grid;grid-template-columns:1fr 1fr 1fr;width:100%">
               ${['SAP Vendor', 'Pre Vendor', 'Minor Vendor']
                 .map(
@@ -175,7 +175,7 @@ export function renderPOFormPage(tab) {
           <div class="section-card-title" style="margin-bottom:14px">${icon.phone(14)} Supplier Contact</div>
 
           <div class="form-field">
-            <label class="form-label"><span class="req">*</span> Contact Person Name <span style="color:var(--color-text-description)">${icon.infoCircle(12)}</span></label>
+            <label class="form-label"><span class="req">*</span> Contact Person Name <span class="info-tip-icon" tabindex="0" data-tooltip="Primary supplier contact person receiving PO and delivery communications." aria-label="Primary supplier contact person receiving PO and delivery communications.">${icon.infoCircle(12)}</span></label>
             <input class="input" placeholder="Enter vendor's name" value="${esc(form.contactPerson)}" data-action="po-form-field" data-tab-id="${esc(tab.id)}" data-field="contactPerson" />
           </div>
 

@@ -12,7 +12,7 @@ export function openPREdit(prId) {
     initialForm: {
       company: pr.bu,
       expectedDate: pr.expectedDt,
-      budgetCodeRequired: pr.budgetCodeRequired,
+      budgetCodeRequired: true,
       reason: pr.reason,
       remark: pr.remark,
       mode: pr.mode,
@@ -34,7 +34,7 @@ export function openPRDuplicate(prId) {
     initialForm: {
       company: pr.bu,
       expectedDate: pr.expectedDt,
-      budgetCodeRequired: pr.budgetCodeRequired,
+      budgetCodeRequired: true,
       reason: pr.reason,
       remark: pr.remark,
       mode: pr.mode,

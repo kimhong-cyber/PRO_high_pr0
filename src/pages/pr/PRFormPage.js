@@ -11,7 +11,7 @@ export function ensurePRFormState(tabId, initialData = null) {
       : {
           company: '',
           expectedDate: '',
-          budgetCodeRequired: false,
+          budgetCodeRequired: true,
           reason: '',
           remark: '',
           mode: 'Item',
@@ -20,6 +20,7 @@ export function ensurePRFormState(tabId, initialData = null) {
           editId: null,
         };
   }
+  state.forms[tabId].budgetCodeRequired = true;
   return state.forms[tabId];
 }
 
@@ -72,7 +73,7 @@ export function renderPRFormPage(tab) {
       <div class="form-grid-3">
         <div>
           <div class="form-field">
-            <label class="form-label"><span class="req">*</span> Company <span style="color:var(--color-text-description)" title="Select requisitioning entity">${icon.infoCircle(13)}</span></label>
+            <label class="form-label"><span class="req">*</span> Company <span class="info-tip-icon" tabindex="0" data-tooltip="Select requisitioning entity / company for this Purchase Requisition." aria-label="Select requisitioning entity / company for this Purchase Requisition.">${icon.infoCircle(13)}</span></label>
             <div class="company-cards">
               ${COMPANIES.map(
                 (c) => `
@@ -87,7 +88,7 @@ export function renderPRFormPage(tab) {
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
             <div class="form-field">
-              <label class="form-label"><span class="req">*</span> Expected Date <span style="color:var(--color-text-description)" title="Expected delivery date">${icon.infoCircle(13)}</span></label>
+              <label class="form-label"><span class="req">*</span> Expected Date <span class="info-tip-icon" tabindex="0" data-tooltip="Expected delivery date when requested items or services are needed." aria-label="Expected delivery date when requested items or services are needed.">${icon.infoCircle(13)}</span></label>
               <button type="button"
                 class="date-range-trigger is-outlined"
                 style="width:100%;height:32px;justify-content:space-between;background:#ffffff;border-color:var(--color-border);color:${form.expectedDate ? 'var(--color-text)' : 'var(--color-text-placeholder)'}"
@@ -99,9 +100,9 @@ export function renderPRFormPage(tab) {
               </button>
             </div>
             <div class="form-field">
-              <label class="form-label"><span class="req">*</span> Budget Code Required <span style="color:var(--color-text-description)" title="Enable if line items require budget code assignment">${icon.infoCircle(13)}</span></label>
+              <label class="form-label"><span class="req">*</span> Budget Code Required <span class="info-tip-icon" tabindex="0" data-tooltip="Budget code assignment is always required for every line item in a Purchase Requisition." aria-label="Budget code assignment is always required for every line item in a Purchase Requisition.">${icon.infoCircle(13)}</span></label>
               <div style="padding-top:4px">
-                <button type="button" class="switch ${form.budgetCodeRequired ? 'is-on' : ''}" data-action="pr-toggle-budget" data-tab-id="${esc(tab.id)}" aria-pressed="${form.budgetCodeRequired}">
+                <button type="button" class="switch is-on is-disabled" disabled data-tab-id="${esc(tab.id)}" aria-pressed="true" aria-disabled="true">
                   <span class="switch-thumb"></span>
                 </button>
               </div>

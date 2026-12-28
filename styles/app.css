@@ -2346,6 +2346,11 @@ select {
 .switch.is-on .switch-thumb {
   transform: translateX(22px);
 }
+.switch:disabled,
+.switch.is-disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 
 /* Segmented Control */
 .segmented {
@@ -3870,6 +3875,52 @@ select {
   word-break: break-word;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   display: none;
+}
+
+/* Ant Design Label Info Icon Hover Tooltip */
+.info-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-description);
+  cursor: pointer;
+  margin-left: 2px;
+  transition: color 0.15s;
+}
+.info-tip-icon:hover,
+.info-tip-icon:focus-visible {
+  color: var(--color-text);
+  outline: none;
+}
+
+.ant-info-tooltip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+  display: none;
+}
+.ant-info-tooltip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+}
+.ant-info-tooltip.is-top::after {
+  top: 100%;
+  border-top-color: rgba(0, 0, 0, 0.85);
+}
+.ant-info-tooltip.is-bottom::after {
+  bottom: 100%;
+  border-bottom-color: rgba(0, 0, 0, 0.85);
 }
 
 /* BPMN Interactive Workflow Diagram (View Diagram) */

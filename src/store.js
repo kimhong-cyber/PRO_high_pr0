@@ -428,7 +428,7 @@ export function savePRForm(form, asDraft = false, editId = null) {
       Object.assign(existing, {
         bu: form.company,
         expectedDt: form.expectedDate || existing.expectedDt,
-        budgetCodeRequired: !!form.budgetCodeRequired,
+        budgetCodeRequired: true,
         reason: form.reason,
         remark: form.remark,
         mode: form.mode,
@@ -477,7 +477,7 @@ export function savePRForm(form, asDraft = false, editId = null) {
     func: 'PRO',
     reason: form.reason || '',
     remark: form.remark || '',
-    budgetCodeRequired: !!form.budgetCodeRequired,
+    budgetCodeRequired: true,
     mode: form.mode || 'Item',
     srv: isSrv,
     totalAmount,

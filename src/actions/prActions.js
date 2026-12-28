@@ -65,7 +65,7 @@ export function handlePRAction(act, target, e) {
 
     case 'pr-toggle-budget': {
       const form = ensurePRFormState(target.getAttribute('data-tab-id'));
-      form.budgetCodeRequired = !form.budgetCodeRequired;
+      form.budgetCodeRequired = true;
       notify();
       return true;
     }
