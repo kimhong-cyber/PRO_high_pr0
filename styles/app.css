@@ -136,10 +136,21 @@ a:hover {
   cursor: pointer;
 }
 .app-user img {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   object-fit: cover;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+}
+.role-avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--color-border-secondary);
+  background: #ffffff;
+  flex-shrink: 0;
 }
 .app-user-name {
   font-weight: 700;

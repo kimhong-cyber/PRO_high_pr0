@@ -1,4 +1,4 @@
-import { esc, icon, fmtMoney, format12hTime } from '../icons.js';
+import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../icons.js';
 import { VENDORS } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import { resolveAttachmentSource } from '../utils/attachments.js';
@@ -380,7 +380,7 @@ export function renderRoleSwitcherModal() {
   ];
   return `
     <div class="modal-backdrop">
-      <div class="modal-card" style="width:500px">
+      <div class="modal-card" style="width:520px">
         <div class="modal-header">
           <span>Switch Prototype Role</span>
           <button class="modal-close" data-action="close-modal">${icon.close(16)}</button>
@@ -389,11 +389,18 @@ export function renderRoleSwitcherModal() {
           ${roles
             .map((r) => {
               const isActive = cur.role === r.role;
+              const avatarSrc = ASSETS.avatars?.[r.role] || ASSETS.avatarAdmin;
               return `
                 <div style="border:1px solid ${isActive ? 'var(--color-primary)' : 'var(--color-border-secondary)'};background:${isActive ? 'var(--color-primary-bg)' : '#ffffff'};border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                    <strong style="font-size:14px">${esc(r.label)}</strong>
-                    <button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-default'}" style="height:28px;padding:0 12px;font-size:13px" data-action="switch-user-role" data-role="${r.role}" data-name="${esc(r.name)}" data-label="${esc(r.label)}">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                      <img src="${esc(avatarSrc)}" alt="${esc(r.label)}" class="role-avatar-img" />
+                      <div style="min-width:0">
+                        <strong style="font-size:14px;display:block;line-height:1.25">${esc(r.label)}</strong>
+                        ${r.name !== r.label ? `<span style="font-size:12px;color:var(--color-text-description)">${esc(r.name)}</span>` : ''}
+                      </div>
+                    </div>
+                    <button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-default'}" style="height:28px;padding:0 12px;font-size:13px;flex-shrink:0" data-action="switch-user-role" data-role="${r.role}" data-name="${esc(r.name)}" data-label="${esc(r.label)}">
                       ${isActive ? 'Active' : 'Select'}
                     </button>
                   </div>

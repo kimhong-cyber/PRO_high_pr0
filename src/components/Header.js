@@ -39,7 +39,7 @@ export function renderTopHeader() {
       </nav>
       <div class="app-header-right">
         <div class="app-user" data-action="open-user-menu" title="Switch Prototype Role">
-          <img src="${ASSETS.avatarAdmin}" alt="${esc(state.currentUser?.label || state.currentUser?.name || 'Admin Admin')}" />
+          <img src="${ASSETS.avatars?.[state.currentUser?.role] || ASSETS.avatarAdmin}" alt="${esc(state.currentUser?.label || state.currentUser?.name || 'Admin Admin')}" />
           <span class="app-user-name">${esc(state.currentUser?.label || state.currentUser?.name || 'Admin Admin')}</span>
         </div>
         <button

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="bg-admin" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#fff7db"/>
+      <stop offset="100%" stop-color="#f6d56f"/>
+    </radialGradient>
+    <clipPath id="clip-admin"><circle cx="64" cy="64" r="64"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip-admin)">
+    <rect width="128" height="128" fill="url(#bg-admin)"/>
+    <circle cx="106" cy="24" r="22" fill="#ffffff" fill-opacity="0.28"/>
+    <!-- Shoulders & Suit -->
+    <path d="M18 128c4-28 24-38 46-38s42 10 46 38H18z" fill="#2b313f"/>
+    <path d="M47 91l17 31 17-31-9-3H56l-9 3z" fill="#ffffff"/>
+    <path d="M60 95h8l3 24-7 9-7-9 3-24z" fill="#b49900"/>
+    <!-- Neck -->
+    <rect x="54" y="74" width="20" height="20" rx="9" fill="#e5b48e"/>
+    <path d="M54 78c3 4 17 4 20 0v-6H54v6z" fill="#d39e76"/>
+    <!-- Ears -->
+    <circle cx="38" cy="58" r="7" fill="#e5b48e"/>
+    <circle cx="90" cy="58" r="7" fill="#e5b48e"/>
+    <!-- Head -->
+    <rect x="40" y="30" width="48" height="54" rx="24" fill="#f0c4a0"/>
+    <!-- Hair -->
+    <path d="M38 52c-1-19 10-32 27-32 18 0 28 12 27 32-3-9-9-15-19-16-10-1-20 4-35 16z" fill="#24222a"/>
+    <path d="M45 24c8-6 23-6 33 1 5 3 8 9 9 14-7-5-16-8-27-8-8 0-15 3-20 7 0-6 2-11 5-14z" fill="#322f3a"/>
+    <!-- Eyes & Brows -->
+    <path d="M48 50c3-2 7-2 10 0" stroke="#24222a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <path d="M70 50c3-2 7-2 10 0" stroke="#24222a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <circle cx="53" cy="56" r="2.8" fill="#1f1e24"/>
+    <circle cx="75" cy="56" r="2.8" fill="#1f1e24"/>
+    <circle cx="54" cy="55" r="0.9" fill="#ffffff"/>
+    <circle cx="76" cy="55" r="0.9" fill="#ffffff"/>
+    <!-- Nose & Smile -->
+    <path d="M64 56v8c0 2-2 3-4 3" stroke="#d39e76" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M55 71c5 4 13 4 18 0" stroke="#9e5c48" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

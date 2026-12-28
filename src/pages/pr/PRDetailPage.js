@@ -58,7 +58,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   `;
 
   const claimBannerHtml = isClaimed
-    ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+    ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatars?.[curRole] || ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
     : '';
 
   const headerHtml = !isDrawer

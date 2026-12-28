@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="bg-req" cx="45%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#eaf6ff"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </radialGradient>
+    <clipPath id="clip-req"><circle cx="64" cy="64" r="64"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip-req)">
+    <rect width="128" height="128" fill="url(#bg-req)"/>
+    <circle cx="24" cy="28" r="24" fill="#ffffff" fill-opacity="0.32"/>
+    <!-- Shoulders & Polo/Cardigan -->
+    <path d="M18 128c4-28 24-38 46-38s42 10 46 38H18z" fill="#1d4ed8"/>
+    <path d="M46 90l18 22 18-22-9-3H55l-9 3z" fill="#ffffff"/>
+    <!-- Neck -->
+    <rect x="54" y="74" width="20" height="20" rx="9" fill="#dfab82"/>
+    <path d="M54 78c3 4 17 4 20 0v-6H54v6z" fill="#ca936a"/>
+    <!-- Ears -->
+    <circle cx="38" cy="58" r="7" fill="#dfab82"/>
+    <circle cx="90" cy="58" r="7" fill="#dfab82"/>
+    <!-- Head -->
+    <rect x="40" y="30" width="48" height="54" rx="23" fill="#eab992"/>
+    <!-- Hair (swept short curly/textured) -->
+    <path d="M36 53c-2-18 10-33 28-33 19 0 30 14 28 33-4-8-10-12-18-13-7-1-12 2-18 2-8 0-15 3-20 11z" fill="#1f1a17"/>
+    <circle cx="52" cy="26" r="10" fill="#1f1a17"/>
+    <circle cx="67" cy="24" r="11" fill="#1f1a17"/>
+    <circle cx="79" cy="29" r="9" fill="#1f1a17"/>
+    <!-- Brows & Eyes -->
+    <path d="M48 49c3-2 7-2 10 0" stroke="#1f1a17" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+    <path d="M70 49c3-2 7-2 10 0" stroke="#1f1a17" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+    <circle cx="53" cy="56" r="2.8" fill="#1c1917"/>
+    <circle cx="75" cy="56" r="2.8" fill="#1c1917"/>
+    <circle cx="54" cy="55" r="0.9" fill="#ffffff"/>
+    <circle cx="76" cy="55" r="0.9" fill="#ffffff"/>
+    <!-- Cheeks & Smile -->
+    <circle cx="47" cy="63" r="4" fill="#f28b82" fill-opacity="0.35"/>
+    <circle cx="81" cy="63" r="4" fill="#f28b82" fill-opacity="0.35"/>
+    <path d="M64 56v8c0 2-2 3-3.5 3" stroke="#ca936a" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M54 70c5 5 15 5 20 0" stroke="#9a4e3f" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

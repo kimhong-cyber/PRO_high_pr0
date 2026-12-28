@@ -57,7 +57,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
             <span>${icon.calendar(12)} Created <strong>${esc(po.createdDate)}</strong></span>
           </div>`,
         extraHtml: isClaimed
-          ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
+          ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatars?.[state.currentUser?.role] || ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>`
           : '',
         actionsHtml,
       })
@@ -72,7 +72,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
           </div>
           <div class="page-actions">${actionsHtml}</div>
         </div>
-        ${isClaimed ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>` : ''}
+        ${isClaimed ? `<div class="claim-banner" style="margin-top:8px"><img src="${ASSETS.avatars?.[state.currentUser?.role] || ASSETS.avatarAdmin}" alt="" /><span>You have claimed this task.</span></div>` : ''}
       </div>`;
 
   const topInfoHtml = `

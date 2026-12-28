@@ -2,7 +2,13 @@
 
 export const ASSETS = {
   iesLogo: '/assets/ies-logo.png',
-  avatarAdmin: '/assets/avatar-admin.png',
+  avatarAdmin: '/assets/avatars/role-admin.svg',
+  avatars: {
+    admin: '/assets/avatars/role-admin.svg',
+    requester: '/assets/avatars/role-requester.svg',
+    officer: '/assets/avatars/role-officer.svg',
+    manager: '/assets/avatars/role-manager.svg',
+  },
   nav: {
     taskList: '/assets/nav/task-list.svg',
     eForms: '/assets/nav/e-forms.svg',
