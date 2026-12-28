@@ -20,6 +20,7 @@ import {
   voidPQ,
 } from '../store.js';
 import { getAntSelectConfig } from '../components/shell.js';
+import { findAttachmentRecord } from '../utils/attachments.js';
 import { ensurePRFormState } from '../pages/pr/PRFormPage.js';
 import { ensurePQFormState } from '../pages/pq/PQFormPage.js';
 import { ensurePAFormState } from '../pages/pa/PAFormPage.js';
@@ -971,21 +972,108 @@ export function handleGlobalAction(act, target, e) {
       return true;
     }
 
-    case 'preview-attachment':
+    case 'preview-attachment': {
       e.preventDefault();
+      const matched = findAttachmentRecord({
+        attId: target.getAttribute('data-att-id'),
+        name: target.getAttribute('data-name'),
+        size: target.getAttribute('data-size'),
+        time: target.getAttribute('data-time'),
+      });
       state.drawer = {
         kind: 'attachment',
-        file: {
-          name: target.getAttribute('data-name'),
-          size: target.getAttribute('data-size'),
-          uploadedAt: target.getAttribute('data-time'),
-        },
+        file: matched,
       };
       notify();
       return true;
+    }
 
     case 'trigger-file-input':
       document.getElementById(target.getAttribute('data-input-id'))?.click();
+      return true;
+
+    case 'att-clear-all': {
+      const mod = target.getAttribute('data-mod');
+      const tabId = target.getAttribute('data-tab-id');
+      const form =
+        mod === 'pr'
+          ? ensurePRFormState(tabId)
+          : mod === 'pq'
+          ? ensurePQFormState(tabId)
+          : mod === 'pa'
+          ? ensurePAFormState(tabId)
+          : ensurePOFormState(tabId);
+      form.attachments = [];
+      state.editingAttachment = null;
+      notify();
+      return true;
+    }
+
+    case 'att-remove': {
+      const mod = target.getAttribute('data-mod');
+      const tabId = target.getAttribute('data-tab-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      const form =
+        mod === 'pr'
+          ? ensurePRFormState(tabId)
+          : mod === 'pq'
+          ? ensurePQFormState(tabId)
+          : mod === 'pa'
+          ? ensurePAFormState(tabId)
+          : ensurePOFormState(tabId);
+      if (Array.isArray(form.attachments)) {
+        form.attachments.splice(idx, 1);
+      }
+      if (state.editingAttachment && state.editingAttachment.mod === mod && state.editingAttachment.tabId === tabId) {
+        state.editingAttachment = null;
+      }
+      notify();
+      return true;
+    }
+
+    case 'att-edit-start': {
+      const mod = target.getAttribute('data-mod');
+      const tabId = target.getAttribute('data-tab-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      const form =
+        mod === 'pr'
+          ? ensurePRFormState(tabId)
+          : mod === 'pq'
+          ? ensurePQFormState(tabId)
+          : mod === 'pa'
+          ? ensurePAFormState(tabId)
+          : ensurePOFormState(tabId);
+      const item = form.attachments?.[idx];
+      if (!item) return true;
+      state.editingAttachment = { mod, tabId, idx, name: item.name || '' };
+      notify();
+      return true;
+    }
+
+    case 'att-edit-save': {
+      const mod = target.getAttribute('data-mod');
+      const tabId = target.getAttribute('data-tab-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      const form =
+        mod === 'pr'
+          ? ensurePRFormState(tabId)
+          : mod === 'pq'
+          ? ensurePQFormState(tabId)
+          : mod === 'pa'
+          ? ensurePAFormState(tabId)
+          : ensurePOFormState(tabId);
+      const trimmed = (state.editingAttachment?.name || '').trim();
+      if (trimmed && form.attachments?.[idx]) {
+        form.attachments[idx].name = trimmed;
+      }
+      state.editingAttachment = null;
+      notify();
+      return true;
+    }
+
+    case 'att-edit-cancel':
+      state.editingAttachment = null;
+      notify();
       return true;
 
     case 'trigger-print':

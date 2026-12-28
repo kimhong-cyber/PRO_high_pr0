@@ -1,6 +1,7 @@
 import { esc, icon, fmtMoney, format12hTime } from '../icons.js';
 import { VENDORS } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
+import { resolveAttachmentSource } from '../utils/attachments.js';
 
 export function renderCodeActionsCell(mod, id, label, { allowCopy = true, allowQuickView = allowCopy } = {}) {
   if (!allowCopy && !allowQuickView) return '';
@@ -162,31 +163,67 @@ export function renderEmptyState(text = 'No attachments', secondArg = {}) {
 }
 
 export function renderAttachmentDrawer(file) {
+  const { src, mimeType } = resolveAttachmentSource(file);
+  const isImage = mimeType.startsWith('image/');
+  const isPdf = mimeType === 'application/pdf';
+  const isText = Boolean(file?.textContent);
+
+  let viewerHtml = '';
+  if (src && isImage) {
+    viewerHtml = `
+      <div class="attach-preview-stage">
+        <img src="${esc(src)}" alt="${esc(file.name)}" class="attach-preview-image" />
+      </div>`;
+  } else if (src && isPdf) {
+    viewerHtml = `<iframe src="${esc(src)}#view=FitH" title="${esc(file.name)}" class="attach-preview-frame"></iframe>`;
+  } else if (isText) {
+    viewerHtml = `
+      <div class="attach-preview-doc">
+        <pre class="attach-preview-text">${esc(file.textContent)}</pre>
+      </div>`;
+  } else if (src) {
+    viewerHtml = `
+      <div class="attach-preview-doc" style="text-align:center">
+        <div style="font-size:16px;font-weight:700;margin-bottom:8px">${esc(file.name)}</div>
+        <div style="font-size:13px;color:var(--color-text-description);margin-bottom:18px">${esc(file.size || '')}</div>
+        <a href="${esc(src)}" download="${esc(file.name)}" class="btn btn-primary">Download Attachment</a>
+      </div>`;
+  } else {
+    viewerHtml = `
+      <div class="attach-preview-doc">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b49900;padding-bottom:14px;margin-bottom:20px">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#b49900">IES Procurement Document</div>
+            <div style="font-size:12px;color:var(--color-text-description)">${esc(file.name)}${file.size ? ` • ${esc(file.size)}` : ''}</div>
+          </div>
+          <span style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(format12hTime(file.uploadedAt || '2026-11-10 12:34:29'))}</span>
+        </div>
+        <p style="color:var(--color-text-secondary);line-height:24px">
+          This sample attachment represents a pre-seeded supporting document (<strong>${esc(file.name)}</strong>) attached to the procurement record. Upload a file to preview live PDF, image, or text content directly here.
+        </p>
+      </div>`;
+  }
+
   return `
     <div class="drawer-backdrop">
       <div class="drawer-panel">
         <div class="drawer-header">
-          <strong style="font-size:14px">${esc(file.name)}</strong>
-          <button class="btn-icon-sm btn-text" data-action="close-drawer">${icon.close(14)}</button>
-        </div>
-        <div class="drawer-body" style="background:#f5f5f5;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <div style="background:#fff;width:100%;max-width:620px;min-height:560px;border-radius:8px;padding:36px;box-shadow:0 2px 10px rgba(0,0,0,0.06)">
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b49900;padding-bottom:14px;margin-bottom:20px">
-              <div>
-                <div style="font-size:18px;font-weight:700;color:#b49900">IES Procurement Document</div>
-                <div style="font-size:12px;color:var(--color-text-description)">${esc(file.name)} • ${esc(file.size || '1.1 MB')}</div>
-              </div>
-              <span style="font-size:12px;color:var(--color-text-description)">Uploaded ${esc(format12hTime(file.uploadedAt || '2026-11-10 12:34:29'))}</span>
-            </div>
-            <p style="color:var(--color-text-secondary);line-height:24px">
-              This attachment preview represents the uploaded supporting document (<strong>${esc(file.name)}</strong>) attached to the procurement requisition / vendor quotation package.
-            </p>
-            <div style="margin-top:24px;padding:16px;background:#fafafa;border:1px solid #f0f0f0;border-radius:6px;font-size:13px;color:var(--color-text-secondary)">
-              <div><strong>Verification Status:</strong> Scanned & Attached</div>
-              <div><strong>Format:</strong> ${esc(file.name.split('.').pop()?.toUpperCase() || 'PDF')}</div>
-              <div><strong>Storage:</strong> IES Document Vault</div>
-            </div>
+          <div style="min-width:0;display:flex;align-items:center;gap:10px">
+            <strong style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(file.name)}</strong>
+            ${file.size ? `<span style="font-size:12px;color:var(--color-text-description);white-space:nowrap">${esc(file.size)}</span>` : ''}
           </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            ${
+              src
+                ? `<a href="${esc(src)}" target="_blank" rel="noopener" class="btn" style="height:28px;padding:0 10px;font-size:12px">Open</a>
+                   <a href="${esc(src)}" download="${esc(file.name)}" class="btn" style="height:28px;padding:0 10px;font-size:12px">Download</a>`
+                : ''
+            }
+            <button class="btn-icon-sm btn-text" data-action="close-drawer">${icon.close(14)}</button>
+          </div>
+        </div>
+        <div class="drawer-body attach-drawer-body">
+          ${viewerHtml}
         </div>
       </div>
     </div>
@@ -310,12 +347,13 @@ function getActivityTimelineColor(status) {
 }
 
 export function renderActivityTimeline(activities) {
-  if (!activities || activities.length === 0) return '';
+  if (!activities || activities.length === 0) return renderEmptyState('No activities');
   return `<ul class="ant-timeline">
     ${activities
       .map((act, idx) => {
         const isLast = idx === activities.length - 1;
         const dotColor = getActivityTimelineColor(act.status);
+        const commentText = act.comment || '-';
         return `
           <li class="ant-timeline-item${isLast ? ' ant-timeline-item-last' : ''}">
             ${!isLast ? '<div class="ant-timeline-item-tail"></div>' : ''}
@@ -323,8 +361,8 @@ export function renderActivityTimeline(activities) {
             <div class="ant-timeline-item-content">
               <span class="activity-row-title">${esc(act.title)}</span>
               <span class="activity-row-meta">${icon.calendar(13)} <span>${esc(format12hTime(act.time || ''))}</span></span>
-              <span class="activity-row-meta">${icon.user(13)} <span>By: <strong style="color:var(--color-text)">${esc(act.actor || '')}</strong></span></span>
-              <span class="activity-row-comment">${icon.form(13)} <span>${esc(act.comment || '-')}</span></span>
+              <span class="activity-row-meta activity-row-actor">${icon.user(13)} <span>By: <strong class="activity-row-actor-name">${esc(act.actor || '')}</strong></span></span>
+              <span class="activity-row-comment">${icon.form(13)} <span class="activity-row-comment-text">${esc(commentText)}</span></span>
             </div>
           </li>`;
       })

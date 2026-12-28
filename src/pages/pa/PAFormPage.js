@@ -1,8 +1,9 @@
-import { ASSETS, esc, icon, fmtMoney, fmtMoneyTight } from '../../icons.js';
+import { esc, icon, fmtMoney, fmtMoneyTight } from '../../icons.js';
 import { COMPANIES, VENDORS, PRO_MANAGERS } from '../../data/seed.js';
 import { state } from '../../store.js';
 import { renderStatusDot, renderAntSelect } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
+import { renderAttachmentSection } from '../../components/ui/AttachmentCard.js';
 
 export function buildVendorQuotePools() {
   const pqsByVendor = {};
@@ -768,12 +769,13 @@ export function renderPAFormPage(tab) {
         </div>
       </div>
 
-      <div class="upload-zone" data-action="trigger-file-input" data-input-id="pa-file-input-${esc(tab.id)}">
-        <input type="file" id="pa-file-input-${esc(tab.id)}" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none" data-action="pa-upload-files" data-tab-id="${esc(tab.id)}" />
-        <img src="${ASSETS.ui.uploadFile}" alt="" />
-        <div style="font-weight:700">Upload Attachment</div>
-        <div style="font-size:14px;color:var(--color-text-secondary)">Drag and drop here or <span style="color:var(--color-link);text-decoration:underline">Click to choose file</span> (4 MB Max) Support PDF, PNG, JPG.</div>
-      </div>
+      ${renderAttachmentSection({
+        mod: 'pa',
+        tabId: tab.id,
+        inputIdPrefix: 'pa-file-input',
+        uploadAction: 'pa-upload-files',
+        attachments: form.attachments || [],
+      })}
     </div>
   `;
 }

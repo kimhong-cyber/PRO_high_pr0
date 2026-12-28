@@ -1,8 +1,9 @@
-import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { ASSETS, esc, icon, fmtMoney } from '../../icons.js';
 import { VENDORS } from '../../data/seed.js';
 import { state } from '../../store.js';
 import { renderAntSelect } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
+import { renderAttachmentSection } from '../../components/ui/AttachmentCard.js';
 
 export function ensurePQFormState(tabId, initialData = null) {
   if (!state.forms[tabId]) {
@@ -373,28 +374,13 @@ export function renderPQFormPage(tab) {
         }
       </div>
 
-      <div class="upload-zone" data-action="trigger-file-input" data-input-id="pq-file-input-${esc(tab.id)}">
-        <input type="file" id="pq-file-input-${esc(tab.id)}" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none" data-action="pq-upload-files" data-tab-id="${esc(tab.id)}" />
-        <img src="${ASSETS.ui.uploadFile}" alt="" />
-        <div style="font-weight:700">Upload Attachment</div>
-        <div style="font-size:14px;color:var(--color-text-secondary)">Drag and drop here or <span style="color:var(--color-link);text-decoration:underline">Click to choose file</span> (4 MB Max) Support PDF, PNG, JPG.</div>
-      </div>
-
-      ${
-        form.attachments.length > 0
-          ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
-              ${form.attachments
-                .map(
-                  (f, idx) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--color-border-secondary);border-radius:6px;background:#fff">
-                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${icon.paperclip(14)} ${esc(f.name)}</span>
-                  <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pq-remove-att" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(13)}</button>
-                </div>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
+      ${renderAttachmentSection({
+        mod: 'pq',
+        tabId: tab.id,
+        inputIdPrefix: 'pq-file-input',
+        uploadAction: 'pq-upload-files',
+        attachments: form.attachments || [],
+      })}
     </div>
   `;
 }

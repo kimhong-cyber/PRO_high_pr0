@@ -1,6 +1,7 @@
 import { VENDORS } from '../data/seed.js';
 import { fmtMoney, nowTimestamp } from '../icons.js';
 import { state, notify } from '../store.js';
+import { createAttachmentRecord } from '../utils/attachments.js';
 import { ensurePRFormState } from '../pages/pr/PRFormPage.js';
 import { ensurePQFormState } from '../pages/pq/PQFormPage.js';
 import { ensurePAFormState } from '../pages/pa/PAFormPage.js';
@@ -309,6 +310,10 @@ export function bindInputAndChangeHandlers() {
           notify();
         }
       }
+    } else if (act === 'att-edit-name') {
+      if (state.editingAttachment) {
+        state.editingAttachment.name = el.value;
+      }
     }
   });
 
@@ -394,6 +399,26 @@ export function bindInputAndChangeHandlers() {
       const form = ensurePAFormState(el.getAttribute('data-tab-id'));
       form.proManagerName = el.value;
       notify();
+    } else if (act === 'att-replace-file') {
+      const mod = el.getAttribute('data-mod');
+      const tabId = el.getAttribute('data-tab-id');
+      const idx = Number(el.getAttribute('data-idx'));
+      const file = el.files?.[0];
+      if (file) {
+        const form =
+          mod === 'pr'
+            ? ensurePRFormState(tabId)
+            : mod === 'pq'
+            ? ensurePQFormState(tabId)
+            : mod === 'pa'
+            ? ensurePAFormState(tabId)
+            : ensurePOFormState(tabId);
+        if (form.attachments?.[idx]) {
+          form.attachments[idx] = createAttachmentRecord(file, nowTimestamp());
+        }
+        state.editingAttachment = null;
+        notify();
+      }
     } else if (act === 'pr-upload-files' || act === 'pq-upload-files' || act === 'pa-upload-files' || act === 'po-upload-files') {
       const tabId = el.getAttribute('data-tab-id');
       const form = act.startsWith('pr')
@@ -405,21 +430,55 @@ export function bindInputAndChangeHandlers() {
         : ensurePOFormState(tabId);
       const ts = nowTimestamp();
       Array.from(el.files || []).forEach((f) => {
-        form.attachments.push({
-          name: f.name,
-          size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-          uploadedAt: ts,
-        });
+        form.attachments.push(createAttachmentRecord(f, ts));
       });
+      state.editingAttachment = null;
       notify();
     } else if (act === 'approval-modal-files') {
       const ts = nowTimestamp();
-      state.modal.files = Array.from(el.files || []).map((f) => ({
-        name: f.name,
-        size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-        uploadedAt: ts,
-      }));
+      state.modal.files = Array.from(el.files || []).map((f) => createAttachmentRecord(f, ts));
       notify();
     }
+  });
+
+  document.addEventListener('dragover', (e) => {
+    const zone = e.target.closest?.('.upload-zone');
+    if (!zone) return;
+    e.preventDefault();
+    zone.classList.add('is-drag');
+  });
+
+  document.addEventListener('dragleave', (e) => {
+    const zone = e.target.closest?.('.upload-zone');
+    if (!zone) return;
+    if (!e.relatedTarget || !zone.contains(e.relatedTarget)) {
+      zone.classList.remove('is-drag');
+    }
+  });
+
+  document.addEventListener('drop', (e) => {
+    const zone = e.target.closest?.('.upload-zone');
+    if (!zone) return;
+    e.preventDefault();
+    zone.classList.remove('is-drag');
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length === 0) return;
+    const input = zone.querySelector('input[type="file"]');
+    const act = input?.getAttribute('data-action');
+    const tabId = input?.getAttribute('data-tab-id');
+    if (!act || !tabId) return;
+    const form = act.startsWith('pr')
+      ? ensurePRFormState(tabId)
+      : act.startsWith('pq')
+      ? ensurePQFormState(tabId)
+      : act.startsWith('pa')
+      ? ensurePAFormState(tabId)
+      : ensurePOFormState(tabId);
+    const ts = nowTimestamp();
+    files.forEach((f) => {
+      form.attachments.push(createAttachmentRecord(f, ts));
+    });
+    state.editingAttachment = null;
+    notify();
   });
 }

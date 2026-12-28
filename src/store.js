@@ -176,6 +176,7 @@ export const state = {
   // Detail sub-tab selection keyed by `${module}:${id}`
   detailSubTab: {},
   expandedItemRows: {},
+  editingAttachment: null, // { mod, tabId, idx, name }
 
   // Floating row menu, column filter popover, advanced filter popover, select & date-range popovers
   rowMenu: null, // { module, id, x, y }

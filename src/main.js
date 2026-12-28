@@ -568,7 +568,7 @@ function initTruncatedCellTooltip() {
   };
 
   document.addEventListener('mouseover', (e) => {
-    const td = e.target.closest?.('.data-table tbody td, .line-table tbody td');
+    const td = e.target.closest?.('.data-table tbody td, .line-table tbody td, .activity-row-title, .activity-row-comment-text');
     if (!td || td.classList.contains('col-frozen-2') || td.classList.contains('col-frozen-right-opt')) {
       if (activeTarget) hideTip();
       return;

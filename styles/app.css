@@ -2189,6 +2189,56 @@ select {
   overflow-y: auto;
   flex: 1;
 }
+.attach-drawer-body {
+  background: var(--color-bg-layout);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+.attach-preview-frame {
+  width: 100%;
+  flex: 1;
+  min-height: calc(100vh - 90px);
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+.attach-preview-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+}
+.attach-preview-image {
+  max-width: 100%;
+  max-height: calc(100vh - 125px);
+  object-fit: contain;
+  border-radius: var(--radius-base);
+}
+.attach-preview-doc {
+  background: #ffffff;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  box-sizing: border-box;
+}
+.attach-preview-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text);
+}
 
 /* Forms & Cards (PR/PQ/PA Create & Detail) */
 .form-grid-3 {
@@ -2495,17 +2545,104 @@ select {
   object-fit: contain;
 }
 
+/* Figma Attachment Details Card (using .section-card, .btn, .input tokens) */
+.attach-details-card {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.attach-details-toolbar {
+  border-bottom: 1px solid var(--color-border-secondary);
+  margin-bottom: 14px;
+}
+.attach-details-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--color-text);
+}
+.attach-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.attach-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.attach-item-row + .attach-item-row {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-secondary);
+}
+.attach-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.attach-item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-link);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  word-break: break-all;
+}
+.attach-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--color-text-description);
+}
+.attach-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.attach-btn-delete {
+  color: var(--color-error);
+}
+.attach-btn-delete:hover:not(:disabled) {
+  border-color: var(--color-error);
+  color: var(--color-error);
+  background: #fff2f0;
+}
+.attach-btn-edit {
+  color: var(--color-text-secondary);
+}
+.attach-edit-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.attach-edit-input {
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+
 .detail-attachment-pane {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  flex: 1;
+  flex: 0 0 auto;
   width: 100%;
   padding: 16px;
   background: #ffffff;
   border: 1px solid var(--color-border-secondary);
   border-radius: var(--radius-lg);
   box-sizing: border-box;
+}
+.detail-attachment-pane:has(.detail-empty-card) {
+  flex: 1;
 }
 .detail-empty-card {
   flex: 1;
@@ -3451,7 +3588,7 @@ select {
 .ant-timeline {
   box-sizing: border-box;
   margin: 0;
-  padding: 20px 24px;
+  padding: 16px;
   list-style: none;
   background: #ffffff;
   border: 1px solid var(--color-border-secondary);
@@ -3460,7 +3597,7 @@ select {
 .ant-timeline-item {
   position: relative;
   margin: 0;
-  padding-bottom: 20px;
+  padding-bottom: 18px;
   font-size: 14px;
   list-style: none;
 }
@@ -3469,10 +3606,10 @@ select {
 }
 .ant-timeline-item-tail {
   position: absolute;
-  top: 10px;
+  top: 16px;
   left: 4px;
   height: calc(100% - 10px);
-  border-left: 2px solid rgba(5, 5, 5, 0.06);
+  border-left: 2px solid var(--color-border-secondary);
 }
 .ant-timeline-item-head {
   position: absolute;
@@ -3487,34 +3624,64 @@ select {
 }
 .ant-timeline-item-content {
   position: relative;
-  margin-left: 26px;
-  display: flex;
+  margin-left: 24px;
+  display: grid;
+  grid-template-columns: minmax(170px, 195px) 168px minmax(155px, 185px) minmax(0, 1fr);
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 24px;
+  gap: 16px;
+  min-height: 22px;
   font-size: 13.5px;
   line-height: 22px;
 }
 .activity-row-title {
   font-weight: 700;
   color: var(--color-text);
-  min-width: 185px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .activity-row-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--color-text-description);
-  min-width: 165px;
+  min-width: 0;
   white-space: nowrap;
 }
+.activity-row-meta svg,
+.activity-row-comment svg {
+  flex-shrink: 0;
+}
+.activity-row-actor > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-row-actor-name {
+  color: var(--color-text);
+}
 .activity-row-comment {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   color: var(--color-text-description);
+  min-width: 0;
+}
+.activity-row-comment-text {
+  display: block;
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 860px) {
+  .ant-timeline-item-content {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    align-items: start;
+  }
 }
 
 

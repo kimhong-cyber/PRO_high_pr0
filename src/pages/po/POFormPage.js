@@ -1,8 +1,9 @@
-import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { ASSETS, esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES, VENDORS, PRO_MANAGERS, SHIP_TO_PRESETS, BUDGET_CODES, UOMS } from '../../data/seed.js';
 import { state } from '../../store.js';
 import { renderAntSelect } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
+import { renderAttachmentSection } from '../../components/ui/AttachmentCard.js';
 
 export function ensurePOFormState(tabId, initialData = null) {
   if (!state.forms[tabId]) {
@@ -521,28 +522,13 @@ export function renderPOFormPage(tab) {
           : ''
       }
 
-      <div class="upload-zone" data-action="trigger-file-input" data-input-id="po-file-input-${esc(tab.id)}">
-        <input type="file" id="po-file-input-${esc(tab.id)}" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none" data-action="po-upload-files" data-tab-id="${esc(tab.id)}" />
-        <img src="${ASSETS.ui.uploadFile}" alt="" />
-        <div style="font-weight:700">Upload Attachment</div>
-        <div style="font-size:14px;color:var(--color-text-secondary)">Drag and drop here or <span style="color:var(--color-link);text-decoration:underline">Click to choose file</span> (4 MB Max) Support PDF, PNG, JPG.</div>
-      </div>
-
-      ${
-        form.attachments.length > 0
-          ? `<div class="section-card" style="padding:12px 16px">
-              ${form.attachments
-                .map(
-                  (f, idx) => `
-                <div class="attach-row">
-                  <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${icon.paperclip(14)} ${esc(f.name)}</span>
-                  <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="po-remove-attach" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(14)}</button>
-                </div>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
+      ${renderAttachmentSection({
+        mod: 'po',
+        tabId: tab.id,
+        inputIdPrefix: 'po-file-input',
+        uploadAction: 'po-upload-files',
+        attachments: form.attachments || [],
+      })}
     </div>
   `;
 }

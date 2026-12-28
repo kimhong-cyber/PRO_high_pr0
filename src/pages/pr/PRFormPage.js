@@ -1,8 +1,9 @@
-import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { ASSETS, esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES, BUDGET_CODES, UOMS } from '../../data/seed.js';
 import { state } from '../../store.js';
 import { renderAntSelect } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
+import { renderAttachmentSection } from '../../components/ui/AttachmentCard.js';
 
 export function ensurePRFormState(tabId, initialData = null) {
   if (!state.forms[tabId]) {
@@ -250,34 +251,13 @@ export function renderPRFormPage(tab) {
         }
       </div>
 
-      <div class="upload-zone" id="pr-upload-zone" data-action="trigger-file-input" data-input-id="pr-file-input-${esc(tab.id)}">
-        <input type="file" id="pr-file-input-${esc(tab.id)}" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none" data-action="pr-upload-files" data-tab-id="${esc(tab.id)}" />
-        <img src="${ASSETS.ui.uploadFile}" alt="" />
-        <div style="font-weight:700">Upload Attachment</div>
-        <div style="font-size:14px;color:var(--color-text-secondary);text-align:center">
-          Drag and drop here or <span style="color:var(--color-link);text-decoration:underline">Click to choose file</span> (4 MB Max) Support PDF, PNG, JPG.
-        </div>
-      </div>
-
-      ${
-        form.attachments.length > 0
-          ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
-              ${form.attachments
-                .map(
-                  (f, idx) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--color-border-secondary);border-radius:6px;background:#fff">
-                  <div style="display:flex;align-items:center;gap:8px">
-                    <span style="color:var(--color-link)">${icon.paperclip(14)}</span>
-                    <span style="color:var(--color-link);cursor:pointer" data-action="preview-attachment" data-name="${esc(f.name)}" data-size="${esc(f.size)}" data-time="${esc(format12hTime(f.uploadedAt))}">${esc(f.name)}</span>
-                    <small style="color:var(--color-text-description)">(${esc(f.size)})</small>
-                  </div>
-                  <button type="button" class="btn-icon-sm btn-text" style="color:#ff4d4f" data-action="pr-remove-att" data-tab-id="${esc(tab.id)}" data-idx="${idx}">${icon.trash(13)}</button>
-                </div>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
+      ${renderAttachmentSection({
+        mod: 'pr',
+        tabId: tab.id,
+        inputIdPrefix: 'pr-file-input',
+        uploadAction: 'pr-upload-files',
+        attachments: form.attachments || [],
+      })}
     </div>
   `;
 }
