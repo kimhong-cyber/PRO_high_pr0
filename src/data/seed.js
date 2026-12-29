@@ -9,7 +9,7 @@ export const PRO_MANAGERS = [
   { name: 'Sao Seiha', code: '003245', title: 'Manager, Procurement' },
   { name: 'Nget Pheara', code: '003312', title: 'Senior Supervisor, Procurement' },
 ];
-export const PROCUREMENT_OFFICERS = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
+export const PROCUREMENT_OFFICERS = ['Duk Sreysros', 'Seiha Sao', 'Boroth'];
 
 export const ITEM_CATEGORIES = [
   { id: 'Items', label: 'All Categories', isGroupHeader: true, subCategories: [] },
@@ -289,9 +289,9 @@ const REQUESTERS = [
   { name: 'Serey Chantha', id: '004225', role: 'HR Operations Officer', func: 'HRM', phone: '096334411' },
   { name: 'Rithy Sokha', id: '003992', role: 'Network Engineer', func: 'ICT', phone: '012776655' },
   { name: 'Chantha Ratanak', id: '004618', role: 'Supply Chain Planner', func: 'OPS', phone: '081554433' },
-  { name: 'Kong Seyha', id: '003240', role: 'Procurement Officer', func: 'PRO', phone: '092112233' },
-  { name: 'Dav Lina', id: '003388', role: 'Senior Buyer', func: 'PRO', phone: '093445566' },
-  { name: 'Um Phanith', id: '003491', role: 'Procurement Specialist', func: 'PRO', phone: '017889900' },
+  { name: 'Duk Sreysros', id: '003240', role: 'Procurement Officer', func: 'PRO', phone: '092112233' },
+  { name: 'Seiha Sao', id: '003388', role: 'Senior Buyer', func: 'PRO', phone: '093445566' },
+  { name: 'Boroth', id: '003491', role: 'Procurement Specialist', func: 'PRO', phone: '017889900' },
 ];
 
 const REASONS = [
@@ -517,7 +517,7 @@ export function buildSeedData() {
       claimedBy: i === 2 ? 'Admin Admin' : null,
       assignedTo: 'Kauv Seth Pisal',
       assignedOfficer: canHaveOfficer && i % 4 !== 0 ? PROCUREMENT_OFFICERS[i % PROCUREMENT_OFFICERS.length] : '',
-      assignedBy: canHaveOfficer && i % 4 !== 0 ? 'Chann Vicheka' : '',
+      assignedBy: canHaveOfficer && i % 4 !== 0 ? ['Linh Thom', 'Thai Rithy', 'Sao Seiha'][i % 3] : '',
       assignedOfficerDate: canHaveOfficer && i % 4 !== 0 ? `${makeDate(i + 6)} 09:35:10` : '',
       managerSeen: !canHaveOfficer ? true : i % 4 !== 0,
       officerSeen: i % 3 !== 0,
@@ -534,7 +534,9 @@ export function buildSeedData() {
   }
 
   // 2) Generate 60 PQ Records linked to Approved PRs and Direct
-  const approvedPrs = prs.filter((p) => p.status === 'Approved');
+  // Keep the latest 8 assigned Approved PRs unstarted (no PQ/PA/PO yet) for Procurement Officer "Assigned to Me"
+  const allApprovedPrs = prs.filter((p) => p.status === 'Approved');
+  const approvedPrs = allApprovedPrs.slice(0, Math.max(1, allApprovedPrs.length - 8));
   const pqStatuses = ['Pending', 'In Progress', 'Selected', 'Rejected', 'Voided'];
   const pqs = [];
   for (let i = 1; i <= 60; i++) {
@@ -903,7 +905,7 @@ export function buildSeedData() {
       createDate: makeDate(i - 1),
       expectedDate: '2026-11-30',
       status,
-      proManager: PRO_MANAGERS[1], // Chann Vicheka - 003015
+      proManager: PRO_MANAGERS[1], // Kim Mara - 003015
       claimedBy: null,
       assignedTo: 'Kauv Seth Pisal',
       compVendors,
@@ -921,7 +923,7 @@ export function buildSeedData() {
           ? [
               {
                 title: 'PRO Unit Manager Reviewed',
-                actor: 'Chann Vicheka',
+                actor: PRO_MANAGERS[1].name,
                 role: 'PRO Unit Manager',
                 time: `${makeDate(i + 1)} 15:10:00`,
                 status: 'Approved',
@@ -937,7 +939,7 @@ export function buildSeedData() {
     });
   }
 
-  const PO_CREATORS = ['Kong Seyha', 'Dav Lina', 'Um Phanith', 'Sev Nin', 'Heng Vanna', 'Touch Borey', 'Leang Srey Pov', 'Nguon Pisey'];
+  const PO_CREATORS = ['Duk Sreysros', 'Seiha Sao', 'Boroth', 'Sev Nin', 'Heng Vanna', 'Touch Borey', 'Leang Srey Pov', 'Nguon Pisey'];
   const pos = [];
   const poTotal = 45;
   for (let i = 1; i <= poTotal; i++) {
@@ -1134,7 +1136,7 @@ export function ensureCompletedFlowDemoData(data) {
       paCode: 'PA-000091',
       poCode: 'PO-000091',
       grpId: 'grp-pr91',
-      officer: 'Kong Seyha',
+      officer: 'Duk Sreysros',
       bu: 'OFL',
       func: 'IT',
       category: 'IT Infrastructure & Software',
@@ -1160,7 +1162,7 @@ export function ensureCompletedFlowDemoData(data) {
       paCode: 'PA-000092',
       poCode: 'PO-000092',
       grpId: 'grp-pr92',
-      officer: 'Um Phanith',
+      officer: 'Boroth',
       bu: 'OMM',
       func: 'Operations',
       category: 'Operations Support',
@@ -1211,7 +1213,7 @@ export function ensureCompletedFlowDemoData(data) {
         claimedBy: null,
         assignedTo: 'Kauv Seth Pisal',
         assignedOfficer: sp.officer,
-        assignedBy: 'Chann Vicheka',
+        assignedBy: PRO_MANAGERS[0].name,
         assignedOfficerDate: sp.officerTime,
         managerSeen: true,
         officerSeen: true,
@@ -1222,7 +1224,7 @@ export function ensureCompletedFlowDemoData(data) {
         activities: [
           { title: 'PR Created', actor: req.name, role: req.role, time: sp.prTime, status: null, comment: 'Submitted purchase requisition.' },
           { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: sp.prApprovedTime, status: 'Approved', comment: 'Checked and Approved.' },
-          { title: `Assigned to ${sp.officer}`, actor: 'Chann Vicheka', role: 'Procurement Manager', time: sp.officerTime, status: 'Pending', comment: `Assigned PR to Procurement Officer ${sp.officer}.` },
+          { title: `Assigned to ${sp.officer}`, actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: sp.officerTime, status: 'Pending', comment: `Assigned PR to Procurement Officer ${sp.officer}.` },
         ],
         attachments: [{ name: 'Dummy_Document.pdf', size: '1.2 MB', uploadedAt: sp.prTime }],
       });
@@ -1270,10 +1272,10 @@ export function ensureCompletedFlowDemoData(data) {
         createDate: sp.paDate,
         expectedDate: sp.expectedDt,
         createdBy: sp.officer,
-        assignedTo: 'Chann Vicheka',
+        assignedTo: PRO_MANAGERS[0].name,
         status: 'Approved',
         summaryItems: [{ code: sp.item.code, name: sp.item.name, qty: sp.item.qty, uom: sp.item.uom, unitPrice: sp.item.unitPrice, description: sp.item.description }],
-        activities: [{ title: 'PA Approved', actor: 'Chann Vicheka', role: 'Procurement Manager', time: sp.paTime, status: 'Approved', comment: 'Approved for PO issuance.' }],
+        activities: [{ title: 'PA Approved', actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: sp.paTime, status: 'Approved', comment: 'Approved for PO issuance.' }],
         attachments: [],
       });
     }
@@ -1331,6 +1333,351 @@ export function ensureCompletedFlowDemoData(data) {
         changeHistory: [],
         items: [{ id: `${sp.poCode}-i1`, code: sp.item.code, name: sp.item.name, qty: sp.item.qty, uom: sp.item.uom, unitPrice: sp.item.unitPrice, budgetCode: sp.item.budgetCode, description: sp.item.description, source: sp.prCode, chosenPq: sp.pqCode }],
         activities: [{ title: 'PO Issued', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: sp.poTime, status: 'Approved', comment: 'Checked and Approved' }],
+        attachments: [],
+      });
+    }
+  });
+
+  // Additional PRs for Requester (Heng Dara) covering all Sourcing Statuses
+  const requesterDemoSpecs = [
+    {
+      prCode: 'PR-000093',
+      status: 'Approved',
+      sapStatus: 'Posted',
+      bu: 'OFL',
+      func: 'IT',
+      category: 'IT Infrastructure & Software',
+      officer: '',
+      assignedBy: '',
+      officerTime: '',
+      reason: 'Upgrade meeting room display and video conferencing equipment.',
+      prDate: '2026-12-01',
+      prTime: '2026-12-01 09:15 AM',
+      prApprovedTime: '2026-12-01 01:30 PM',
+      expectedDt: '2026-12-10',
+      docSuffix: '093',
+      item: { code: 'IT000084', name: '4K Smart Conference Display', qty: 2, uom: 'Unit', unitPrice: 950, budgetCode: 'IT-CCP01', description: '75-inch 4K interactive display with wireless screen sharing', remark: 'Boardroom A & B' },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-01 09:15 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-01 01:30 PM', status: 'Approved', comment: 'Approved for procurement.' },
+      ],
+    },
+    {
+      prCode: 'PR-000094',
+      status: 'Approved',
+      sapStatus: 'Posted',
+      bu: 'OFL',
+      func: 'Operations',
+      category: 'IT Infrastructure & Software',
+      officer: 'Duk Sreysros',
+      assignedBy: PRO_MANAGERS[0].name,
+      officerTime: '2026-12-02 10:10 AM',
+      reason: 'High-capacity backup NAS storage for branch office backups.',
+      prDate: '2026-12-02',
+      prTime: '2026-12-02 08:40 AM',
+      prApprovedTime: '2026-12-02 09:50 AM',
+      expectedDt: '2026-12-12',
+      docSuffix: '094',
+      item: {
+        code: 'IT000085',
+        name: 'Enterprise NAS Server',
+        qty: 1,
+        uom: 'Unit',
+        unitPrice: 1850,
+        budgetCode: 'IT-CCP01',
+        description: '8-bay rackmount NAS with redundant power supply',
+        remark: 'Need confirmation on RAID drive capacity',
+        specRequests: [
+          {
+            id: 'spec-pr94-1',
+            requestedBy: 'Duk Sreysros',
+            requestedRole: 'Procurement Officer',
+            requestedAt: '2026-12-02 11:05 AM',
+            requestNote: 'Please confirm required total usable TB capacity and whether 10GbE SFP+ modules should be included.',
+            requestFiles: [],
+            status: 'Pending',
+            answerNote: '',
+            answeredBy: '',
+            answeredAt: '',
+            answerFiles: [],
+          },
+        ],
+      },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-02 08:40 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-02 09:50 AM', status: 'Approved', comment: 'Checked and Approved.' },
+        { title: 'Assigned to Duk Sreysros', actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: '2026-12-02 10:10 AM', status: 'Pending', comment: 'Assigned PR to Procurement Officer Duk Sreysros.' },
+        { title: 'Specification Requested', actor: 'Duk Sreysros', role: 'Procurement Officer', time: '2026-12-02 11:05 AM', status: 'Pending', comment: 'Enterprise NAS Server: Please confirm required total usable TB capacity and whether 10GbE SFP+ modules should be included.' },
+      ],
+    },
+    {
+      prCode: 'PR-000095',
+      status: 'Approved',
+      sapStatus: 'Posted',
+      bu: 'OMM',
+      func: 'Operations',
+      category: 'Operations Support',
+      officer: 'Seiha Sao',
+      assignedBy: PRO_MANAGERS[1].name,
+      officerTime: '2026-12-03 09:45 AM',
+      reason: 'Warehouse barcode scanners and thermal label printers.',
+      prDate: '2026-12-03',
+      prTime: '2026-12-03 08:20 AM',
+      prApprovedTime: '2026-12-03 09:15 AM',
+      expectedDt: '2026-12-14',
+      docSuffix: '095',
+      pqCode: 'PQ-000195',
+      item: { code: 'OPS00042', name: 'Wireless Barcode Scanner', qty: 6, uom: 'Unit', unitPrice: 180, budgetCode: 'OPS-012', description: '2D rugged wireless handheld barcode scanner with cradle', remark: 'Warehouse inbound team' },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-03 08:20 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-03 09:15 AM', status: 'Approved', comment: 'Approved.' },
+        { title: 'Assigned to Seiha Sao', actor: PRO_MANAGERS[1].name, role: 'Procurement Manager', time: '2026-12-03 09:45 AM', status: 'Pending', comment: 'Assigned PR to Procurement Officer Seiha Sao.' },
+      ],
+    },
+    {
+      prCode: 'PR-000096',
+      status: 'Closed',
+      sapStatus: 'Posted',
+      bu: 'OFL',
+      func: 'Admin',
+      category: 'Office Supplies & Furniture',
+      officer: 'Boroth',
+      assignedBy: PRO_MANAGERS[0].name,
+      officerTime: '2026-12-04 10:00 AM',
+      reason: 'Ergonomic office chairs for temporary project team (closed manually).',
+      prDate: '2026-12-04',
+      prTime: '2026-12-04 08:30 AM',
+      prApprovedTime: '2026-12-04 09:20 AM',
+      expectedDt: '2026-12-15',
+      docSuffix: '096',
+      item: { code: 'ADM00019', name: 'Ergonomic Mesh Chair', qty: 5, uom: 'Unit', unitPrice: 165, budgetCode: 'ADM-004', description: 'High-back ergonomic office chair with lumbar support', remark: 'Reallocated from existing stock' },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-04 08:30 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-04 09:20 AM', status: 'Approved', comment: 'Approved.' },
+        { title: 'Assigned to Boroth', actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: '2026-12-04 10:00 AM', status: 'Pending', comment: 'Assigned PR to Procurement Officer Boroth.' },
+        { title: 'PR Closed', actor: 'Boroth', role: 'Procurement Officer', time: '2026-12-05 03:20 PM', status: 'Closed', comment: 'Closed manually after stock reallocation.' },
+      ],
+    },
+    {
+      prCode: 'PR-000097',
+      status: 'Rejected',
+      sapStatus: 'Blank',
+      bu: 'OFL',
+      func: 'IT',
+      category: 'IT Infrastructure & Software',
+      officer: '',
+      assignedBy: '',
+      officerTime: '',
+      reason: 'Additional tablet devices for field survey.',
+      prDate: '2026-12-05',
+      prTime: '2026-12-05 09:00 AM',
+      prApprovedTime: '',
+      expectedDt: '2026-12-18',
+      docSuffix: '',
+      item: { code: 'IT000077', name: 'Android Field Tablet', qty: 4, uom: 'Unit', unitPrice: 320, budgetCode: 'IT-CCP01', description: '11-inch rugged tablet with LTE support', remark: 'Out of Q4 budget' },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-05 09:00 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Rejected', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-05 02:15 PM', status: 'Rejected', comment: 'Deferred to next quarter budget cycle.' },
+      ],
+    },
+    {
+      prCode: 'PR-000098',
+      formNo: 'Drafted',
+      status: 'Drafted',
+      sapStatus: 'Blank',
+      bu: 'OFL',
+      func: 'Admin',
+      category: 'Office Supplies & Furniture',
+      officer: '',
+      assignedBy: '',
+      officerTime: '',
+      reason: 'Draft request for Q1 stationery and printer toner replenishment.',
+      prDate: '2026-12-06',
+      prTime: '-',
+      prApprovedTime: '',
+      expectedDt: '2026-12-22',
+      docSuffix: '',
+      item: { code: 'ADM00005', name: 'Laser Printer Toner Cartridge', qty: 10, uom: 'Box', unitPrice: 65, budgetCode: 'ADM-004', description: 'Black high-yield toner cartridge', remark: 'Draft in progress' },
+      activities: [],
+    },
+    {
+      prCode: 'PR-000099',
+      status: 'Approved',
+      sapStatus: 'Posted',
+      bu: 'OFL',
+      func: 'IT',
+      category: 'IT Infrastructure & Software',
+      officer: 'Duk Sreysros',
+      assignedBy: PRO_MANAGERS[0].name,
+      officerTime: '2026-12-07 09:30 AM',
+      reason: 'Network switch upgrade for branch server room (PO awaiting approval).',
+      prDate: '2026-12-07',
+      prTime: '2026-12-07 08:15 AM',
+      prApprovedTime: '2026-12-07 09:00 AM',
+      expectedDt: '2026-12-24',
+      docSuffix: '099',
+      pqCode: 'PQ-000199',
+      pqStatus: 'Selected',
+      paCode: 'PA-000199',
+      poCode: 'PO-000199',
+      item: { code: 'IT000099', name: '24-Port Gigabit Managed Switch', qty: 3, uom: 'Unit', unitPrice: 420, budgetCode: 'IT-CCP01', description: 'Layer-2+ PoE+ managed rackmount network switch', remark: 'Branch server rack' },
+      activities: [
+        { title: 'PR Created', actor: req.name, role: req.role, time: '2026-12-07 08:15 AM', status: null, comment: 'Submitted purchase requisition.' },
+        { title: 'PR Approved', actor: 'Kauv Seth Pisal', role: 'Function Manager', time: '2026-12-07 09:00 AM', status: 'Approved', comment: 'Checked and Approved.' },
+        { title: 'Assigned to Duk Sreysros', actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: '2026-12-07 09:30 AM', status: 'Pending', comment: 'Assigned PR to Procurement Officer Duk Sreysros.' },
+      ],
+    },
+  ];
+
+  requesterDemoSpecs.forEach((ds) => {
+    const total = ds.item.qty * ds.item.unitPrice;
+    if (!data.prs.some((p) => p.id === ds.prCode || p.code === ds.prCode)) {
+      data.prs.unshift({
+        id: ds.prCode,
+        code: ds.prCode,
+        formNo: ds.formNo || ds.prCode,
+        requester: req.name,
+        requesterId: req.id,
+        requesterRole: req.role,
+        requesterFunc: req.func,
+        requesterPhone: req.phone,
+        bu: ds.bu,
+        func: ds.func,
+        expectedDt: ds.expectedDt,
+        reason: ds.reason,
+        remark: ds.item.remark || '',
+        budgetCodeRequired: true,
+        srv: false,
+        mode: 'Item',
+        status: ds.status,
+        totalAmount: total,
+        requestedDate: ds.prDate,
+        requestedDateTime: ds.prTime,
+        docNum: ds.docSuffix ? `260000${ds.docSuffix}` : '',
+        postedDt: ds.prApprovedTime || '',
+        sapStatus: ds.sapStatus,
+        claimedBy: null,
+        assignedTo: 'Kauv Seth Pisal',
+        assignedOfficer: ds.officer,
+        assignedBy: ds.assignedBy,
+        assignedOfficerDate: ds.officerTime,
+        managerSeen: true,
+        officerSeen: true,
+        category: ds.category,
+        taskStartedDate: ds.prTime === '-' ? ds.prDate : ds.prTime,
+        taskEndDate: ds.prApprovedTime || ds.prDate,
+        items: [{ id: `${ds.prCode}-i1`, ...ds.item }],
+        activities: ds.activities,
+        attachments: ds.status === 'Drafted' ? [] : [{ name: 'Dummy_Document.pdf', size: '1.2 MB', uploadedAt: ds.prTime }],
+      });
+    }
+    if (ds.pqCode && !data.pqs.some((q) => q.id === ds.pqCode || q.quoteNo === ds.pqCode)) {
+      const v = VENDORS[2] || VENDORS[0];
+      data.pqs.unshift({
+        id: ds.pqCode,
+        quoteNo: ds.pqCode,
+        quoteOrder: '1st Offer',
+        quoteGroupId: `grp-${ds.prCode.toLowerCase()}`,
+        source: ds.prCode,
+        company: ds.bu,
+        vendorId: v.id,
+        vendorName: v.name,
+        vendorType: v.type,
+        preVendor: false,
+        vendorRef: `QTN-2026-${ds.docSuffix}`,
+        currency: 'USD',
+        issuedDate: '2026-12-04',
+        validUntil: ds.expectedDt,
+        paymentTerm: 'Net 30',
+        srv: false,
+        mode: 'Item',
+        category: ds.category,
+        amountDue: total,
+        createdBy: ds.officer,
+        status: ds.pqStatus || 'In Progress',
+        items: [{ id: `${ds.pqCode}-i1`, code: ds.item.code, name: ds.item.name, qty: ds.item.qty, uom: ds.item.uom, unitPrice: ds.item.unitPrice, discountPct: 0, vatPct: 0, total, description: ds.item.description }],
+        activities: [{ title: 'Quotation Created', actor: ds.officer, role: 'Procurement Officer', time: '2026-12-04 11:00 AM', status: ds.pqStatus || 'In Progress', comment: 'Quotation opened for vendor comparison.' }],
+        attachments: [],
+      });
+    }
+    if (ds.paCode && !data.pas.some((a) => a.id === ds.paCode || a.code === ds.paCode)) {
+      const v = VENDORS[2] || VENDORS[0];
+      data.pas.unshift({
+        id: ds.paCode,
+        code: ds.paCode,
+        formNo: ds.paCode,
+        prSource: ds.prCode,
+        company: ds.bu,
+        chosenVendor: v.name,
+        chosenPq: ds.pqCode,
+        totalPrice: total,
+        srv: false,
+        justification: 'Best price and lead time.',
+        createDate: '2026-12-08',
+        expectedDate: ds.expectedDt,
+        createdBy: ds.officer,
+        assignedTo: PRO_MANAGERS[0].name,
+        status: 'Approved',
+        summaryItems: [{ code: ds.item.code, name: ds.item.name, qty: ds.item.qty, uom: ds.item.uom, unitPrice: ds.item.unitPrice, description: ds.item.description, source: ds.prCode }],
+        activities: [{ title: 'PA Approved', actor: PRO_MANAGERS[0].name, role: 'Procurement Manager', time: '2026-12-08 02:00 PM', status: 'Approved', comment: 'Approved for PO creation.' }],
+        attachments: [],
+      });
+    }
+    if (ds.poCode && !data.pos.some((o) => o.id === ds.poCode || o.formNo === ds.poCode)) {
+      const v = VENDORS[2] || VENDORS[0];
+      data.pos.unshift({
+        id: ds.poCode,
+        formNo: ds.poCode,
+        code: ds.poCode,
+        createdDate: '2026-12-09',
+        expectedDate: ds.expectedDt,
+        deliveryDate: ds.expectedDt,
+        requestedDate: ds.prDate,
+        docNum: '',
+        postedDt: '',
+        sapStatus: 'Blank',
+        company: ds.bu,
+        vendorId: v.id,
+        vendorType: v.type,
+        chosenVendor: v.name,
+        vendorContact: v.contact,
+        phone1: v.phone1,
+        phone2: v.phone2,
+        email: v.email,
+        address: v.address,
+        vendorRef: `QTN-2026-${ds.docSuffix}`,
+        payToName: v.name,
+        payToAddress: v.address,
+        shipToLabel: 'Head Office',
+        shipToAddress: SHIP_TO_PRESETS[0].address,
+        paymentTerm: 'Net 30',
+        srv: false,
+        mode: 'Item',
+        paymentDue: total,
+        subTotalDue: total,
+        discountPct: 0,
+        discountAmt: 0,
+        vatPct: 0,
+        vatAmt: 0,
+        totalPrice: total,
+        requester: req.name,
+        requesterId: req.id,
+        requesterRole: req.role,
+        requesterFunc: req.func,
+        requesterPhone: req.phone,
+        prSource: ds.prCode,
+        chosenPq: ds.pqCode,
+        linkedPaId: ds.paCode,
+        paSource: ds.paCode,
+        createdBy: ds.officer,
+        status: 'Pending',
+        claimedBy: null,
+        assignedTo: 'Kauv Seth Pisal',
+        remark: 'PO submitted and awaiting Function Manager approval.',
+        proManager: PRO_MANAGERS[0],
+        changeHistory: [],
+        items: [{ id: `${ds.poCode}-i1`, code: ds.item.code, name: ds.item.name, qty: ds.item.qty, uom: ds.item.uom, unitPrice: ds.item.unitPrice, budgetCode: ds.item.budgetCode, description: ds.item.description, source: ds.prCode, chosenPq: ds.pqCode }],
+        activities: [{ title: 'PO Submitted', actor: ds.officer, role: 'Procurement Officer', time: '2026-12-09 10:15 AM', status: 'Pending', comment: 'Submitted PO for approval.' }],
         attachments: [],
       });
     }
@@ -1405,7 +1752,7 @@ export function ensureFlowLinkageConsistency(data) {
     }
     if (!pr.assignedOfficer) {
       pr.assignedOfficer = PROCUREMENT_OFFICERS[0];
-      pr.assignedBy = pr.assignedBy || 'Chann Vicheka';
+      pr.assignedBy = pr.assignedBy || PRO_MANAGERS[0].name;
       pr.assignedOfficerDate = pr.assignedOfficerDate || `${pr.requestedDate || '2026-11-10'} 09:35 AM`;
     }
     return pr;
@@ -1646,5 +1993,85 @@ export function ensureFlowLinkageConsistency(data) {
     }
   }
 
+  syncAutoClosePRs(data, { usePoTime: true });
   return data;
+}
+
+const ISSUED_PO_STATUSES = new Set(['Approved', 'Issued', 'Closed']);
+
+function prAndPoItemMatch(prIt, poIt) {
+  if (!prIt || !poIt) return false;
+  if (prIt.code && poIt.code && prIt.code === poIt.code) return true;
+  return String(prIt.name || '').trim().toLowerCase() === String(poIt.name || '').trim().toLowerCase();
+}
+
+/**
+ * Reconciles Approved PRs against Issued/Approved POs.
+ * Marks PR items closed once issued PO quantities cover requested quantities,
+ * and automatically transitions the PR to 'Closed' when all items are fulfilled/closed.
+ * Returns an array of newly auto-closed PR records.
+ */
+export function syncAutoClosePRs(data, { usePoTime = false, time = '', actor = 'System', role = 'Auto-Close' } = {}) {
+  const closedPrs = [];
+  if (!data || !Array.isArray(data.prs) || !Array.isArray(data.pos)) return closedPrs;
+
+  const issuedPos = data.pos.filter((po) => ISSUED_PO_STATUSES.has(po.status));
+
+  data.prs.forEach((pr) => {
+    if (!pr || pr.status !== 'Approved' || !Array.isArray(pr.items) || pr.items.length === 0) return;
+
+    const posForPr = issuedPos.filter(
+      (po) => po.prSource === pr.code || (po.items || []).some((oi) => oi.source === pr.code)
+    );
+    if (posForPr.length === 0 && !pr.items.every((it) => Boolean(it.closed))) return;
+
+    const matchedPoCodes = new Set();
+    let latestPoTime = '';
+
+    pr.items.forEach((it) => {
+      const requestedQty = Number(it.qty || 0);
+      if (requestedQty <= 0) return;
+
+      let issuedQty = 0;
+      posForPr.forEach((po) => {
+        const matchedItems = (po.items || []).filter(
+          (oi) => ((!oi.source && po.prSource === pr.code) || oi.source === pr.code) && prAndPoItemMatch(it, oi)
+        );
+        if (matchedItems.length > 0) {
+          matchedPoCodes.add(po.code);
+          if (po.postedDt || po.createdDate) latestPoTime = po.postedDt || `${po.createdDate} 04:00 PM`;
+          issuedQty += matchedItems.reduce((s, oi) => s + Number(oi.qty || 0), 0);
+        }
+      });
+
+      if (!it.closed && issuedQty >= requestedQty) {
+        const closeTime = usePoTime ? latestPoTime || `${pr.requestedDate || '2026-11-30'} 04:00 PM` : time;
+        it.closed = true;
+        it.autoClosedByPO = true;
+        it.closedBy = actor;
+        if (closeTime) it.closedAt = closeTime;
+      }
+    });
+
+    const allClosed = pr.items.length > 0 && pr.items.every((it) => Boolean(it.closed));
+    if (allClosed && pr.status === 'Approved') {
+      const poList = [...matchedPoCodes];
+      const closeTime = usePoTime ? latestPoTime || `${pr.requestedDate || '2026-11-30'} 04:00 PM` : time;
+      pr.status = 'Closed';
+      pr.activities = pr.activities || [];
+      pr.activities.push({
+        title: 'PR Closed',
+        actor,
+        role,
+        time: closeTime,
+        status: 'Closed',
+        comment: poList.length
+          ? `Automatically closed — requested quantities fulfilled by ${poList.join(', ')}.`
+          : 'All items fulfilled or closed; Purchase Requisition closed.',
+      });
+      closedPrs.push({ pr, poCodes: poList });
+    }
+  });
+
+  return closedPrs;
 }

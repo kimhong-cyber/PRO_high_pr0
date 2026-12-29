@@ -17,6 +17,10 @@ import {
   renderStatusTabs,
   renderTableTopBar,
   renderDataTable,
+  renderSearchBox,
+  compareByCodeSequence,
+  renderScopeRadioGroup,
+  renderResetFiltersBtn,
 } from '../../components/ui/DataTable.js';
 
 export function getFilteredPOs() {
@@ -70,6 +74,7 @@ export function getFilteredPOs() {
     rows.sort((a, b) => {
       const av = a[flt.sortField];
       const bv = b[flt.sortField];
+      if (flt.sortField === 'formNo') return compareByCodeSequence(a, b, 'formNo') * dir;
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
       if (typeof av === 'boolean' && typeof bv === 'boolean') return (Number(av) - Number(bv)) * dir;
       return String(av || '').localeCompare(String(bv || '')) * dir;
@@ -85,7 +90,12 @@ export function renderPOListPage() {
   const total = filtered.length;
   const start = (flt.page - 1) * flt.pageSize;
   const pageRows = filtered.slice(start, start + flt.pageSize);
-  const pendingCount = state.pos.filter((r) => r.status === 'Pending').length;
+  const pendingCount = state.pos.filter(
+    (r) =>
+      r.status === 'Pending' &&
+      (state.currentUser?.role !== 'officer' || r.createdBy === state.currentUser.name) &&
+      (!flt.myTask || r.createdBy === 'Admin Admin')
+  ).length;
   const advCount = Object.values(flt.adv || {}).filter(Boolean).length;
   const activeDrawerId = state.drawer?.kind === 'quickview' && state.drawer.module === 'po' ? state.drawer.id : null;
 
@@ -110,11 +120,7 @@ export function renderPOListPage() {
   });
 
   const stickyHtml = renderStickyListControls({
-    searchHtml: `
-      <div class="search-box">
-        <input type="text" placeholder="Search anything related to PO" value="${esc(flt.search)}" data-action="filter-search" data-mod="po" />
-        <span class="search-icon">${icon.search(14)}</span>
-      </div>`,
+    searchHtml: renderSearchBox({ placeholder: 'Search anything related to PO', value: flt.search, mod: 'po' }),
     controlsHtml: `
       ${renderAntSelect({
         id: 'po-flt-company',
@@ -147,23 +153,26 @@ export function renderPOListPage() {
       </button>`,
     clearHtml:
       flt.search || flt.company || flt.createdBy || flt.dateFrom || flt.dateTo || advCount > 0 || Object.keys(flt.colFilters || {}).length > 0
-        ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="po">Clear filters</button>`
+        ? renderResetFiltersBtn('po')
         : '',
-    statusTabsHtml: renderStatusTabs({
+    taskControlsHtml: renderScopeRadioGroup({
       mod: 'po',
-      tabs: ['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected'],
-      activeTab: flt.statusTab,
-      counts: { Pending: pendingCount },
+      value: flt.myTask ? 'myTask' : '',
+      options: [
+        { value: '', label: 'All' },
+        { value: 'myTask', label: 'My Task', iconHtml: icon.form(14) },
+      ],
     }),
     tableTopBarHtml: renderTableTopBar({
       mod: 'po',
       totalItems: total,
       flt,
-      leftHtml: `
-        <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="po">
-          ${icon.form(14)}
-          <span>My Task</span>
-        </button>`,
+      leftHtml: renderStatusTabs({
+        mod: 'po',
+        tabs: ['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected'],
+        activeTab: flt.statusTab,
+        counts: { Pending: pendingCount },
+      }),
     }),
   });
 

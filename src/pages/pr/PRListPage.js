@@ -1,6 +1,7 @@
 import { esc, icon, fmtMoney } from '../../icons.js';
-import { COMPANIES, PROCUREMENT_CATEGORIES, PROCUREMENT_OFFICERS } from '../../data/seed.js';
+import { COMPANIES, PROCUREMENT_CATEGORIES, PROCUREMENT_OFFICERS, PRO_MANAGERS } from '../../data/seed.js';
 import { state } from '../../store.js';
+import { getPRSourcingInfo } from '../../utils/prSourcing.js';
 import {
   renderCodeCell,
   renderRowRightActionsCell,
@@ -11,7 +12,7 @@ import {
   renderEmptyState,
 } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
-import { renderStickyListControls, renderStatusTabs, renderTableTopBar, renderDataTable } from '../../components/ui/DataTable.js';
+import { renderStickyListControls, renderStatusTabs, renderTableTopBar, renderDataTable, renderSearchBox, compareByCodeSequence, renderScopeRadioGroup, renderResetFiltersBtn } from '../../components/ui/DataTable.js';
 
 export function formatRelativeTimeAgo(dateStr) {
   if (!dateStr || dateStr === '-') return '';
@@ -40,6 +41,24 @@ export function formatRelativeTimeAgo(dateStr) {
   return `${years} year${years === 1 ? '' : 's'} ago`;
 }
 
+export function isPRUnstartedForOfficer(pr) {
+  if (!pr || pr.status !== 'Approved' || !pr.assignedOfficer) return false;
+  const hasPq = (state.pqs || []).some(
+    (q) =>
+      q.status !== 'Voided' &&
+      (q.source === pr.code || q.sourcePr === pr.code || (q.items || []).some((it) => it.source === pr.code))
+  );
+  if (hasPq) return false;
+  const hasPa = (state.pas || []).some(
+    (a) => a.prSource === pr.code || (a.summaryItems || []).some((it) => it.source === pr.code)
+  );
+  if (hasPa) return false;
+  const hasPo = (state.pos || []).some(
+    (o) => o.prSource === pr.code || (o.items || []).some((it) => it.source === pr.code)
+  );
+  return !hasPo;
+}
+
 export function getFilteredPRs() {
   const flt = state.listFilter.pr;
   let rows = [...state.prs];
@@ -52,7 +71,9 @@ export function getFilteredPRs() {
   } else if (curRole === 'requester') {
     rows = rows.filter((r) => r.requester === curName);
   } else if (curRole === 'officer') {
-    rows = rows.filter((r) => r.assignedOfficer === curName && r.status === 'Approved');
+    rows = flt.assignedToMe
+      ? rows.filter((r) => r.assignedOfficer === curName && isPRUnstartedForOfficer(r))
+      : rows.filter((r) => r.assignedOfficer === curName || r.requester === curName);
   }
 
   if (flt.statusTab === 'Draft') rows = rows.filter((r) => r.status === 'Drafted');
@@ -60,7 +81,7 @@ export function getFilteredPRs() {
   else if (flt.statusTab === 'Approved') rows = rows.filter((r) => r.status === 'Approved');
   else if (flt.statusTab === 'Rejected') rows = rows.filter((r) => r.status === 'Rejected');
   else if (flt.statusTab === 'Closed') rows = rows.filter((r) => r.status === 'Closed');
-  else if (flt.statusTab === 'Unassigned') rows = rows.filter((r) => r.status === 'Approved' && !r.assignedOfficer);
+  if (flt.unassignedOnly || flt.statusTab === 'Unassigned') rows = rows.filter((r) => r.status === 'Approved' && !r.assignedOfficer);
 
   const q = (flt.search || '').trim().toLowerCase();
   if (q) {
@@ -89,7 +110,12 @@ export function getFilteredPRs() {
 
   const cf = flt.colFilters || {};
   for (const [k, v] of Object.entries(cf)) {
-    if (v) rows = rows.filter((r) => String(r[k] || '') === v);
+    if (v) {
+      rows =
+        k === 'sourcingStatus'
+          ? rows.filter((r) => getPRSourcingInfo(r).label === v)
+          : rows.filter((r) => String(r[k] || '') === v);
+    }
   }
 
   if (flt.sortField && flt.sortDir) {
@@ -97,6 +123,7 @@ export function getFilteredPRs() {
     rows.sort((x, y) => {
       const vx = x[flt.sortField] ?? '';
       const vy = y[flt.sortField] ?? '';
+      if (flt.sortField === 'formNo') return compareByCodeSequence(x, y, 'formNo') * dir;
       if (flt.sortField === 'totalAmount') return (Number(vx || 0) - Number(vy || 0)) * dir;
       if (flt.sortField === 'srv') return ((vx ? 1 : 0) - (vy ? 1 : 0)) * dir;
       return String(vx).localeCompare(String(vy)) * dir;
@@ -113,9 +140,20 @@ export function renderPRListPage() {
   const curRole = state.currentUser?.role || 'admin';
   const curName = state.currentUser?.name || 'Admin Admin';
   const rows = getFilteredPRs();
-  const pendingCount = state.prs.filter(
-    (r) => r.status === 'Pending' && (curRole !== 'requester' || r.requester === curName)
-  ).length;
+  const pendingCount =
+    flt.unassignedOnly || flt.assignedToMe
+      ? 0
+      : state.prs.filter(
+          (r) =>
+            r.status === 'Pending' &&
+            (flt.myTask && curRole !== 'requester'
+              ? r.requester === curName
+              : curRole === 'requester'
+              ? r.requester === curName
+              : curRole === 'officer'
+              ? r.assignedOfficer === curName || r.requester === curName
+              : true)
+        ).length;
   const pageSize = flt.pageSize || 20;
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const curPage = Math.min(Math.max(1, flt.page), totalPages);
@@ -124,17 +162,22 @@ export function renderPRListPage() {
   const advActive = Object.values(flt.adv || {}).some(Boolean);
   const colFilterActive = Object.values(flt.colFilters || {}).some(Boolean);
   const activeDrawerId = state.drawer?.kind === 'quickview' && state.drawer.module === 'pr' ? state.drawer.id : null;
-  const showRequesterCol = curRole !== 'requester';
-  const showOfficerCol = curRole !== 'officer';
+  const showRequesterCol = true;
+  const showOfficerCol = true;
   const showCategoryCol = true;
-  const showStatusCol = curRole !== 'officer';
+  const showStatusCol = true;
+  const showSourcingCol = true;
   const unassignedCount = state.prs.filter((p) => p.status === 'Approved' && !p.assignedOfficer).length;
+  const assignedToMeCount =
+    curRole === 'officer'
+      ? state.prs.filter((p) => p.assignedOfficer === curName && isPRUnstartedForOfficer(p)).length
+      : 0;
   const prCatSelected = Array.isArray(flt.category) ? flt.category.length > 0 : Boolean(flt.category);
 
   const prTabs =
-    curRole === 'officer'
+    flt.unassignedOnly || flt.assignedToMe
       ? []
-      : curRole === 'requester'
+      : curRole === 'requester' || curRole === 'officer'
       ? ['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Closed']
       : ['All', 'Pending', 'Approved', 'Rejected', 'Closed'];
 
@@ -158,12 +201,38 @@ export function renderPRListPage() {
     `,
   });
 
+  const prScopeValue = flt.myTask
+    ? 'myTask'
+    : flt.assignedToMe
+    ? 'assignedToMe'
+    : flt.unassignedOnly
+    ? 'unassigned'
+    : '';
+  const prScopeHtml =
+    curRole === 'admin' || curRole === 'manager'
+      ? renderScopeRadioGroup({
+          mod: 'pr',
+          value: prScopeValue,
+          options: [
+            { value: '', label: 'All' },
+            { value: 'myTask', label: 'My Task', iconHtml: icon.form(14) },
+            { value: 'unassigned', label: 'Unassigned', badge: unassignedCount },
+          ],
+        })
+      : curRole === 'officer'
+      ? renderScopeRadioGroup({
+          mod: 'pr',
+          value: prScopeValue,
+          options: [
+            { value: '', label: 'All' },
+            { value: 'myTask', label: 'My Task', iconHtml: icon.form(14) },
+            { value: 'assignedToMe', label: 'Assigned to Me', iconHtml: icon.user(14), badge: assignedToMeCount },
+          ],
+        })
+      : '';
+
   const stickyControlsHtml = renderStickyListControls({
-    searchHtml: `
-      <div class="search-box">
-        <input type="text" placeholder="Search anything related to PR" value="${esc(flt.search)}" data-action="filter-search" data-mod="pr" />
-        <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
-      </div>`,
+    searchHtml: renderSearchBox({ placeholder: 'Search anything related to PR', value: flt.search, mod: 'pr' }),
     controlsHtml: `
       ${renderAntSelect({
         id: 'pr-flt-company',
@@ -211,33 +280,16 @@ export function renderPRListPage() {
       </button>`,
     clearHtml:
       flt.search || flt.company || flt.officer || prCatSelected || flt.dateFrom || flt.dateTo || advActive || colFilterActive
-        ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pr">Clear filters</button>`
+        ? renderResetFiltersBtn('pr')
         : '',
-    statusTabsHtml: prTabs.length
-      ? renderStatusTabs({ mod: 'pr', tabs: prTabs, activeTab: flt.statusTab, counts: { Pending: pendingCount } })
-      : '',
+    taskControlsHtml: prScopeHtml,
     tableTopBarHtml: renderTableTopBar({
       mod: 'pr',
       totalItems: rows.length,
       flt,
-      leftHtml:
-        curRole === 'admin' || curRole === 'manager'
-          ? `<div class="task-btn-group">
-              <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
-                ${icon.form(14)}
-                <span>My Task</span>
-              </button>
-              <button class="btn adv-filter-btn my-task-btn ${flt.statusTab === 'Unassigned' ? 'is-active' : ''}" data-action="status-tab" data-mod="pr" data-tab="${flt.statusTab === 'Unassigned' ? 'All' : 'Unassigned'}">
-                <span>Unassigned</span>
-                ${unassignedCount > 0 ? `<span class="tab-badge">${unassignedCount}</span>` : ''}
-              </button>
-            </div>`
-          : curRole === 'officer'
-          ? `<button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pr">
-              ${icon.form(14)}
-              <span>My Task</span>
-            </button>`
-          : '<span></span>',
+      leftHtml: prTabs.length
+        ? renderStatusTabs({ mod: 'pr', tabs: prTabs, activeTab: flt.statusTab, counts: { Pending: pendingCount } })
+        : '<span></span>',
     }),
   });
 
@@ -248,6 +300,7 @@ export function renderPRListPage() {
       <col style="width:350px" />
       ${showOfficerCol ? '<col style="width:172px" />' : ''}
       ${showStatusCol ? '<col style="width:116px" />' : ''}
+      ${showSourcingCol ? '<col style="width:186px" />' : ''}
       <col style="width:62px" />
       ${showCategoryCol ? `<col style="width:${Math.min(245, Math.max(105, Math.round(Math.max(8, ...pageRows.map((r) => String(r.category || '-').length)) * 7.8 + 34)))}px" />` : ''}
       <col style="width:128px" />
@@ -265,6 +318,7 @@ export function renderPRListPage() {
       <th>Summary</th>
       ${showOfficerCol ? `<th>${renderFilterHeader('pr', 'assignedOfficer', 'Procurement Officer')}</th>` : ''}
       ${showStatusCol ? `<th>${renderFilterHeader('pr', 'status', 'PR Status')}</th>` : ''}
+      ${showSourcingCol ? `<th>${renderFilterHeader('pr', 'sourcingStatus', 'Sourcing Status')}</th>` : ''}
       <th>BU</th>
       ${showCategoryCol ? `<th>${renderFilterHeader('pr', 'category', 'Category')}</th>` : ''}
       <th>${renderSortHeader('pr', 'totalAmount', 'Total Amount', { align: 'right' })}</th>
@@ -277,7 +331,7 @@ export function renderPRListPage() {
 
   const bodyHtml =
     pageRows.length === 0
-      ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0)}" style="padding:0">${renderEmptyState(
+      ? `<tr><td colspan="${9 + (showRequesterCol ? 1 : 0) + (showOfficerCol ? 1 : 0) + (showCategoryCol ? 1 : 0) + (showStatusCol ? 1 : 0) + (showSourcingCol ? 1 : 0)}" style="padding:0">${renderEmptyState(
           flt.myTask ? 'No Purchase Requisition create in your task yet.' : 'No Purchase Requisition records match your filter.',
           {
             compact: true,
@@ -294,17 +348,17 @@ export function renderPRListPage() {
               <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
                 <td class="col-frozen-2">${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
                 ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
-                <td title="${esc(r.reason || '')}">${esc(r.reason || '-')}</td>
+                <td class="cell-muted" title="${esc(r.reason || '')}">${esc(r.reason || '-')}</td>
                 ${
                   showOfficerCol
                     ? `<td data-stop-row="true">
                         ${
                           r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Drafted'
-                            ? `<span style="color:rgba(0,0,0,0.45)">N/A</span>`
+                            ? `<span style="color:rgba(0,0,0,0.45)">No Assigned</span>`
                             : r.status === 'Approved' && (curRole === 'admin' || curRole === 'manager')
                             ? r.assignedOfficer
                               ? `<button type="button" class="btn btn-text" style="padding:0;height:auto;min-height:22px;gap:0;font-size:14px;line-height:22px;display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--color-text)" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
-                                  <span class="cell-stack"><span class="cell-stack-main">${esc(r.assignedOfficer)}</span><span class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</span></span>
+                                  <span class="cell-stack"><span class="cell-stack-main">${esc(r.assignedOfficer)}</span><span class="cell-stack-sub">Assigned by ${esc(r.assignedBy || PRO_MANAGERS[0].name)}</span></span>
                                 </button>`
                               : `<button type="button" class="assign-officer-btn" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">
                                   ${icon.form(12)}
@@ -313,13 +367,22 @@ export function renderPRListPage() {
                             : r.assignedOfficer
                             ? curRole === 'requester'
                               ? `<span>${esc(r.assignedOfficer)}</span>`
-                              : `<div class="cell-stack"><div class="cell-stack-main">${esc(r.assignedOfficer)}</div><div class="cell-stack-sub">Assigned by ${esc(r.assignedBy || 'Chann Vicheka')}</div></div>`
+                              : `<div class="cell-stack"><div class="cell-stack-main">${esc(r.assignedOfficer)}</div><div class="cell-stack-sub">Assigned by ${esc(r.assignedBy || PRO_MANAGERS[0].name)}</div></div>`
                             : `<span style="color:rgba(0,0,0,0.45)">Pending Assignment</span>`
                         }
                       </td>`
                     : ''
                 }
                 ${showStatusCol ? `<td>${renderStatusDot(r.status)}</td>` : ''}
+                ${
+                  showSourcingCol
+                    ? `<td>${(() => {
+                        const info = getPRSourcingInfo(r);
+                        if (info.muted) return `<span class="status-dot-wrap"><span class="status-dot dot-gray"></span><span class="text-status-gray">${esc(info.label)}</span></span>`;
+                        return renderStatusDot(info.label, info.dotColor, { blackText: true });
+                      })()}</td>`
+                    : ''
+                }
                 <td>${esc(r.bu)}</td>
                 ${showCategoryCol ? `<td title="${esc(r.category || '-')}"><strong style="font-weight:600">${esc(r.category || '-')}</strong></td>` : ''}
                 <td class="cell-amount">${fmtMoney(r.totalAmount, true)}</td>
@@ -335,7 +398,7 @@ export function renderPRListPage() {
                   <div class="sap-cell">
                     ${
                       r.status === 'Pending' || r.status === 'Drafted' || r.status === 'Rejected'
-                        ? `<span style="color:rgba(0,0,0,0.45)">N/A</span>`
+                        ? `<span class="status-dot-wrap"><span class="status-dot dot-gray"></span><span class="text-status-gray">Not Posted</span></span>`
                         : r.sapStatus === 'Posted'
                         ? renderStatusDot('Posted', null, { blackText: true })
                         : r.sapStatus === 'Failed'

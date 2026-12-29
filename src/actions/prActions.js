@@ -15,6 +15,8 @@ import {
   proposePR,
   rejectPR,
   closePRItem,
+  addPRItemSpecRequest,
+  answerPRItemSpecRequest,
 } from '../store.js';
 import { ensurePRFormState } from '../pages/pr/PRFormPage.js';
 
@@ -40,7 +42,7 @@ export function handlePRAction(act, target, e) {
     case 'pr-submit-assign-officer':
       if (state.modal?.type === 'pr-assign-officer') {
         const id = target.getAttribute('data-id');
-        assignPROfficer(id, state.modal.selectedOfficer || 'Kong Seyha');
+        assignPROfficer(id, state.modal.selectedOfficer || 'Duk Sreysros');
         state.modal = null;
         notify();
       }
@@ -333,6 +335,63 @@ export function handlePRAction(act, target, e) {
         okText: 'Unclaim',
         onOk: () => unclaimPR(id),
       };
+      notify();
+      return true;
+    }
+
+    case 'pr-open-item-menu': {
+      e.stopPropagation();
+      const id = target.getAttribute('data-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      const rect = target.getBoundingClientRect();
+      state.colFilterMenu = null;
+      state.advFilterMenu = null;
+      state.selectMenu = null;
+      state.dateRangeMenu = null;
+      if (state.rowMenu && state.rowMenu.module === 'pr-item' && state.rowMenu.id === id && state.rowMenu.idx === idx) {
+        state.rowMenu = null;
+      } else {
+        state.rowMenu = { module: 'pr-item', id, idx, x: rect.right - 185, y: rect.bottom + 4 };
+      }
+      notify();
+      return true;
+    }
+
+    case 'pr-open-spec-modal': {
+      const id = target.getAttribute('data-id');
+      const idx = Number(target.getAttribute('data-idx'));
+      state.rowMenu = null;
+      state.modal = { type: 'pr-item-spec', id, idx, note: '', files: [] };
+      notify();
+      return true;
+    }
+
+    case 'pr-spec-remove-file': {
+      const fIdx = Number(target.getAttribute('data-idx'));
+      if (state.modal?.type === 'pr-item-spec' && Array.isArray(state.modal.files)) {
+        state.modal.files.splice(fIdx, 1);
+        notify();
+      }
+      return true;
+    }
+
+    case 'pr-submit-spec': {
+      const m = state.modal;
+      if (!m || m.type !== 'pr-item-spec') return true;
+      if (!(m.note || '').trim()) {
+        addToast({
+          title: 'Details Required',
+          message: state.currentUser?.role === 'requester' ? 'Please enter your response details.' : 'Please describe what specification is needed from the requester.',
+          type: 'error',
+        });
+        return true;
+      }
+      if (state.currentUser?.role === 'requester') {
+        answerPRItemSpecRequest(m.id, m.idx, m.note, m.files || []);
+      } else {
+        addPRItemSpecRequest(m.id, m.idx, m.note, m.files || []);
+      }
+      state.modal = null;
       notify();
       return true;
     }

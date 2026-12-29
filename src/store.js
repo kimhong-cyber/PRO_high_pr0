@@ -1,4 +1,4 @@
-import { buildSeedData, ensureCompletedFlowDemoData, PRO_MANAGERS, PROCUREMENT_OFFICERS, CATALOG_ITEMS } from './data/seed.js';
+import { buildSeedData, ensureCompletedFlowDemoData, syncAutoClosePRs, PRO_MANAGERS, PROCUREMENT_OFFICERS, CATALOG_ITEMS } from './data/seed.js';
 import { nowTimestamp, todayDate } from './icons.js';
 
 const STORAGE_KEY = 'ies_pro_prototype_v1';
@@ -9,10 +9,12 @@ function loadPersisted() {
     if (raw) {
       const parsed = JSON.parse(
         raw
-          .replace(/Hongch(?:uo|ou)n Naron/g, 'Kong Seyha')
-          .replace(/Sokhom Hay/g, 'Meas Sokha')
-          .replace(/Thol Khom/g, 'Chann Vicheka')
-          .replace(/Pheun Reach/g, 'Nhem Sophea')
+          .replace(/Kong Seyha|Hongch(?:uo|ou)n Naron/g, 'Duk Sreysros')
+          .replace(/Dav Lina/g, 'Seiha Sao')
+          .replace(/Um Phanith/g, 'Boroth')
+          .replace(/Meas Sokha|Sokhom Hay/g, 'Kim Mara')
+          .replace(/Chann Vicheka|Thol Khom/g, 'Linh Thom')
+          .replace(/Nhem Sophea|Pheun Reach/g, 'Thai Rithy')
       );
       if (parsed && Array.isArray(parsed.prs) && Array.isArray(parsed.pqs) && Array.isArray(parsed.pas)) {
         if (!Array.isArray(parsed.pos) || parsed.pos.length === 0) {
@@ -39,11 +41,11 @@ function loadPersisted() {
             pr.postedDt = '';
           } else if (pr.assignedOfficer === undefined) {
             pr.assignedOfficer = idx % 4 === 0 ? '' : PROCUREMENT_OFFICERS[idx % PROCUREMENT_OFFICERS.length];
-            pr.assignedBy = pr.assignedOfficer ? 'Chann Vicheka' : '';
+            pr.assignedBy = pr.assignedOfficer ? PRO_MANAGERS[0].name : '';
             pr.assignedOfficerDate = pr.assignedOfficer ? `${pr.requestedDate || '2026-11-10'} 09:35:10` : '';
           } else if (pr.assignedOfficer && !pr.assignedBy) {
             const assignAct = (pr.activities || []).slice().reverse().find((a) => String(a.title || '').startsWith('Assigned to '));
-            pr.assignedBy = assignAct?.actor || 'Chann Vicheka';
+            pr.assignedBy = assignAct?.actor || PRO_MANAGERS[0].name;
           }
           if (pr.managerSeen === undefined) {
             pr.managerSeen = Boolean(pr.assignedOfficer) || !canHaveOfficer;
@@ -83,6 +85,7 @@ function createDefaultListFilters() {
       dateFrom: '',
       dateTo: '',
       myTask: false,
+      assignedToMe: false,
       adv: { requester: '', company: '', func: '', mode: '', reqDateFrom: '', reqDateTo: '', prStatus: '', sapStatus: '' },
       colFilters: {},
       sortField: '',
@@ -101,6 +104,7 @@ function createDefaultListFilters() {
       dateFrom: '',
       dateTo: '',
       myTask: false,
+      assignedToMe: false,
       adv: { vendor: '', vendorType: '', source: '', company: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -118,6 +122,7 @@ function createDefaultListFilters() {
       dateFrom: '',
       dateTo: '',
       myTask: false,
+      assignedToMe: false,
       adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -134,6 +139,7 @@ function createDefaultListFilters() {
       dateFrom: '',
       dateTo: '',
       myTask: false,
+      assignedToMe: false,
       adv: { vendor: '', mode: '', prSource: '', createdBy: '', status: '', dateFrom: '', dateTo: '' },
       colFilters: {},
       sortField: '',
@@ -564,6 +570,7 @@ export function setCurrentUser(user) {
   state.listFilter.pr.page = 1;
   state.listFilter.pr.statusTab = 'All';
   state.listFilter.pr.myTask = false;
+  state.listFilter.pr.assignedToMe = false;
   notify();
 }
 
@@ -588,15 +595,16 @@ export function markPROfficerSeen(prId) {
 export function assignPROfficer(prId, officerName) {
   const pr = state.prs.find((p) => p.id === prId);
   if (!pr) return;
+  const mgrName = state.currentUser?.role === 'manager' ? state.currentUser.name : PRO_MANAGERS[0].name;
   pr.assignedOfficer = officerName || '';
-  pr.assignedBy = officerName ? (state.currentUser?.name || 'Chann Vicheka') : '';
+  pr.assignedBy = officerName ? mgrName : '';
   pr.assignedOfficerDate = officerName ? nowTimestamp() : '';
   pr.managerSeen = true;
   pr.officerSeen = false;
   if (officerName) {
     pr.activities.push({
       title: `Assigned to ${officerName}`,
-      actor: state.currentUser?.name || 'Chann Vicheka',
+      actor: mgrName,
       role: 'Procurement Manager',
       time: nowTimestamp(),
       status: 'Pending',
@@ -702,28 +710,29 @@ export function closePRItem(prId, idx) {
     status: 'Closed',
     comment: `Closed item "${it.name}" (actual purchased amount is under requested amount).`,
   });
-  const allClosed = pr.items.length > 0 && pr.items.every((x) => Boolean(x.closed));
-  if (allClosed && pr.status === 'Approved') {
-    pr.status = 'Closed';
-    pr.activities.push({
-      title: 'PR Closed',
-      actor,
-      role,
-      time,
-      status: 'Closed',
-      comment: 'All items closed; Purchase Requisition closed.',
-    });
-  }
+  const extraAutoClosed = syncAutoClosePRs(state, { time, actor: 'System', role: 'Auto-Close' });
+  const prAutoClosed = pr.status === 'Closed';
   persist();
   notify();
   addToast({
-    title: allClosed ? `${pr.code} Closed` : 'Item Closed',
-    message: allClosed
-      ? `Closed "${it.name}" — all items are closed, so ${pr.code} is now Closed.`
+    title: prAutoClosed ? `${pr.code} Closed` : 'Item Closed',
+    message: prAutoClosed
+      ? `Closed "${it.name}" — all remaining items are fulfilled or closed, so ${pr.code} is now Closed.`
       : `Closed item "${it.name}" in ${pr.code}.`,
     linkModule: 'pr',
     linkId: pr.id,
     type: 'info',
+  });
+  extraAutoClosed.forEach((entry) => {
+    if (entry.pr.id !== pr.id) {
+      addToast({
+        title: `${entry.pr.code} Auto-Closed`,
+        message: `${entry.pr.code} automatically closed — requested quantities fulfilled by ${entry.poCodes.join(', ')}.`,
+        linkModule: 'pr',
+        linkId: entry.pr.id,
+        type: 'info',
+      });
+    }
   });
 }
 
@@ -754,6 +763,110 @@ export function closePR(prId) {
     linkModule: 'pr',
     linkId: pr.id,
     type: 'info',
+  });
+}
+
+export function addPRItemSpecRequest(prId, idx, note, files = []) {
+  const pr = state.prs.find((p) => p.id === prId);
+  const it = pr?.items?.[idx];
+  if (!pr || !it) return;
+  const time = nowTimestamp();
+  const curRole = state.currentUser?.role || 'admin';
+  const actor = state.currentUser?.name || 'Duk Sreysros';
+  const role =
+    curRole === 'manager'
+      ? 'Procurement Manager'
+      : curRole === 'officer'
+      ? 'Procurement Officer'
+      : 'Admin';
+  it.specRequests = it.specRequests || [];
+  it.specRequests.push({
+    id: `spec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    requestedBy: actor,
+    requestedRole: role,
+    requestedAt: time,
+    requestNote: (note || '').trim(),
+    requestFiles: [...(files || [])],
+    status: 'Pending',
+    answerNote: '',
+    answeredBy: '',
+    answeredAt: '',
+    answerFiles: [],
+  });
+  if (files?.length) {
+    pr.attachments = pr.attachments || [];
+    pr.attachments.push(...files);
+  }
+  pr.activities = pr.activities || [];
+  pr.activities.push({
+    title: 'Specification Requested',
+    actor,
+    role,
+    time,
+    status: 'Pending',
+    comment: `${it.name}: ${(note || '').trim()}`,
+  });
+  persist();
+  notify();
+  addToast({
+    title: 'Specification Requested',
+    message: `Sent specification request for "${it.name}" to the requester.`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'info',
+  });
+}
+
+export function answerPRItemSpecRequest(prId, idx, note, files = []) {
+  const pr = state.prs.find((p) => p.id === prId);
+  const it = pr?.items?.[idx];
+  if (!pr || !it) return;
+  const time = nowTimestamp();
+  const actor = state.currentUser?.name || pr.requester || 'Requester';
+  const role = state.currentUser?.label || 'Requester';
+  it.specRequests = it.specRequests || [];
+  const pending = [...it.specRequests].reverse().find((s) => s.status === 'Pending');
+  if (pending) {
+    pending.status = 'Answered';
+    pending.answeredBy = actor;
+    pending.answeredAt = time;
+    pending.answerNote = (note || '').trim();
+    pending.answerFiles = [...(files || [])];
+  } else {
+    it.specRequests.push({
+      id: `spec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      requestedBy: pr.assignedOfficer || 'Duk Sreysros',
+      requestedAt: time,
+      requestNote: '',
+      requestFiles: [],
+      status: 'Answered',
+      answerNote: (note || '').trim(),
+      answeredBy: actor,
+      answeredAt: time,
+      answerFiles: [...(files || [])],
+    });
+  }
+  if (files?.length) {
+    pr.attachments = pr.attachments || [];
+    pr.attachments.push(...files);
+  }
+  pr.activities = pr.activities || [];
+  pr.activities.push({
+    title: 'Specification Provided',
+    actor,
+    role,
+    time,
+    status: 'Approved',
+    comment: `${it.name}: ${(note || '').trim()}`,
+  });
+  persist();
+  notify();
+  addToast({
+    title: 'Specification Submitted',
+    message: `Submitted specification response for "${it.name}".`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'success',
   });
 }
 
@@ -1454,21 +1567,32 @@ export function approvePO(poId, comment, files = [], edits = null) {
   }
   po.status = 'Approved';
   po.claimedBy = null;
+  const approvedTime = nowTimestamp();
   po.activities.push({
     title: 'DMD (Approve / Edit PO)',
     actor: 'Admin Admin',
     role: 'Approver',
-    time: nowTimestamp(),
+    time: approvedTime,
     status: 'Approved',
     comment: comment || 'Check and Approved',
   });
   if (files.length) po.attachments.push(...files);
+  const autoClosed = syncAutoClosePRs(state, { time: approvedTime, actor: 'System', role: 'Auto-Close' });
   persist();
   addToast({
     title: `${po.code} Approved`,
     message: `${po.code} has been approved.`,
     linkModule: 'po',
     linkId: po.id,
+  });
+  autoClosed.forEach(({ pr, poCodes }) => {
+    addToast({
+      title: `${pr.code} Auto-Closed`,
+      message: `${pr.code} automatically closed — requested quantities fulfilled by ${poCodes.join(', ')}.`,
+      linkModule: 'pr',
+      linkId: pr.id,
+      type: 'info',
+    });
   });
 }
 

@@ -1,5 +1,5 @@
 import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../icons.js';
-import { VENDORS } from '../data/seed.js';
+import { VENDORS, PROCUREMENT_OFFICERS, PRO_MANAGERS } from '../data/seed.js';
 import { state, getRecord } from '../store.js';
 import { resolveAttachmentSource } from '../utils/attachments.js';
 
@@ -62,7 +62,7 @@ export function renderStatusDot(status, customColor = null, { blackText = false 
   } else if (customColor === 'green' || s === 'approved' || s === 'selected' || s === 'posted' || s === 'completed' || s === 'po issued') {
     cls = 'dot-green';
     txtCls = 'text-status-green';
-  } else if (s === 'closed') {
+  } else if (customColor === 'orange' || s === 'closed') {
     cls = 'dot-orange';
     txtCls = 'text-status-orange';
   } else if (s === 'rejected' || s === 'failed') {
@@ -375,8 +375,8 @@ export function renderRoleSwitcherModal() {
   const roles = [
     { role: 'admin', name: 'Admin Admin', label: 'Admin Admin', desc: 'Can see everything and perform all actions across PR, Quotation, PA, and PO.' },
     { role: 'requester', name: 'Heng Dara', label: 'Requester', desc: 'Can only see Purchase Requisition. PR table shows only PRs requested by this requester.' },
-    { role: 'officer', name: 'Kong Seyha', label: 'Procurement Officer', desc: 'Works on Approved PRs assigned by the Procurement Manager.' },
-    { role: 'manager', name: 'Chann Vicheka', label: 'Procurement Manager', desc: 'Sees everything (PR, Quotation, PA, PO) and can assign Procurement Officers to PRs.' },
+    { role: 'officer', name: PROCUREMENT_OFFICERS[0], label: 'Procurement Officer', desc: 'Works on Approved PRs assigned by the Procurement Manager.' },
+    { role: 'manager', name: PRO_MANAGERS[0].name, label: 'Procurement Manager', desc: 'Sees everything (PR, Quotation, PA, PO) and can assign Procurement Officers to PRs.' },
   ];
   return `
     <div class="modal-backdrop">
@@ -420,7 +420,7 @@ export function renderRoleSwitcherModal() {
 export function renderPRAssignOfficerModal(m) {
   const pr = getRecord('pr', m.id);
   if (!pr) return '';
-  const officers = ['Kong Seyha', 'Dav Lina', 'Um Phanith'];
+  const officers = PROCUREMENT_OFFICERS;
   const q = (m.search || '').trim().toLowerCase();
   const filtered = q ? officers.filter((off) => off.toLowerCase().includes(q)) : officers;
   const selected = m.selectedOfficer ?? pr.assignedOfficer ?? '';

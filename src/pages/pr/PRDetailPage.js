@@ -104,9 +104,9 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   });
 
   const rightCard =
-    pr.status === 'Approved' && pr.assignedOfficer
+    (pr.status === 'Approved' || pr.status === 'Closed') && pr.assignedOfficer
       ? (() => {
-          const officerPhones = { 'Kong Seyha': '092112233', 'Dav Lina': '093445566', 'Um Phanith': '017889900' };
+          const officerPhones = { 'Duk Sreysros': '092112233', 'Seiha Sao': '093445566', Boroth: '017889900' };
           const officerPhone = officerPhones[pr.assignedOfficer] || '092112233';
           const assignedDate = pr.assignedOfficerDate || pr.taskEndDate || pr.requestedDateTime || '';
           return renderInfoKVCard({
@@ -131,12 +131,15 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         })
       : '';
 
-  const canManageClose = (curRole === 'manager' || curRole === 'officer' || isAdmin) && (pr.status === 'Approved' || pr.status === 'Closed');
+  const isProcurementSide = curRole === 'manager' || curRole === 'officer' || isAdmin;
+  const canManageClose = isProcurementSide && (pr.status === 'Approved' || pr.status === 'Closed');
+  const hasAnySpecs = (pr.items || []).some((it) => Array.isArray(it.specRequests) && it.specRequests.length > 0);
+  const showItemActionCol = canManageClose || hasAnySpecs;
 
   return `
     ${headerHtml}
 
-    <div class="detail-top-grid" style="${!((pr.status === 'Approved' && pr.assignedOfficer) || pr.status === 'Pending') ? 'grid-template-columns:1fr' : ''}">
+    <div class="detail-top-grid" style="${!(((pr.status === 'Approved' || pr.status === 'Closed') && pr.assignedOfficer) || pr.status === 'Pending') ? 'grid-template-columns:1fr' : ''}">
       ${requesterCard}
       ${rightCard}
     </div>
@@ -189,16 +192,26 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               <th style="width:105px;text-align:right">Unit Price</th>
               <th style="width:115px">Budget Code</th>
               <th style="width:115px;text-align:right">Total Price</th>
-              ${canManageClose ? '<th style="width:84px;text-align:center"></th>' : ''}
+              ${showItemActionCol ? '<th style="width:84px;text-align:center"></th>' : ''}
             </tr>
           </thead>
           <tbody>
             ${
               pr.items.length === 0
-                ? `<tr><td colspan="${canManageClose ? 11 : 10}" style="text-align:center;padding:24px;color:var(--color-text-description)">No items added yet.</td></tr>`
+                ? `<tr><td colspan="${showItemActionCol ? 11 : 10}" style="text-align:center;padding:24px;color:var(--color-text-description)">No items added yet.</td></tr>`
                 : pr.items
                     .map((it, idx) => {
                       const isRowClosed = Boolean(it.closed) || pr.status === 'Closed';
+                      const specs = Array.isArray(it.specRequests) ? it.specRequests : [];
+                      const hasPendingSpec = specs.some((s) => s.status === 'Pending');
+                      const specBadgeHtml = specs.length
+                        ? `<div style="margin-top:4px">
+                            <a href="#" class="pr-spec-link" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}" title="View specification details">
+                              <span class="status-dot ${hasPendingSpec ? 'dot-blue' : 'dot-green'}"></span>
+                              <span>${hasPendingSpec ? 'Spec Requested' : `Spec Provided (${specs.length})`}</span>
+                            </a>
+                          </div>`
+                        : '';
                       return `
                   <tr style="${isRowClosed ? 'background:#fafafa;opacity:0.7' : ''}">
                     <td style="text-align:center">${renderItemFlowToggle(`pr:${pr.id}:${idx}`)}</td>
@@ -208,25 +221,30 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                       ${it.code && pr.mode !== 'Pre-Service' ? `<div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}
                       <div style="font-weight:700">${esc(it.name)}</div>
                     </td>
-                    <td>${esc(it.description)}</td>
+                    <td>
+                      <div>${esc(it.description)}</div>
+                      ${specBadgeHtml}
+                    </td>
                     <td>${it.qty}</td>
                     <td>${esc(it.uom)}</td>
                     <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
                     <td>${esc(it.budgetCode || '-')}</td>
                     <td style="text-align:right;font-weight:500">${fmtMoney(it.totalPrice, false)}</td>
                     ${
-                      canManageClose
+                      showItemActionCol
                         ? `<td style="text-align:center">${
                             isRowClosed
                               ? renderStatusDot('Closed')
-                              : pr.status === 'Approved'
-                              ? `<button type="button" class="btn-icon-sm btn-text" style="color:#8c8c8c" data-action="pr-confirm-close-item" data-id="${esc(pr.id)}" data-idx="${idx}" title="Close item row">${icon.closeCircle(15)}</button>`
+                              : canManageClose && pr.status === 'Approved'
+                              ? `<button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-secondary)" data-action="pr-open-item-menu" data-id="${esc(pr.id)}" data-idx="${idx}" title="More options" aria-label="More options">${icon.ellipsis(15)}</button>`
+                              : curRole === 'requester' && specs.length > 0
+                              ? `<button type="button" class="btn ${hasPendingSpec ? 'btn-primary-outline' : ''}" style="height:26px;padding:0 8px;font-size:12px" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}">${hasPendingSpec ? 'Answer' : 'View'}</button>`
                               : ''
                           }</td>`
                         : ''
                     }
                   </tr>
-                  ${renderItemDocumentFlowRow({ mod: 'pr', rec: pr, item: it, idx, colSpan: canManageClose ? 11 : 10 })}`;
+                  ${renderItemDocumentFlowRow({ mod: 'pr', rec: pr, item: it, idx, colSpan: showItemActionCol ? 11 : 10 })}`;
                     })
                     .join('')
             }

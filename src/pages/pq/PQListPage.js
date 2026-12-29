@@ -12,7 +12,7 @@ import {
   renderEmptyState,
 } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
-import { renderStickyListControls, renderStatusTabs, renderTableTopBar, renderDataTable } from '../../components/ui/DataTable.js';
+import { renderStickyListControls, renderStatusTabs, renderTableTopBar, renderDataTable, renderSearchBox, compareByCodeSequence, renderScopeRadioGroup, renderResetFiltersBtn } from '../../components/ui/DataTable.js';
 
 function getPQGroupKey(r) {
   if (r.source && r.source !== 'Direct') return r.source;
@@ -78,6 +78,7 @@ export function getFilteredPQs() {
     rows.sort((x, y) => {
       const vx = x[flt.sortField];
       const vy = y[flt.sortField];
+      if (flt.sortField === 'quoteNo') return compareByCodeSequence(x, y, 'quoteNo') * dir;
       if (flt.sortField === 'amountDue') return (Number(vx || 0) - Number(vy || 0)) * dir;
       if (flt.sortField === 'preVendor' || flt.sortField === 'srv') return ((vx ? 1 : 0) - (vy ? 1 : 0)) * dir;
       return String(vx ?? '').localeCompare(String(vy ?? '')) * dir;
@@ -132,7 +133,7 @@ export function renderPQListPage() {
     if (v.lastPqId) selectedPqIds.add(v.lastPqId);
   });
   const canCreatePA = cmpVendors.length >= 2 && cmpVendors.length <= 3 && cmpVendors.every((v) => Boolean(v.firstPqId && v.lastPqId));
-  const pendingCount = state.pqs.filter((r) => r.status === 'Pending').length;
+  const pendingCount = state.pqs.filter((r) => r.status === 'Pending' && (!flt.myTask || r.createdBy === 'Admin Admin')).length;
 
   const headerHtml = renderPageHeader({
     breadcrumb: [
@@ -159,11 +160,7 @@ export function renderPQListPage() {
   });
 
   const stickyControlsHtml = renderStickyListControls({
-    searchHtml: `
-      <div class="search-box">
-        <input type="text" placeholder="Search anything related to quotation" value="${esc(flt.search)}" data-action="filter-search" data-mod="pq" />
-        <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
-      </div>`,
+    searchHtml: renderSearchBox({ placeholder: 'Search anything related to quotation', value: flt.search, mod: 'pq' }),
     controlsHtml: `
       ${renderAntSelect({
         id: 'pq-flt-company',
@@ -207,23 +204,26 @@ export function renderPQListPage() {
       </button>`,
     clearHtml:
       flt.search || flt.company || flt.createdBy || (Array.isArray(flt.category) ? flt.category.length > 0 : flt.category) || flt.dateFrom || flt.dateTo || advActive || colFilterActive
-        ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pq">Clear filters</button>`
+        ? renderResetFiltersBtn('pq')
         : '',
-    statusTabsHtml: renderStatusTabs({
+    taskControlsHtml: renderScopeRadioGroup({
       mod: 'pq',
-      tabs: ['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided'],
-      activeTab: flt.statusTab,
-      counts: { Pending: pendingCount },
+      value: flt.myTask ? 'myTask' : '',
+      options: [
+        { value: '', label: 'All' },
+        { value: 'myTask', label: 'My Task', iconHtml: icon.form(14) },
+      ],
     }),
     tableTopBarHtml: renderTableTopBar({
       mod: 'pq',
       totalItems: rows.length,
       flt,
-      leftHtml: `
-        <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pq">
-          ${icon.form(14)}
-          <span>My Task</span>
-        </button>`,
+      leftHtml: renderStatusTabs({
+        mod: 'pq',
+        tabs: ['All', 'Pending', 'In Progress', 'Selected', 'Rejected', 'Voided'],
+        activeTab: flt.statusTab,
+        counts: { Pending: pendingCount },
+      }),
     }),
   });
 
@@ -247,7 +247,7 @@ export function renderPQListPage() {
   const headHtml = `
     <tr>
       <th class="pq-col-source">${renderFilterHeader('pq', 'source', 'Source', { iconType: 'search' })}</th>
-      <th class="col-frozen-2">Quote #</th>
+      <th class="col-frozen-2">${renderSortHeader('pq', 'quoteNo', 'Quote #')}</th>
       <th>${renderSortHeader('pq', 'quoteOrder', 'Quote Offer')}</th>
       <th>${renderSortHeader('pq', 'vendorName', 'Vendor')}</th>
       <th>${renderSortHeader('pq', 'amountDue', 'Amount Due', { align: 'right' })}</th>

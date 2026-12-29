@@ -1,6 +1,7 @@
 import { esc, icon } from '../icons.js';
 import { state, getRecord } from '../store.js';
 import { registerPaginationSizeRenderer } from './Modals.js';
+import { getPRSourcingInfo } from '../utils/prSourcing.js';
 
 export function renderSortHeader(mod, field, label, { align = 'left' } = {}) {
   const flt = state.listFilter[mod];
@@ -36,7 +37,13 @@ export function renderColFilterMenu() {
   const cm = state.colFilterMenu;
   if (!cm) return '';
   const list = cm.module === 'pr' ? state.prs : cm.module === 'pq' ? state.pqs : cm.module === 'pa' ? state.pas : state.pos;
-  const allValues = [...new Set(list.map((r) => String(r[cm.field] || '')).filter(Boolean))].sort();
+  const allValues = [
+    ...new Set(
+      list
+        .map((r) => (cm.module === 'pr' && cm.field === 'sourcingStatus' ? getPRSourcingInfo(r).label : String(r[cm.field] || '')))
+        .filter(Boolean)
+    ),
+  ].sort();
   const q = (cm.search || '').trim().toLowerCase();
   const labelFor = (v) => (v === 'Direct' ? 'No-PR' : v);
   const values = q ? allValues.filter((v) => labelFor(v).toLowerCase().includes(q)) : allValues;
@@ -341,6 +348,10 @@ export function renderFloatingMenu() {
     po: [
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
+    'pr-item': [
+      { act: 'add-spec', label: 'Add Specification', ic: icon.form(14) },
+      { act: 'close-item-pr', label: 'Closed PR', ic: icon.closeCircle(14), danger: true },
+    ],
   };
   const items = itemsByMod[m.module] || [];
   if (items.length === 0) return '';
@@ -352,7 +363,7 @@ export function renderFloatingMenu() {
       ${items
         .map(
           (it) => `
-        <button class="menu-item ${it.danger ? 'is-danger' : ''} ${it.disabled ? 'is-disabled' : ''}" ${it.disabled ? 'disabled' : ''} data-action="row-menu-action" data-menu-act="${it.act}" data-mod="${m.module}" data-id="${esc(m.id)}">
+        <button class="menu-item ${it.danger ? 'is-danger' : ''} ${it.disabled ? 'is-disabled' : ''}" ${it.disabled ? 'disabled' : ''} data-action="row-menu-action" data-menu-act="${it.act}" data-mod="${m.module}" data-id="${esc(m.id)}" ${m.idx !== undefined && m.idx !== null ? `data-idx="${esc(m.idx)}"` : ''}>
           <span style="display:inline-flex;color:${it.disabled ? 'rgba(0,0,0,0.25)' : it.danger ? '#ff4d4f' : 'rgba(0,0,0,0.65)'}">${it.ic}</span>
           <span>${esc(it.label)}</span>
         </button>`

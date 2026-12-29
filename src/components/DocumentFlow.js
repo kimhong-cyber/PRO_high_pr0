@@ -46,7 +46,7 @@ export function renderItemDocumentFlowRow({ mod, rec, item, idx, colSpan }) {
       if (!matchedPoItems.length) return;
       const qtySum = matchedPoItems.reduce((s, oi) => s + Number(oi.qty || 0), 0);
       const amtSum = matchedPoItems.reduce((s, oi) => s + Number(oi.totalPrice ?? (Number(oi.qty || 0) * Number(oi.unitPrice || 0))), 0);
-      if (po.status === 'Approved' || po.status === 'Closed') purchasedQty += qtySum;
+      if (po.status === 'Approved' || po.status === 'Issued' || po.status === 'Closed') purchasedQty += qtySum;
       else awaitingQty += qtySum;
       linkedPosForItem.push({ po, qtySum, amtSum });
     });

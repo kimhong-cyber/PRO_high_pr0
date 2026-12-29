@@ -127,7 +127,7 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   else prCode = rec.prSource && rec.prSource !== 'Direct' ? rec.prSource : null;
 
   const linkedPR = prCode ? state.prs.find((p) => p.code === prCode) : null;
-  const prUnstarted = mod === 'pr' && Boolean(linkedPR && (!linkedPR.assignedOfficer || linkedPR.status !== 'Approved'));
+  const prUnstarted = mod === 'pr' && Boolean(linkedPR && (!linkedPR.assignedOfficer || (linkedPR.status !== 'Approved' && linkedPR.status !== 'Closed')));
   const rawLinkedPQs = prUnstarted
     ? []
     : prCode

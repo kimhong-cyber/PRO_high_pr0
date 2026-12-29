@@ -72,6 +72,11 @@ export function findAttachmentRecord({ attId, name, size, time }) {
   const pools = [
     ...Object.values(state.forms || {}).map((f) => f?.attachments),
     ...(state.prs || []).map((r) => r?.attachments),
+    ...(state.prs || []).flatMap((r) =>
+      (r?.items || []).flatMap((it) =>
+        (it?.specRequests || []).flatMap((s) => [s?.requestFiles, s?.answerFiles])
+      )
+    ),
     ...(state.pqs || []).map((r) => r?.attachments),
     ...(state.pas || []).map((r) => r?.attachments),
     ...(state.pos || []).map((r) => r?.attachments),

@@ -27,7 +27,7 @@ import { renderHomePage } from './pages/HomePage.js';
 import { renderPRListPage } from './pages/pr/PRListPage.js';
 import { renderPRFormPage } from './pages/pr/PRFormPage.js';
 import { renderPRDetailPage, renderPRDetailBody } from './pages/pr/PRDetailPage.js';
-import { renderPRItemPickerModal, renderPRApprovalModal, renderPRAdvFilterModal } from './pages/pr/PRModals.js';
+import { renderPRItemPickerModal, renderPRApprovalModal, renderPRAdvFilterModal, renderPRItemSpecModal } from './pages/pr/PRModals.js';
 import { renderPQListPage } from './pages/pq/PQListPage.js';
 import { renderPQFormPage } from './pages/pq/PQFormPage.js';
 import { renderPQDetailPage, renderPQDetailBody } from './pages/pq/PQDetailPage.js';
@@ -151,6 +151,7 @@ function renderActiveModalInner() {
   if (m.type === 'pr-item-picker') return renderPRItemPickerModal(m);
   if (m.type === 'pr-custom-preservice') return renderCustomPreServiceModal(m);
   if (m.type === 'pr-approval') return renderPRApprovalModal(m);
+  if (m.type === 'pr-item-spec') return renderPRItemSpecModal(m);
   if (m.type === 'pq-pr-picker') return renderPQPRPickerModal(m);
   if (m.type === 'pq-select') return renderPQSelectModal(m);
   if (m.type === 'pq-add-address') return renderPQAddAddressModal(m);
@@ -257,7 +258,7 @@ function render() {
       : null;
 
   const scrollers = {};
-  document.querySelectorAll('.table-scroll, .screen-content.is-expanded').forEach((el) => {
+  document.querySelectorAll('.table-scroll, .screen-content.is-expanded, #ant-select-dropdown').forEach((el) => {
     if (el.id) scrollers[el.id] = { left: el.scrollLeft, top: el.scrollTop };
   });
   const keyScrollers = {};
@@ -317,6 +318,12 @@ function render() {
       el.scrollTop = saved.top;
     }
   });
+
+  const savedSelectDrop = document.getElementById('ant-select-dropdown');
+  if (savedSelectDrop && scrollers['ant-select-dropdown']) {
+    savedSelectDrop.scrollLeft = scrollers['ant-select-dropdown'].left;
+    savedSelectDrop.scrollTop = scrollers['ant-select-dropdown'].top;
+  }
 
   document.querySelectorAll('.table-scroll').forEach((el) => {
     if (el.id && scrollers[el.id]) {

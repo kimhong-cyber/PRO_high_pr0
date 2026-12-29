@@ -17,6 +17,10 @@ import {
   renderStatusTabs,
   renderTableTopBar,
   renderDataTable,
+  renderSearchBox,
+  compareByCodeSequence,
+  renderScopeRadioGroup,
+  renderResetFiltersBtn,
 } from '../../components/ui/DataTable.js';
 
 export function getFilteredPAs() {
@@ -63,6 +67,7 @@ export function getFilteredPAs() {
     rows.sort((x, y) => {
       const vx = x[flt.sortField];
       const vy = y[flt.sortField];
+      if (flt.sortField === 'code') return compareByCodeSequence(x, y, 'code') * dir;
       if (flt.sortField === 'totalPrice') return (Number(vx || 0) - Number(vy || 0)) * dir;
       if (flt.sortField === 'srv') return ((vx ? 1 : 0) - (vy ? 1 : 0)) * dir;
       return String(vx ?? '').localeCompare(String(vy ?? '')) * dir;
@@ -83,7 +88,12 @@ export function renderPAListPage() {
   const colFilterActive = Object.values(flt.colFilters || {}).some(Boolean);
   const activeDrawerId = state.drawer?.kind === 'quickview' && state.drawer.module === 'pa' ? state.drawer.id : null;
   const prSources = [...new Set(state.pas.map((a) => a.prSource))].sort();
-  const pendingCount = state.pas.filter((r) => r.status === 'Pending').length;
+  const pendingCount = state.pas.filter(
+    (r) =>
+      r.status === 'Pending' &&
+      (state.currentUser?.role !== 'officer' || r.createdBy === state.currentUser.name) &&
+      (!flt.myTask || r.createdBy === 'Admin Admin')
+  ).length;
 
   const headerHtml = renderPageHeader({
     breadcrumb: [
@@ -102,11 +112,7 @@ export function renderPAListPage() {
   });
 
   const stickyHtml = renderStickyListControls({
-    searchHtml: `
-      <div class="search-box">
-        <input type="text" placeholder="Search anything related to PA" value="${esc(flt.search)}" data-action="filter-search" data-mod="pa" />
-        <span style="color:var(--color-text-description);display:inline-flex">${icon.search(15)}</span>
-      </div>`,
+    searchHtml: renderSearchBox({ placeholder: 'Search anything related to PA', value: flt.search, mod: 'pa' }),
     controlsHtml: `
       ${renderAntSelect({
         id: 'pa-filter-company',
@@ -137,23 +143,26 @@ export function renderPAListPage() {
       </button>`,
     clearHtml:
       flt.search || flt.company || flt.source || flt.dateFrom || flt.dateTo || advActive || colFilterActive
-        ? `<button class="btn btn-text" style="color:var(--color-primary)" data-action="clear-filters" data-mod="pa">Clear filters</button>`
+        ? renderResetFiltersBtn('pa')
         : '',
-    statusTabsHtml: renderStatusTabs({
+    taskControlsHtml: renderScopeRadioGroup({
       mod: 'pa',
-      tabs: ['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected'],
-      activeTab: flt.statusTab,
-      counts: { Pending: pendingCount },
+      value: flt.myTask ? 'myTask' : '',
+      options: [
+        { value: '', label: 'All' },
+        { value: 'myTask', label: 'My Task', iconHtml: icon.form(14) },
+      ],
     }),
     tableTopBarHtml: renderTableTopBar({
       mod: 'pa',
       totalItems: rows.length,
       flt,
-      leftHtml: `
-        <button class="btn adv-filter-btn my-task-btn ${flt.myTask ? 'is-active' : ''}" data-action="toggle-my-task" data-mod="pa">
-          ${icon.form(14)}
-          <span>My Task</span>
-        </button>`,
+      leftHtml: renderStatusTabs({
+        mod: 'pa',
+        tabs: ['All', 'Draft', 'Pending', 'In Progress', 'Approved', 'Rejected'],
+        activeTab: flt.statusTab,
+        counts: { Pending: pendingCount },
+      }),
     }),
   });
 
@@ -181,7 +190,7 @@ export function renderPAListPage() {
       </colgroup>`,
     headHtml: `
       <tr>
-        <th class="col-frozen-2">PA #</th>
+        <th class="col-frozen-2">${renderSortHeader('pa', 'code', 'PA #')}</th>
         <th>${renderFilterHeader('pa', 'chosenVendor', 'Chosen Vendor')}</th>
         <th>${renderFilterHeader('pa', 'prSource', 'Source', { iconType: 'search' })}</th>
         <th>BU</th>

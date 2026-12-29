@@ -178,6 +178,12 @@ export function bindInputAndChangeHandlers() {
       state.modal.comment = el.value;
       const metaCounter = el.parentElement?.querySelector('.field-meta span');
       if (metaCounter) metaCounter.textContent = `${el.value.length}/500`;
+    } else if (act === 'pr-spec-note') {
+      if (state.modal?.type === 'pr-item-spec') {
+        state.modal.note = el.value;
+        const metaCounter = el.parentElement?.querySelector('.field-meta span');
+        if (metaCounter) metaCounter.textContent = `${el.value.length}/500`;
+      }
     } else if (act === 'pq-add-address-field') {
       if (state.modal?.draft) {
         state.modal.draft[el.getAttribute('data-field')] = el.value;
@@ -438,6 +444,15 @@ export function bindInputAndChangeHandlers() {
       const ts = nowTimestamp();
       state.modal.files = Array.from(el.files || []).map((f) => createAttachmentRecord(f, ts));
       notify();
+    } else if (act === 'pr-spec-upload-files') {
+      if (state.modal?.type === 'pr-item-spec') {
+        const ts = nowTimestamp();
+        state.modal.files = state.modal.files || [];
+        Array.from(el.files || []).forEach((f) => {
+          state.modal.files.push(createAttachmentRecord(f, ts));
+        });
+        notify();
+      }
     }
   });
 

@@ -1,5 +1,72 @@
-import { esc } from '../../icons.js';
+import { esc, icon } from '../../icons.js';
 import { renderPagination } from '../Modals.js';
+
+/**
+ * Compares two records by their document code sequence (oldest ↔ newest).
+ */
+export function compareByCodeSequence(a, b, field = 'code') {
+  const getSeq = (rec) => {
+    const raw = String(rec?.code || rec?.[field] || rec?.id || '');
+    const m = raw.match(/(\d+)$/);
+    return m ? Number(m[1]) : 0;
+  };
+  const na = getSeq(a);
+  const nb = getSeq(b);
+  if (na !== nb) return na - nb;
+  return String(a?.[field] || a?.code || '').localeCompare(String(b?.[field] || b?.code || ''));
+}
+
+/**
+ * Reusable search input box with an end clear (×) button when text is entered.
+ */
+export function renderSearchBox({ placeholder = 'Search...', value = '', mod = '', action = 'filter-search', style = '', iconSize = 15 }) {
+  const hasValue = Boolean(value);
+  return `
+    <div class="search-box"${style ? ` style="${esc(style)}"` : ''}>
+      <input type="text" placeholder="${esc(placeholder)}" value="${esc(value)}" data-action="${esc(action)}"${mod ? ` data-mod="${esc(mod)}"` : ''} />
+      ${
+        hasValue
+          ? `<button type="button" class="search-clear-btn" data-action="clear-search-box" title="Clear" aria-label="Clear search">${icon.close(12)}</button>`
+          : `<span class="search-icon" style="color:var(--color-text-description);display:inline-flex">${icon.search(iconSize)}</span>`
+      }
+    </div>`;
+}
+
+/**
+ * Reusable standalone on/off toggle chip for toolbar quick filters (My Task, Unassigned, Assigned to Me).
+ */
+export function renderToggleChip({ action, mod, active = false, iconHtml = '', label, badge = 0 }) {
+  return `
+    <button type="button" class="btn adv-filter-btn my-task-btn ${active ? 'is-active' : ''}" aria-pressed="${active ? 'true' : 'false'}" data-action="${esc(action)}" data-mod="${esc(mod)}">
+      ${iconHtml}
+      <span>${esc(label)}</span>
+      ${badge > 0 ? `<span class="tab-badge">${badge}</span>` : ''}
+    </button>`;
+}
+
+/**
+ * Reusable segmented radio group for table scope (All | My Task | Unassigned / Assigned to Me).
+ */
+export function renderScopeRadioGroup({ mod, value = '', options = [], label = '' }) {
+  if (!options.length) return '';
+  return `
+    <div class="scope-group-wrap">
+      ${label ? `<span class="scope-group-label">${esc(label)}</span>` : ''}
+      <div class="task-btn-group" role="radiogroup" aria-label="View scope">
+        ${options
+          .map((opt) => {
+            const isActive = (value || '') === (opt.value || '');
+            return `
+              <button type="button" role="radio" aria-checked="${isActive ? 'true' : 'false'}" class="btn adv-filter-btn my-task-btn ${isActive ? 'is-active' : ''}" data-action="set-scope" data-mod="${esc(mod)}" data-scope="${esc(opt.value || '')}">
+                ${opt.iconHtml || ''}
+                <span>${esc(opt.label)}</span>
+                ${opt.badge > 0 ? `<span class="tab-badge">${opt.badge}</span>` : ''}
+              </button>`;
+          })
+          .join('')}
+      </div>
+    </div>`;
+}
 
 /**
  * Reusable status tabs strip matching `.status-tabs` / `data-action="status-tab"`.
@@ -22,6 +89,17 @@ export function renderStatusTabs({ mod, tabs = [], activeTab = 'All', counts = {
 }
 
 /**
+ * Reusable compact Reset button for clearing active table filters.
+ */
+export function renderResetFiltersBtn(mod) {
+  return `
+    <button type="button" class="btn btn-text reset-filters-btn" data-action="clear-filters" data-mod="${esc(mod)}" title="Reset active filters">
+      ${icon.reload(13)}
+      <span>Reset</span>
+    </button>`;
+}
+
+/**
  * Reusable sticky controls container above list tables (Filter toolbar + Status tabs + Table top bar).
  */
 export function renderStickyListControls({
@@ -29,6 +107,7 @@ export function renderStickyListControls({
   searchHtml = '',
   controlsHtml = '',
   clearHtml = '',
+  taskControlsHtml = '',
   statusTabsHtml = '',
   tableTopBarHtml = '',
 }) {
@@ -39,6 +118,7 @@ export function renderStickyListControls({
         ${controlsHtml}
         ${clearHtml}
       </div>
+      ${taskControlsHtml ? `<div class="sticky-task-row">${taskControlsHtml}</div>` : ''}
       ${statusTabsHtml}
       ${tableTopBarHtml}
     </div>

@@ -1,5 +1,5 @@
-import { esc, icon, fmtMoney } from '../../icons.js';
-import { COMPANIES, FUNCTIONS, ITEM_CATEGORIES, CATALOG_ITEMS, PRESERVICE_TEMPLATES } from '../../data/seed.js';
+import { esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { COMPANIES, FUNCTIONS, ITEM_CATEGORIES, CATALOG_ITEMS, PRESERVICE_TEMPLATES, PRO_MANAGERS } from '../../data/seed.js';
 import { state, getRecord } from '../../store.js';
 import { renderStatusDot, renderAntSelect, renderAdvDateRangeTrigger } from '../../components/shell.js';
 import { ensurePRFormState } from './PRFormPage.js';
@@ -325,6 +325,128 @@ export function renderPRAdvFilterModal(advMenu) {
       <div class="modal-footer">
         <button type="button" class="btn btn-text" data-action="adv-filter-reset" data-mod="pr">Reset</button>
         <button type="button" class="btn btn-primary" data-action="adv-filter-apply" data-mod="pr">Find</button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPRItemSpecModal(modal) {
+  const pr = getRecord('pr', modal.id);
+  const idx = Number(modal.idx);
+  const it = pr?.items?.[idx];
+  if (!pr || !it) return '';
+
+  const curRole = state.currentUser?.role || 'admin';
+  const isRequesterView = curRole === 'requester';
+  const specs = Array.isArray(it.specRequests) ? it.specRequests : [];
+  const pendingSpec = [...specs].reverse().find((s) => s.status === 'Pending');
+  const canEditItem = pr.status === 'Approved' && !it.closed;
+  const formEditable = isRequesterView ? Boolean(pendingSpec) : canEditItem;
+
+  const renderInlineFiles = (files = [], { removable = false } = {}) => {
+    if (!files.length) return '';
+    return `
+      <div class="pr-spec-file-list">
+        ${files
+          .map(
+            (f, fIdx) => `
+          <div class="pr-spec-file-row">
+            <a href="#" data-action="preview-attachment" data-att-id="${esc(f.id || '')}" data-name="${esc(f.name)}" data-size="${esc(f.size || '')}" data-time="${esc(format12hTime(f.uploadedAt || ''))}">
+              ${icon.paperclip(13)} ${esc(f.name)}
+            </a>
+            ${
+              removable
+                ? `<button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description)" data-action="pr-spec-remove-file" data-idx="${fIdx}" title="Remove">${icon.close(11)}</button>`
+                : ''
+            }
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  };
+
+  return `
+    <div class="modal-backdrop" data-action="close-modal-backdrop">
+      <div class="modal-card" style="width:576px">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Specification — ${esc(pr.code)}</h3>
+            <p class="modal-subtitle">${esc(it.name)} · ${esc(String(it.qty))} ${esc(it.uom || 'Unit')}</p>
+          </div>
+          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+        </div>
+        <div class="modal-body" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+          ${specs
+            .map((s) => {
+              const reqRoleLabel =
+                s.requestedRole ||
+                (PRO_MANAGERS.some((m) => m.name === s.requestedBy)
+                  ? 'Procurement Manager'
+                  : s.requestedBy === 'Admin Admin'
+                  ? 'Admin'
+                  : 'Procurement Officer');
+              return `
+            <div class="info-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                  <span style="font-size:13px"><strong>${esc(s.requestedBy || 'Duk Sreysros')}</strong> <span style="color:var(--color-text-description)">· ${esc(reqRoleLabel)}</span></span>
+                  <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.requestedAt || ''))}</span>
+                </div>
+                <div style="font-size:13.5px;line-height:20px;color:var(--color-text)">${esc(s.requestNote || '-')}</div>
+                ${renderInlineFiles(s.requestFiles || [])}
+              </div>
+              ${
+                s.status === 'Answered'
+                  ? `<div style="padding-top:10px;border-top:1px solid var(--color-border-secondary)">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                        <span style="font-size:13px"><strong>${esc(s.answeredBy || pr.requester)}</strong> <span style="color:var(--color-text-description)">· Requester</span></span>
+                        <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.answeredAt || ''))}</span>
+                      </div>
+                      <div style="font-size:13.5px;line-height:20px;color:var(--color-text)">${esc(s.answerNote || '-')}</div>
+                      ${renderInlineFiles(s.answerFiles || [])}
+                    </div>`
+                  : ''
+              }
+            </div>`;
+            })
+            .join('')}
+
+          ${
+            formEditable
+              ? `<div class="form-field" style="margin-bottom:0">
+                  <label class="form-label"><span class="req">*</span> ${isRequesterView ? 'Reply to Procurement Officer' : 'Specification Needed'}</label>
+                  <textarea class="textarea" style="min-height:96px" maxlength="500" placeholder="${
+                    isRequesterView
+                      ? 'Answer what the Procurement Officer is asking for...'
+                      : 'Describe what the requester needs to clarify or provide...'
+                  }" data-action="pr-spec-note">${esc(modal.note || '')}</textarea>
+                  <div class="field-meta"><span>${(modal.note || '').length}/500</span></div>
+                  ${renderInlineFiles(modal.files || [], { removable: true })}
+                </div>`
+              : ''
+          }
+        </div>
+        <div class="modal-footer" style="justify-content:${formEditable ? 'space-between' : 'flex-end'}">
+          ${
+            formEditable
+              ? `<div>
+                  <input type="file" id="pr-spec-file-input" style="display:none" multiple accept=".pdf,.png,.jpg,.jpeg" data-action="pr-spec-upload-files" />
+                  <button type="button" class="btn" style="border-style:dashed" data-action="trigger-file-input" data-input-id="pr-spec-file-input">
+                    ${icon.upload(14)} Add File ${modal.files?.length ? `(${modal.files.length})` : ''}
+                  </button>
+                </div>`
+              : ''
+          }
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn" data-action="close-modal">${formEditable ? 'Cancel' : 'Close'}</button>
+            ${
+              formEditable
+                ? `<button type="button" class="btn btn-primary" data-action="pr-submit-spec">${isRequesterView ? 'Submit Answer' : 'Send Request'}</button>`
+                : ''
+            }
+          </div>
+        </div>
       </div>
     </div>
   `;

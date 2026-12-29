@@ -17,6 +17,7 @@ import {
   markPRManagerSeen,
   markPROfficerSeen,
   closePR,
+  closePRItem,
   voidPQ,
 } from '../store.js';
 import { getAntSelectConfig } from '../components/shell.js';
@@ -108,13 +109,64 @@ export function handleGlobalAction(act, target, e) {
       return true;
     }
 
+    case 'set-scope': {
+      const mod = target.getAttribute('data-mod');
+      const val = target.getAttribute('data-scope') || '';
+      const flt = state.listFilter[mod];
+      flt.myTask = val === 'myTask';
+      flt.assignedToMe = val === 'assignedToMe';
+      flt.unassignedOnly = val === 'unassigned';
+      if (mod === 'pr' && (flt.statusTab === 'Unassigned' || val === 'unassigned' || val === 'assignedToMe')) {
+        flt.statusTab = 'All';
+      }
+      flt.page = 1;
+      notify();
+      return true;
+    }
+
     case 'toggle-my-task': {
       const mod = target.getAttribute('data-mod');
       if (state.listFilter[mod]) {
         const nextVal = !state.listFilter[mod].myTask;
         state.listFilter[mod].myTask = nextVal;
-        if (mod === 'pr' && nextVal && state.listFilter[mod].statusTab === 'Unassigned') {
-          state.listFilter[mod].statusTab = 'All';
+        if (nextVal) {
+          state.listFilter[mod].assignedToMe = false;
+          state.listFilter[mod].unassignedOnly = false;
+          if (mod === 'pr' && state.listFilter[mod].statusTab === 'Unassigned') {
+            state.listFilter[mod].statusTab = 'All';
+          }
+        }
+        state.listFilter[mod].page = 1;
+        notify();
+      }
+      return true;
+    }
+
+    case 'toggle-assigned-to-me': {
+      const mod = target.getAttribute('data-mod');
+      if (state.listFilter[mod]) {
+        const nextVal = !state.listFilter[mod].assignedToMe;
+        state.listFilter[mod].assignedToMe = nextVal;
+        if (nextVal) {
+          state.listFilter[mod].myTask = false;
+          if (mod === 'pr' && state.listFilter[mod].statusTab === 'Unassigned') {
+            state.listFilter[mod].statusTab = 'All';
+          }
+        }
+        state.listFilter[mod].page = 1;
+        notify();
+      }
+      return true;
+    }
+
+    case 'toggle-unassigned': {
+      const mod = target.getAttribute('data-mod') || 'pr';
+      if (state.listFilter[mod]) {
+        const nextVal = !state.listFilter[mod].unassignedOnly;
+        state.listFilter[mod].unassignedOnly = nextVal;
+        if (nextVal) {
+          state.listFilter[mod].myTask = false;
+          state.listFilter[mod].assignedToMe = false;
         }
         state.listFilter[mod].page = 1;
         notify();
@@ -183,6 +235,17 @@ export function handleGlobalAction(act, target, e) {
       return true;
     }
 
+    case 'clear-search-box': {
+      const box = target.closest('.search-box');
+      const input = box?.querySelector('input');
+      if (input) {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      }
+      return true;
+    }
+
     case 'clear-filters': {
       const mod = target.getAttribute('data-mod');
       const flt = state.listFilter[mod];
@@ -196,6 +259,9 @@ export function handleGlobalAction(act, target, e) {
       flt.source = '';
       flt.dateFrom = '';
       flt.dateTo = '';
+      flt.myTask = false;
+      flt.assignedToMe = false;
+      flt.unassignedOnly = false;
       Object.keys(flt.adv).forEach((k) => (flt.adv[k] = ''));
       flt.colFilters = {};
       flt.page = 1;
@@ -494,6 +560,17 @@ export function handleGlobalAction(act, target, e) {
       const val = target.getAttribute('data-opt-value') ?? '';
       const p = sm.payload || {};
       switch (sm.onSelectType) {
+        case 'scope-select': {
+          const mod = p.mod;
+          const flt = state.listFilter[mod];
+          flt.myTask = val === 'myTask';
+          flt.assignedToMe = val === 'assignedToMe';
+          flt.unassignedOnly = val === 'unassigned';
+          flt.page = 1;
+          state.selectMenu = null;
+          notify();
+          return true;
+        }
         case 'filter-select':
           if (sm.multiple) {
             const curArr = Array.isArray(state.listFilter[p.mod][p.key]) ? [...state.listFilter[p.mod][p.key]] : [];
@@ -819,8 +896,30 @@ export function handleGlobalAction(act, target, e) {
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
       state.rowMenu = null;
-      const rec = getRecord(mod, id);
+      const rec = getRecord(mod === 'pr-item' ? 'pr' : mod, id);
       if (!rec) return true;
+
+      if (mod === 'pr-item') {
+        const idx = Number(target.getAttribute('data-idx'));
+        const it = rec.items?.[idx];
+        if (!it) return true;
+        if (mAct === 'add-spec') {
+          state.modal = { type: 'pr-item-spec', id, idx, note: '', files: [] };
+          notify();
+        } else if (mAct === 'close-item-pr' && !it.closed && rec.status === 'Approved') {
+          const openCount = rec.items.filter((x) => !x.closed).length;
+          state.modal = {
+            type: 'confirm',
+            title: `Close item "${it.name}"?`,
+            body: `Confirm closing row #${idx + 1} (${it.name}) in ${rec.code}? Items can be closed when the actual purchased amount is under the requested amount.${openCount === 1 ? ' Since this is the last open item, closing it will also close the PR.' : ''}`,
+            okText: 'Close Item',
+            danger: true,
+            onOk: () => closePRItem(id, idx),
+          };
+          notify();
+        }
+        return true;
+      }
 
       if (mAct === 'quick-view') {
         if (mod === 'pr') {
