@@ -141,7 +141,7 @@ export function renderDetailSummaryFooter({ subTotal = 0, discountPct = 0, disco
 
 export function renderEmptyState(text = 'No attachments', secondArg = {}) {
   const opts = typeof secondArg === 'string' ? { subtitle: secondArg } : secondArg || {};
-  const { subtitle = '', actionHtml = '', compact = false } = opts;
+  const { subtitle = '', actionHtml = '', compact = false, boldTitle = false } = opts;
   const inner = `
     <div class="ant-empty" style="${compact ? 'padding:32px 16px' : ''}">
       <div class="ant-empty-image">
@@ -155,7 +155,7 @@ export function renderEmptyState(text = 'No attachments', secondArg = {}) {
           </g>
         </svg>
       </div>
-      <div class="ant-empty-description">${esc(text)}</div>
+      <div class="ant-empty-description" style="${boldTitle ? 'font-weight:600;color:var(--color-text)' : ''}">${esc(text)}</div>
       ${subtitle ? `<div style="font-size:12.5px;color:var(--color-text-description);margin-top:4px">${esc(subtitle)}</div>` : ''}
       ${actionHtml ? `<div style="margin-top:14px">${actionHtml}</div>` : ''}
     </div>

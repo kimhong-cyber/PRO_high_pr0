@@ -1,7 +1,7 @@
 import { esc, icon, fmtMoney, format12hTime, sanitizeRichHtml, stripRichHtml } from '../../icons.js';
 import { COMPANIES, ITEM_CATEGORIES, CATALOG_ITEMS, PRESERVICE_TEMPLATES, PRO_MANAGERS, PROCUREMENT_OFFICERS, PROCUREMENT_CATEGORIES } from '../../data/seed.js';
 import { state, getRecord } from '../../store.js';
-import { renderStatusDot, renderAntSelect, renderAdvDateRangeTrigger } from '../../components/shell.js';
+import { renderStatusDot, renderAntSelect, renderAdvDateRangeTrigger, renderEmptyState } from '../../components/shell.js';
 import { ensurePRFormState } from './PRFormPage.js';
 
 export function renderPRItemPickerModal(modal) {
@@ -435,8 +435,11 @@ export function renderPRItemSpecDrawer(drawer) {
         </div>
         <div class="drawer-body" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
           <div style="flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
-          ${specs
-            .map((s) => {
+          ${
+            specs.length === 0
+              ? `<div style="margin:auto 0">${renderEmptyState('No conversation started yet', { subtitle: 'Send a message below to ask the requester for specification details.', boldTitle: true })}</div>`
+              : specs
+                  .map((s) => {
               const reqRoleLabel =
                 s.requestedRole ||
                 (PRO_MANAGERS.some((m) => m.name === s.requestedBy)
@@ -472,8 +475,9 @@ export function renderPRItemSpecDrawer(drawer) {
                   </div>`
                 : ''
             }`;
-            })
-            .join('')}
+                  })
+                  .join('')
+          }
 
           ${
             needsReassignNotice

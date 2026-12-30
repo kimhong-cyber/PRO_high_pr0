@@ -1981,7 +1981,8 @@ input[type="checkbox"]:checked:disabled {
   border-color: transparent;
 }
 .ant-select.is-borderless:hover:not(.is-disabled) {
-  background: rgba(0, 0, 0, 0.03);
+  background: #ffffff;
+  border-color: var(--color-primary);
 }
 .ant-select.is-open {
   background: #ffffff;
@@ -3526,7 +3527,6 @@ select {
   background: #ffffff;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-base);
-  overflow: hidden;
 }
 .adv-group-select select {
   height: 30px;
@@ -3536,10 +3536,31 @@ select {
   outline: none;
   cursor: pointer;
 }
+.adv-group-select .ant-select {
+  position: relative;
+  margin: -1px 0;
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+.adv-group-select .ant-select:first-child {
+  margin-left: -1px;
+  border-top-left-radius: var(--radius-base);
+  border-bottom-left-radius: var(--radius-base);
+}
+.adv-group-select .ant-select:last-child {
+  margin-right: -1px;
+  border-top-right-radius: var(--radius-base);
+  border-bottom-right-radius: var(--radius-base);
+}
 .adv-group-select select + select,
 .adv-group-select .ant-select + .ant-select {
   border-left: 1px solid var(--color-border-secondary);
-  border-radius: 0;
+}
+.adv-group-select .ant-select:hover:not(.is-disabled),
+.adv-group-select .ant-select.is-open {
+  background: #ffffff;
+  border-color: var(--color-primary);
+  z-index: 2;
 }
 
 .qty-stepper {
