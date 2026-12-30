@@ -58,7 +58,7 @@ function renderRequesterPRStepsModal(pr, linkedPQs, linkedPA, linkedPO, titlePre
       : linkedPA || linkedPO
       ? { status: 'finish', title: 'Quotation', desc: 'Completed', date: pqDate || paDate || poDate }
       : isPrApproved && hasOfficer
-      ? { status: 'process', title: 'Quotation', desc: 'Quoting', date: pqDate }
+      ? { status: 'process', title: 'Quotation', desc: linkedPqs.length > 0 ? 'Quoting' : 'Prepare to Quote', date: pqDate }
       : { status: 'wait', title: 'Quotation', desc: 'Not started', date: '' };
 
   const step4 = linkedPA

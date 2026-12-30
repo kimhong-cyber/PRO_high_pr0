@@ -236,6 +236,7 @@ export function renderPRAdvFilterModal(advMenu) {
     'PR Rejected',
     'PR Closed',
     'Pending Assignment',
+    'Prepare to Quote',
     'Waiting for Requester',
     'Quoting',
     'PA in Progress',

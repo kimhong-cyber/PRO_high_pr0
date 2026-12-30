@@ -70,5 +70,5 @@ export function getPRSourcingInfo(pr) {
     return { label: 'Pending Assignment', stage: 'Pending Officer Assignment', dotColor: 'blue', muted: false };
   }
 
-  return { label: 'Quoting', stage: 'Ready for Quotation', dotColor: 'blue', muted: false };
+  return { label: 'Prepare to Quote', stage: 'Ready for Quotation', dotColor: 'blue', muted: false };
 }
