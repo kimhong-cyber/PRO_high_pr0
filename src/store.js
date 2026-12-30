@@ -881,6 +881,7 @@ export function addPRItemSpecRequest(prId, idx, note, files = []) {
       : curRole === 'officer'
       ? 'Procurement Officer'
       : 'Admin';
+  it.specOpen = true;
   it.specRequests = it.specRequests || [];
   it.specRequests.push({
     id: `spec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -919,6 +920,8 @@ export function answerPRItemSpecRequest(prId, idx, note, files = []) {
   const time = nowTimestamp();
   const actor = state.currentUser?.name || pr.requester || 'Requester';
   const role = state.currentUser?.label || 'Requester';
+  it.specOpen = true;
+  it.specOpen = true;
   it.specRequests = it.specRequests || [];
   const pending = [...it.specRequests].reverse().find((s) => s.status === 'Pending');
   if (pending) {
@@ -956,6 +959,40 @@ export function answerPRItemSpecRequest(prId, idx, note, files = []) {
     linkModule: 'pr',
     linkId: pr.id,
     type: 'success',
+  });
+}
+
+export function stopPRItemSpecRequest(prId, idx) {
+  const pr = state.prs.find((p) => p.id === prId);
+  const it = pr?.items?.[idx];
+  if (!pr || !it) return;
+  const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || '';
+  if (curRole === 'requester') return;
+  if (curRole === 'officer' && pr.assignedOfficer !== curName) return;
+  const time = nowTimestamp();
+  const isOpen = Boolean(it.specOpen) || (it.specRequests || []).some((s) => s.status === 'Pending');
+  if (!isOpen) return;
+  it.specOpen = false;
+  (it.specRequests || []).forEach((s) => {
+    if (s.status === 'Pending') {
+      s.status = 'Stopped';
+      s.stoppedBy = curName || pr.assignedOfficer || 'Procurement Officer';
+      s.stoppedAt = time;
+    }
+  });
+  const anyOtherOpen = (pr.items || []).some((x) => Boolean(x.specOpen) || (x.specRequests || []).some((s) => s.status === 'Pending'));
+  if (!anyOtherOpen && pr.specUnread) {
+    pr.specUnread.requester = false;
+  }
+  persist();
+  notify();
+  addToast({
+    title: 'Conversation Ended',
+    message: `Ended conversation for "${it.name}".`,
+    linkModule: 'pr',
+    linkId: pr.id,
+    type: 'info',
   });
 }
 

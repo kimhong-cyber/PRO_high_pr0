@@ -321,6 +321,7 @@ export function renderFloatingMenu() {
   if (!m) return '';
   const rec = getRecord(m.module, m.id);
   const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || '';
   const itemsByMod = {
     pr: [
       { act: 'create-pq-from', label: 'Create New Quotation', ic: icon.plus(14), disabled: rec?.status !== 'Approved', hidden: curRole === 'requester' },
@@ -349,7 +350,7 @@ export function renderFloatingMenu() {
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     'pr-item': [
-      { act: 'add-spec', label: 'Reply to Requester', ic: icon.form(14) },
+      { act: 'add-spec', label: 'Reply to Requester', ic: icon.form(14), disabled: curRole === 'officer' && rec?.assignedOfficer !== curName },
       { act: 'close-item-pr', label: 'Closed PR', ic: icon.closeCircle(14), danger: true },
     ],
   };

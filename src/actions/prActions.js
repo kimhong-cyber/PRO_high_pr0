@@ -18,6 +18,7 @@ import {
   closePRItem,
   addPRItemSpecRequest,
   answerPRItemSpecRequest,
+  stopPRItemSpecRequest,
 } from '../store.js';
 import { ensurePRFormState } from '../pages/pr/PRFormPage.js';
 
@@ -510,6 +511,14 @@ export function handlePRAction(act, target, e) {
         addToast({ title: 'Not Allowed', message: 'Only the PR creator can reply to specification requests.', type: 'error' });
         return true;
       }
+      if (!isReplyMode && curRole === 'officer' && pr.assignedOfficer !== curName) {
+        addToast({
+          title: 'Reassignment Required',
+          message: `Only the assigned Procurement Officer (${pr.assignedOfficer || 'Unassigned'}) can reply to the requester. Reassign this PR first.`,
+          type: 'error',
+        });
+        return true;
+      }
       const plainNote = stripRichHtml(d.note || '').trim();
       if (!plainNote) {
         addToast({
@@ -525,6 +534,31 @@ export function handlePRAction(act, target, e) {
       } else {
         addPRItemSpecRequest(d.id, d.idx, cleanNote, d.files || []);
       }
+      state.drawer = null;
+      notify();
+      return true;
+    }
+
+    case 'pr-stop-spec': {
+      const id = target.getAttribute('data-id') || state.drawer?.id;
+      const idx = Number(target.getAttribute('data-idx') ?? state.drawer?.idx);
+      const pr = getRecord('pr', id);
+      if (!pr) return true;
+      const curRole = state.currentUser?.role || 'admin';
+      const curName = state.currentUser?.name || '';
+      if (curRole === 'requester') {
+        addToast({ title: 'Not Allowed', message: 'Only the Procurement Officer can stop questioning.', type: 'error' });
+        return true;
+      }
+      if (curRole === 'officer' && pr.assignedOfficer !== curName) {
+        addToast({
+          title: 'Reassignment Required',
+          message: `Only the assigned Procurement Officer (${pr.assignedOfficer || 'Unassigned'}) can stop questioning.`,
+          type: 'error',
+        });
+        return true;
+      }
+      stopPRItemSpecRequest(id, idx);
       state.drawer = null;
       notify();
       return true;

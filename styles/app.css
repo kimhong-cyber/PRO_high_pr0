@@ -2283,6 +2283,17 @@ select {
   border-top: 1px solid var(--color-split);
   background: #ffffff;
 }
+.drawer-spec-editor-dock {
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--color-border-secondary);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.drawer-spec-editor-dock .rich-editor-menu,
+.drawer-spec-editor-dock .rich-editor-link-popover {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .attach-drawer-body {
   background: var(--color-bg-layout);
   display: flex;
@@ -3882,6 +3893,13 @@ select {
   margin-left: 12px;
   flex-shrink: 0;
   align-self: center;
+}
+.ant-alert.is-clickable {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ant-alert.is-clickable:hover {
+  border-color: #faad14;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 .ant-segmented {
   display: inline-flex;

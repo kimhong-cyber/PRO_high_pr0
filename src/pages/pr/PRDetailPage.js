@@ -1,4 +1,5 @@
-import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { ASSETS, esc, icon, fmtMoney, format12hTime, stripRichHtml, sanitizeRichHtml } from '../../icons.js';
+import { PRO_MANAGERS } from '../../data/seed.js';
 import { state, getRecord, hasRecordUnreadActivity } from '../../store.js';
 import {
   renderStatusDot,
@@ -137,9 +138,73 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   const hasAnySpecs = (pr.items || []).some((it) => Array.isArray(it.specRequests) && it.specRequests.length > 0);
   const showItemActionCol = canManageClose || hasAnySpecs;
 
+  const pendingSpecItems = (pr.items || [])
+    .map((it, idx) => {
+      const pending = (it.specRequests || []).slice().reverse().find((s) => s.status === 'Pending');
+      if (pending) return { it, idx, spec: pending, hasPending: true };
+      if (it.specOpen && curRole !== 'requester') {
+        const latest = (it.specRequests || []).slice().reverse()[0];
+        if (latest) return { it, idx, spec: latest, hasPending: false };
+      }
+      return null;
+    })
+    .filter(Boolean);
+  const specAlertHtml = pendingSpecItems.length
+    ? (() => {
+        const first = pendingSpecItems[0];
+        const isActualRequester = pr.requester === curName;
+        const extraCount = pendingSpecItems.length > 1 ? ` (+${pendingSpecItems.length - 1} more)` : '';
+        const alertTitle = isActualRequester ? 'Reply to Procurement Officer' : 'Reply to Requester';
+        const descText = isActualRequester
+          ? `Please reply to the procurement officer to clarify the requested details for <strong>${esc(first.it.name)}</strong>${extraCount}.`
+          : first.hasPending
+          ? `Awaiting clarification from <strong>${esc(pr.requester || 'Requester')}</strong> for <strong>${esc(first.it.name)}</strong>${extraCount}, or send a follow-up.`
+          : `<strong>${esc(pr.requester || 'Requester')}</strong> replied for <strong>${esc(first.it.name)}</strong>${extraCount}. Send a follow-up or end the conversation.`;
+        return `
+      <div class="ant-alert ant-alert-warning ant-alert-with-description is-clickable" style="background:#ffffff;cursor:pointer" role="button" tabindex="0" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${first.idx}" title="${isActualRequester ? 'Reply' : 'View'}" aria-label="${isActualRequester ? 'Reply' : 'View'}">
+        <span class="ant-alert-icon">${icon.exclamationCircle(18)}</span>
+        <div class="ant-alert-content">
+          <div class="ant-alert-message">${alertTitle}</div>
+          <div class="ant-alert-description" style="color:var(--color-text-description)">${descText}</div>
+        </div>
+        <span class="ant-alert-action" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--color-text-secondary)">
+          ${icon.arrowRight(15)}
+        </span>
+      </div>`;
+      })()
+    : '';
+
+  const endedSpecItems = (pr.items || [])
+    .map((it, idx) => {
+      const specs = Array.isArray(it.specRequests) ? it.specRequests : [];
+      const isStillOpen = Boolean(it.specOpen) || specs.some((s) => s.status === 'Pending');
+      return !isStillOpen && specs.length > 0 ? { it, idx, specs } : null;
+    })
+    .filter(Boolean);
+  const showConversationTab = endedSpecItems.length > 0;
+  const resolvedSub = activeSub === 'conversation' && !showConversationTab ? 'form' : activeSub;
+
+  const renderSpecFiles = (files = []) => {
+    if (!files.length) return '';
+    return `
+      <div class="pr-spec-file-list">
+        ${files
+          .map(
+            (f) => `
+          <div class="pr-spec-file-row">
+            <a href="#" data-action="preview-attachment" data-att-id="${esc(f.id || '')}" data-name="${esc(f.name)}" data-size="${esc(f.size || '')}" data-time="${esc(format12hTime(f.uploadedAt || ''))}">
+              ${icon.paperclip(13)} ${esc(f.name)}
+            </a>
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  };
+
   return `
     ${headerHtml}
-
+    ${specAlertHtml}
     <div class="detail-top-grid" style="${!(((pr.status === 'Approved' || pr.status === 'Closed') && pr.assignedOfficer) || pr.status === 'Pending') ? 'grid-template-columns:1fr' : ''}">
       ${requesterCard}
       ${rightCard}
@@ -147,16 +212,17 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
 
     ${renderDetailTabsBar({
       subKey,
-      activeSub,
+      activeSub: resolvedSub,
       tabs: [
         { key: 'form', label: 'Requisition Form', ic: icon.form(14) },
         { key: 'activities', label: 'Activities', ic: icon.unorderedList(14), dot: hasRecordUnreadActivity('pr', pr) },
         { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
+        ...(showConversationTab ? [{ key: 'conversation', label: 'Conversation', ic: icon.message(14) }] : []),
       ],
     })}
 
     ${
-      activeSub === 'form'
+      resolvedSub === 'form'
         ? `
       <div class="split-reason-card">
         <div class="split-reason-col">
@@ -193,7 +259,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               <th style="width:105px;text-align:right">Unit Price</th>
               <th style="width:115px">Budget Code</th>
               <th style="width:115px;text-align:right">Total Price</th>
-              ${showItemActionCol ? `<th style="width:${curRole === 'requester' ? '132px' : '84px'};text-align:center"></th>` : ''}
+              ${showItemActionCol ? `<th style="width:84px;text-align:center"></th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -205,14 +271,6 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                       const isRowClosed = Boolean(it.closed) || pr.status === 'Closed';
                       const specs = Array.isArray(it.specRequests) ? it.specRequests : [];
                       const hasPendingSpec = specs.some((s) => s.status === 'Pending');
-                      const specBadgeHtml = specs.length
-                        ? `<div style="margin-top:4px">
-                            <a href="#" class="pr-spec-link" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}" title="View specification details">
-                              <span class="status-dot ${hasPendingSpec ? 'dot-blue' : 'dot-green'}"></span>
-                              <span>${hasPendingSpec ? 'Spec Requested' : `Spec Provided (${specs.length})`}</span>
-                            </a>
-                          </div>`
-                        : '';
                       return `
                   <tr style="${isRowClosed ? 'background:#fafafa;opacity:0.7' : ''}">
                     <td style="text-align:center">${renderItemFlowToggle(`pr:${pr.id}:${idx}`)}</td>
@@ -222,10 +280,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                       ${it.code && pr.mode !== 'Pre-Service' ? `<div style="font-size:12px;color:var(--color-text-description)">${esc(it.code)}</div>` : ''}
                       <div style="font-weight:700">${esc(it.name)}</div>
                     </td>
-                    <td>
-                      <div>${esc(it.description)}</div>
-                      ${specBadgeHtml}
-                    </td>
+                    <td>${esc(it.description)}</td>
                     <td>${it.qty}</td>
                     <td>${esc(it.uom)}</td>
                     <td style="text-align:right">${fmtMoney(it.unitPrice, false)}</td>
@@ -239,7 +294,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                               : canManageClose && pr.status === 'Approved'
                               ? `<button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-secondary)" data-action="pr-open-item-menu" data-id="${esc(pr.id)}" data-idx="${idx}" title="More options" aria-label="More options">${icon.ellipsis(15)}</button>`
                               : curRole === 'requester' && specs.length > 0
-                              ? `<button type="button" class="btn ${hasPendingSpec && pr.requester === curName ? 'btn-primary-outline' : ''}" style="height:26px;padding:0 8px;font-size:12px;white-space:nowrap" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}">${hasPendingSpec && pr.requester === curName ? 'Reply to Officer' : 'View'}</button>`
+                              ? `<button type="button" class="btn ${hasPendingSpec && pr.requester === curName ? 'btn-primary-outline' : ''}" style="height:26px;padding:0 8px;font-size:12px;white-space:nowrap" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}">${hasPendingSpec && pr.requester === curName ? 'Reply' : 'View'}</button>`
                               : ''
                           }</td>`
                         : ''
@@ -260,11 +315,65 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         </div>
       </div>
     `
-        : activeSub === 'activities'
+        : resolvedSub === 'activities'
         ? renderActivityTimeline(
             (pr.activities || []).filter((a) => a.title !== 'Specification Requested' && a.title !== 'Specification Provided'),
             { highlightLatest: Boolean(state.latestActivityHighlight?.[subKey] || hasRecordUnreadActivity('pr', pr)) }
           )
+        : resolvedSub === 'conversation'
+        ? `
+      <div class="detail-attachment-pane" style="gap:16px">
+        ${endedSpecItems
+          .map(
+            ({ it, idx, specs }) => `
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:13px;font-weight:600;color:var(--color-text)">
+              #${idx + 1} · ${esc(it.name)} <span style="font-weight:400;color:var(--color-text-description)">· ${esc(String(it.qty))} ${esc(it.uom || 'Unit')}</span>
+            </div>
+            ${specs
+              .map((s) => {
+                const reqRoleLabel =
+                  s.requestedRole ||
+                  (PRO_MANAGERS.some((m) => m.name === s.requestedBy)
+                    ? 'Procurement Manager'
+                    : s.requestedBy === 'Admin Admin'
+                    ? 'Admin'
+                    : 'Procurement Officer');
+                return `
+              <div class="info-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <span style="font-size:13px"><strong>${esc(s.requestedBy || 'Duk Sreysros')}</strong> <span style="color:var(--color-text-description)">· ${esc(reqRoleLabel)}</span></span>
+                  <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.requestedAt || ''))}</span>
+                </div>
+                <div class="rich-text-view">${sanitizeRichHtml(s.requestNote || '-')}</div>
+                ${renderSpecFiles(s.requestFiles || [])}
+                ${
+                  s.status === 'Stopped'
+                    ? `<div style="padding-top:8px;border-top:1px dashed var(--color-border-secondary);font-size:12px;color:var(--color-text-description)">
+                        Conversation ended by <strong>${esc(s.stoppedBy || 'Procurement Officer')}</strong> · ${esc(format12hTime(s.stoppedAt || ''))}
+                      </div>`
+                    : ''
+                }
+              </div>
+              ${
+                s.status === 'Answered'
+                  ? `<div class="info-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                        <span style="font-size:13px"><strong>${esc(s.answeredBy || pr.requester)}</strong> <span style="color:var(--color-text-description)">· Requester</span></span>
+                        <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.answeredAt || ''))}</span>
+                      </div>
+                      <div class="rich-text-view">${sanitizeRichHtml(s.answerNote || '-')}</div>
+                      ${renderSpecFiles(s.answerFiles || [])}
+                    </div>`
+                  : ''
+              }`;
+              })
+              .join('')}
+          </div>`
+          )
+          .join('')}
+      </div>
+    `
         : `
       <div class="detail-attachment-pane">
         ${

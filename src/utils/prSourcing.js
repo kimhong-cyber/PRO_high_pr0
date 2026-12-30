@@ -39,7 +39,7 @@ export function getPRSourcingInfo(pr) {
     return { label: 'PR Closed', stage: 'Closed manually', dotColor: 'gray', muted: true };
   }
 
-  const hasPendingSpec = (pr.items || []).some((it) => (it.specRequests || []).some((s) => s.status === 'Pending'));
+  const hasPendingSpec = (pr.items || []).some((it) => Boolean(it.specOpen) || (it.specRequests || []).some((s) => s.status === 'Pending'));
   if (hasPendingSpec) {
     return { label: 'Waiting for Requester', stage: 'Specification requested', dotColor: 'orange', muted: false };
   }
