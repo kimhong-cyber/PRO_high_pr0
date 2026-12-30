@@ -231,16 +231,17 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
         </div>
         <div class="split-reason-col">
           <div class="info-k info-k-bar" style="font-weight:700;margin-bottom:8px">Requisition Detail</div>
-          <div style="display:grid;grid-template-columns:160px 28px 80px 1fr;gap:8px;align-items:center">
-            <span>Budget Code Required</span>
-            <span class="srv-check-box ${pr.budgetCodeRequired ? '' : 'is-muted'}">${pr.budgetCodeRequired ? icon.check(10) : ''}</span>
-            <span style="color:var(--color-text-secondary)">Remark</span>
-            <span style="color:var(--color-text-description)">${esc(pr.remark || 'No remark added')}</span>
-
-            <span>Service</span>
-            <span class="srv-check-box ${pr.srv ? '' : 'is-muted'}" style="${pr.srv ? '' : 'background:#f5f5f5;border:1px solid #d9d9d9'}">${pr.srv ? icon.check(10) : ''}</span>
-            <span></span>
-            <span></span>
+          <div style="display:grid;grid-template-columns:196px 1fr;gap:12px 24px;align-items:start">
+            <div style="display:grid;grid-template-columns:160px 24px;gap:10px 8px;align-items:center">
+              <span>Budget Code Required</span>
+              <span class="srv-check-box ${pr.budgetCodeRequired ? '' : 'is-muted'}">${pr.budgetCodeRequired ? icon.check(10) : ''}</span>
+              <span>Service</span>
+              <span class="srv-check-box ${pr.srv ? '' : 'is-muted'}" style="${pr.srv ? '' : 'background:#f5f5f5;border:1px solid #d9d9d9'}">${pr.srv ? icon.check(10) : ''}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:baseline;min-width:0">
+              <span style="color:var(--color-text-secondary)">Remark</span>
+              <span style="color:var(--color-text-description);line-height:20px;word-break:break-word">${esc(pr.remark || 'No remark added')}</span>
+            </div>
           </div>
         </div>
       </div>

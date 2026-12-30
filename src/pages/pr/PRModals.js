@@ -327,7 +327,6 @@ export function renderPRAdvFilterModal(advMenu) {
           })}
         </div>
 
-        <div style="font-size:12px;color:var(--color-text-description);margin-bottom:10px">Status &amp; dates</div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
           <span style="color:var(--color-text-description)">Requested</span>
           ${renderAdvDateRangeTrigger({
@@ -337,7 +336,7 @@ export function renderPRAdvFilterModal(advMenu) {
             fromKey: 'reqDateFrom',
             toKey: 'reqDateTo',
           })}
-          <span style="color:var(--color-text-description)">Expected</span>
+          <span style="color:var(--color-text-description)">Expected to receive on</span>
           ${renderAdvDateRangeTrigger({
             mod: 'pr',
             from: draft.expDateFrom || '',
@@ -345,43 +344,29 @@ export function renderPRAdvFilterModal(advMenu) {
             fromKey: 'expDateFrom',
             toKey: 'expDateTo',
           })}
+          <span style="color:var(--color-text-description)">that it's</span>
           ${renderAntSelect({
             id: 'adv-pr-status',
             value: draft.prStatus,
             placeholder: 'PR Status',
-            options: [{ value: '', label: 'All PR Statuses' }, ...['Pending', 'Drafted', 'Approved', 'Rejected', 'Closed'].map((s) => ({ value: s, label: s }))],
+            options: [{ value: '', label: 'All PR Status' }, ...['Pending', 'Drafted', 'Approved', 'Rejected', 'Closed'].map((s) => ({ value: s, label: s }))],
             variant: 'outlined',
             height: 30,
             onSelectType: 'adv-draft-field',
             payload: { key: 'prStatus' },
-            style: 'min-width:130px',
+            style: 'min-width:128px',
           })}
+          <span style="color:var(--color-text-description)">and</span>
           ${renderAntSelect({
             id: 'adv-pr-sourcing',
             value: draft.sourcingStatus,
             placeholder: 'Sourcing Status',
-            options: [{ value: '', label: 'All Sourcing Statuses' }, ...sourcingStatuses.map((s) => ({ value: s, label: s }))],
+            options: [{ value: '', label: 'All Sourcing Status' }, ...sourcingStatuses.map((s) => ({ value: s, label: s }))],
             variant: 'outlined',
             height: 30,
             onSelectType: 'adv-draft-field',
             payload: { key: 'sourcingStatus' },
-            style: 'min-width:168px',
-          })}
-          ${renderAntSelect({
-            id: 'adv-pr-sap',
-            value: draft.sapStatus,
-            placeholder: 'SAP Status',
-            options: [
-              { value: '', label: 'All SAP Statuses' },
-              { value: 'Not Posted', label: 'Not Posted' },
-              { value: 'Posted', label: 'Posted' },
-              { value: 'Failed', label: 'Failed' },
-            ],
-            variant: 'outlined',
-            height: 30,
-            onSelectType: 'adv-draft-field',
-            payload: { key: 'sapStatus' },
-            style: 'min-width:134px',
+            style: 'min-width:162px',
           })}
         </div>
       </div>
