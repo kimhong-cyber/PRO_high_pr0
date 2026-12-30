@@ -8,6 +8,8 @@ function renderRequesterPRStepsModal(pr, linkedPQs, linkedPA, linkedPO, titlePre
   const prStatus = pr?.status || 'Pending';
   const hasOfficer = Boolean(pr?.assignedOfficer);
   const isPrApproved = prStatus === 'Approved' || prStatus === 'Closed';
+  const hasPendingSpec = (pr?.items || []).some((it) => (it.specRequests || []).some((s) => s.status === 'Pending'));
+  const isManuallyClosed = prStatus === 'Closed' && !linkedPO && !(pr?.items || []).some((it) => Boolean(it.autoClosedByPO));
 
   const withTime = (d, actTime) => {
     const raw = d || actTime || '';
@@ -31,20 +33,32 @@ function renderRequesterPRStepsModal(pr, linkedPQs, linkedPA, linkedPO, titlePre
       ? { status: 'process', title: 'Purchase Requisition', desc: 'Draft', date: '' }
       : prStatus === 'Pending'
       ? { status: 'process', title: 'Purchase Requisition', desc: 'Waiting for Approval', date: prDate }
+      : isManuallyClosed
+      ? { status: 'error', title: 'Purchase Requisition', desc: 'PR Closed', date: prDate }
       : { status: 'finish', title: 'Purchase Requisition', desc: 'Approved', date: prDate };
 
   const step2 =
-    !isPrApproved
+    prStatus === 'Rejected'
+      ? { status: 'wait', title: 'Officer Assignment', desc: 'Not started', date: '' }
+      : isManuallyClosed
+      ? hasOfficer
+        ? { status: 'finish', title: 'Officer Assignment', desc: pr.assignedOfficer, date: officerDate }
+        : { status: 'wait', title: 'Officer Assignment', desc: 'Not started', date: '' }
+      : !isPrApproved
       ? { status: 'wait', title: 'Officer Assignment', desc: 'Waiting for PR approval', date: '' }
       : !hasOfficer
       ? { status: 'process', title: 'Officer Assignment', desc: 'Pending Assignment', date: '' }
       : { status: 'finish', title: 'Officer Assignment', desc: pr.assignedOfficer, date: officerDate };
 
   const step3 =
-    linkedPA || linkedPO
+    isManuallyClosed
+      ? { status: 'wait', title: 'Quotation', desc: 'Not started', date: '' }
+      : hasPendingSpec && !linkedPA && !linkedPO
+      ? { status: 'process', title: 'Quotation', desc: 'Waiting for Requester', date: pqDate }
+      : linkedPA || linkedPO
       ? { status: 'finish', title: 'Quotation', desc: 'Completed', date: pqDate || paDate || poDate }
       : isPrApproved && hasOfficer
-      ? { status: 'process', title: 'Quotation', desc: linkedPQs.length > 0 ? 'Quoting' : 'Preparing Quotation', date: pqDate }
+      ? { status: 'process', title: 'Quotation', desc: 'Quoting', date: pqDate }
       : { status: 'wait', title: 'Quotation', desc: 'Not started', date: '' };
 
   const step4 = linkedPA
@@ -60,9 +74,9 @@ function renderRequesterPRStepsModal(pr, linkedPQs, linkedPA, linkedPO, titlePre
   const step5 = linkedPO
     ? linkedPO.status === 'Rejected'
       ? { status: 'error', title: 'Purchase Order', desc: 'Rejected', date: poDate }
-      : linkedPO.status === 'Approved'
+      : linkedPO.status === 'Approved' || linkedPO.status === 'Issued' || linkedPO.status === 'Closed'
       ? { status: 'finish', title: 'Purchase Order', desc: 'PO Issued', date: poDate }
-      : { status: 'process', title: 'Purchase Order', desc: 'Processing PO', date: poDate }
+      : { status: 'process', title: 'Purchase Order', desc: 'PO in Progress', date: poDate }
     : { status: 'wait', title: 'Purchase Order', desc: 'Not started', date: '' };
 
   const steps = [step1, step2, step3, step4, step5];
@@ -131,14 +145,20 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
   const rawLinkedPQs = prUnstarted
     ? []
     : prCode
-    ? state.pqs.filter((q) => q.source === prCode && q.status !== 'Voided')
+    ? state.pqs.filter(
+        (q) =>
+          q.status !== 'Voided' &&
+          (q.source === prCode || q.sourcePr === prCode || (q.items || []).some((it) => it.source === prCode))
+      )
     : mod === 'pq'
     ? state.pqs.filter((q) => (q.quoteGroupId || q.id) === (rec.quoteGroupId || rec.id))
     : [];
   const linkedPA = prUnstarted
     ? null
     : prCode
-    ? state.pas.find((a) => a.prSource === prCode)
+    ? state.pas.find(
+        (a) => a.status !== 'Rejected' && (a.prSource === prCode || (a.summaryItems || []).some((it) => it.source === prCode))
+      ) || state.pas.find((a) => a.prSource === prCode || (a.summaryItems || []).some((it) => it.source === prCode))
     : mod === 'pa'
     ? rec
     : mod === 'po' && rec.paSource
@@ -151,7 +171,9 @@ function renderUnifiedFlowModal(mod, rec, titlePrefix = 'Flow Progress') {
     : mod === 'pq' && !linkedPA
     ? state.pos.find((o) => o.chosenPq === rec.quoteNo || o.chosenPq === rec.id) || null
     : prCode
-    ? state.pos.find((o) => o.prSource === prCode)
+    ? state.pos.find(
+        (o) => o.status !== 'Rejected' && (o.prSource === prCode || (o.items || []).some((it) => it.source === prCode))
+      ) || state.pos.find((o) => o.prSource === prCode || (o.items || []).some((it) => it.source === prCode))
     : linkedPA
     ? state.pos.find((o) => o.paSource === linkedPA.code)
     : null;

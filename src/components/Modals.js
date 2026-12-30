@@ -63,13 +63,13 @@ export function renderStatusDot(status, customColor = null, { blackText = false 
   } else if (customColor === 'green' || s === 'approved' || s === 'selected' || s === 'posted' || s === 'completed' || s === 'po issued') {
     cls = 'dot-green';
     txtCls = 'text-status-green';
-  } else if (customColor === 'orange' || s === 'closed') {
+  } else if (customColor === 'orange' || s === 'closed' || s === 'waiting for requester') {
     cls = 'dot-orange';
     txtCls = 'text-status-orange';
   } else if (s === 'rejected' || s === 'failed') {
     cls = 'dot-red';
     txtCls = 'text-status-red';
-  } else if (customColor === 'gray' || s === 'drafted' || s === 'draft' || s === 'voided' || s === 'not started' || s === 'waiting for pr approval') {
+  } else if (customColor === 'gray' || s === 'drafted' || s === 'draft' || s === 'voided' || s === 'not started' || s === 'waiting for pr approval' || s === 'pr closed' || s === 'pr rejected') {
     cls = 'dot-gray';
     txtCls = 'text-status-gray';
   }

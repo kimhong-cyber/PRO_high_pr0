@@ -102,11 +102,23 @@ export function getFilteredPRs() {
   const a = flt.adv || {};
   if (a.requester) rows = rows.filter((r) => r.requester === a.requester);
   if (a.company) rows = rows.filter((r) => r.bu === a.company);
-  if (a.func) rows = rows.filter((r) => r.func === a.func);
+  if (a.officer) {
+    rows = a.officer === 'Not Assigned' ? rows.filter((r) => !r.assignedOfficer) : rows.filter((r) => r.assignedOfficer === a.officer);
+  }
+  if (a.category) rows = rows.filter((r) => r.category === a.category);
   if (a.mode) rows = rows.filter((r) => r.mode === a.mode);
   if (a.reqDateFrom) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate >= a.reqDateFrom);
   if (a.reqDateTo) rows = rows.filter((r) => r.requestedDate && r.requestedDate !== '-' && r.requestedDate <= a.reqDateTo);
+  if (a.expDateFrom) rows = rows.filter((r) => r.expectedDt && r.expectedDt !== '-' && r.expectedDt >= a.expDateFrom);
+  if (a.expDateTo) rows = rows.filter((r) => r.expectedDt && r.expectedDt !== '-' && r.expectedDt <= a.expDateTo);
   if (a.prStatus) rows = rows.filter((r) => r.status === a.prStatus);
+  if (a.sourcingStatus) rows = rows.filter((r) => getPRSourcingInfo(r).label === a.sourcingStatus);
+  if (a.sapStatus) {
+    rows =
+      a.sapStatus === 'Not Posted'
+        ? rows.filter((r) => r.status === 'Pending' || r.status === 'Drafted' || r.status === 'Rejected' || !r.sapStatus || r.sapStatus === 'N/A' || r.sapStatus === 'Not Posted')
+        : rows.filter((r) => r.status !== 'Pending' && r.status !== 'Drafted' && r.status !== 'Rejected' && r.sapStatus === a.sapStatus);
+  }
 
   const cf = flt.colFilters || {};
   for (const [k, v] of Object.entries(cf)) {
@@ -355,7 +367,7 @@ export function renderPRListPage() {
                     ? `<td data-stop-row="true">
                         ${
                           r.status === 'Pending' || r.status === 'Rejected' || r.status === 'Drafted'
-                            ? `<span style="color:rgba(0,0,0,0.45)">No Assigned</span>`
+                            ? `<span style="color:rgba(0,0,0,0.45)">Not Assigned</span>`
                             : r.status === 'Approved' && (curRole === 'admin' || curRole === 'manager')
                             ? r.assignedOfficer
                               ? `<button type="button" class="btn btn-text" style="padding:0;height:auto;min-height:22px;gap:0;font-size:14px;line-height:22px;display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--color-text)" data-action="pr-open-assign-officer" data-id="${esc(r.id)}" title="Assign Procurement Officer">

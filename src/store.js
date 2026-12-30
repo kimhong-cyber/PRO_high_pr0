@@ -89,7 +89,7 @@ function createDefaultListFilters() {
       dateTo: '',
       myTask: false,
       assignedToMe: false,
-      adv: { requester: '', company: '', func: '', mode: '', reqDateFrom: '', reqDateTo: '', prStatus: '', sapStatus: '' },
+      adv: { requester: '', company: '', officer: '', category: '', mode: '', reqDateFrom: '', reqDateTo: '', expDateFrom: '', expDateTo: '', prStatus: '', sourcingStatus: '', sapStatus: '' },
       colFilters: {},
       sortField: '',
       sortDir: '',
