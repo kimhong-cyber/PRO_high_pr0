@@ -1,6 +1,6 @@
 import { esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES, PROCUREMENT_CATEGORIES } from '../../data/seed.js';
-import { state } from '../../store.js';
+import { state, hasRecordUnreadUpdate } from '../../store.js';
 import {
   renderCodeCell,
   renderRowRightActionsCell,
@@ -294,7 +294,7 @@ export function renderPQListPage() {
                       : `<span class="source-pr-tag is-no-pr">No-PR</span>`
                   }
                 </td>
-                <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                <td class="col-frozen-2">${renderCodeCell('pq', r.id, r.quoteNo, { allowCopy: r.status !== 'Drafted', unread: hasRecordUnreadUpdate('pq', r) })}</td>
                 <td>${renderStatusDot(shortOrder, orderColor, { blackText: true })}</td>
                 <td>${renderVendorCell(r.vendorName)}</td>
                 <td class="cell-amount">${fmtMoney(r.amountDue, false)}</td>

@@ -53,6 +53,9 @@ function loadPersisted() {
           if (pr.officerSeen === undefined) {
             pr.officerSeen = false;
           }
+          if (pr.requesterSeen === undefined) {
+            pr.requesterSeen = !(pr.code === 'PR-000094' || pr.code === 'PR-000099');
+          }
           if (!pr.category) {
             pr.category = pr.srv ? 'Services' : (CATALOG_ITEMS.find((c) => c.code === pr.items?.[0]?.code)?.category || 'IT Infrastructure & Software');
           }
@@ -574,6 +577,101 @@ export function setCurrentUser(user) {
   notify();
 }
 
+export function hasRecordUnreadUpdate(mod, rec) {
+  if (!rec || rec.status === 'Drafted') return false;
+  const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || 'Admin Admin';
+  if (mod === 'pr') {
+    if (curRole === 'requester') {
+      return rec.requesterSeen === false;
+    }
+    if (curRole === 'officer') {
+      return (rec.assignedOfficer === curName && rec.officerSeen === false) || (rec.requester === curName && rec.requesterSeen === false);
+    }
+    return rec.managerSeen === false;
+  }
+  if (curRole === 'officer') return rec.officerSeen === false;
+  if (curRole === 'manager' || curRole === 'admin') return rec.managerSeen === false;
+  return false;
+}
+
+export function hasPRSpecUpdate(pr) {
+  if (!pr || pr.status === 'Drafted') return false;
+  const curRole = state.currentUser?.role || 'admin';
+  if (curRole === 'requester') {
+    const hasPending = (pr.items || []).some((it) => (it.specRequests || []).some((s) => s.status === 'Pending'));
+    return Boolean(pr.specUnread?.requester || hasPending);
+  }
+  return Boolean(pr.specUnread?.[curRole]);
+}
+
+export function markPRSpecSeen(prId) {
+  const pr = state.prs.find((p) => p.id === prId);
+  if (!pr) return;
+  const curRole = state.currentUser?.role || 'admin';
+  if (pr.specUnread?.[curRole]) {
+    pr.specUnread[curRole] = false;
+    persist();
+  }
+}
+
+export function hasRecordUnreadActivity(mod, rec) {
+  if (!rec || rec.status === 'Drafted') return false;
+  const curRole = state.currentUser?.role || 'admin';
+  return Boolean(rec.activityUnread?.[curRole] || hasRecordUnreadUpdate(mod, rec));
+}
+
+export function markRecordActivitySeen(mod, id) {
+  const rec = getRecord(mod, id);
+  if (!rec) return;
+  const curRole = state.currentUser?.role || 'admin';
+  let changed = false;
+  if (rec.activityUnread?.[curRole]) {
+    rec.activityUnread[curRole] = false;
+    changed = true;
+  }
+  if (hasRecordUnreadUpdate(mod, rec)) {
+    markRecordSeen(mod, id, { keepActivityUnread: false });
+    changed = false; // markRecordSeen already persists
+  }
+  if (changed) persist();
+}
+
+export function markRecordSeen(mod, id, { keepActivityUnread = true } = {}) {
+  const rec = getRecord(mod, id);
+  if (!rec) return;
+  const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || 'Admin Admin';
+  const wasUnread = hasRecordUnreadUpdate(mod, rec);
+  let changed = false;
+  if (curRole === 'manager' || curRole === 'admin') {
+    if (rec.managerSeen === false) {
+      rec.managerSeen = true;
+      changed = true;
+    }
+  } else if (curRole === 'officer') {
+    if (rec.officerSeen === false) {
+      rec.officerSeen = true;
+      changed = true;
+    }
+    if (mod === 'pr' && rec.requester === curName && rec.requesterSeen === false) {
+      rec.requesterSeen = true;
+      changed = true;
+    }
+  } else if (curRole === 'requester' && mod === 'pr') {
+    if (rec.requesterSeen === false) {
+      rec.requesterSeen = true;
+      changed = true;
+    }
+  }
+  if (wasUnread && keepActivityUnread) {
+    rec.activityUnread = rec.activityUnread || {};
+    rec.activityUnread[curRole] = true;
+    changed = true;
+  }
+  if (changed) persist();
+}
+
 export function markPRManagerSeen(prId) {
   if (state.currentUser?.role !== 'manager') return;
   const pr = state.prs.find((p) => p.id === prId);
@@ -643,6 +741,8 @@ export function proposePR(prId, comment, files = []) {
   pr.status = 'Approved';
   pr.approvedAt = Date.now();
   pr.claimedBy = null;
+  pr.managerSeen = false;
+  pr.requesterSeen = false;
   const idx = state.prs.indexOf(pr);
   if (idx > 0) {
     state.prs.splice(idx, 1);
@@ -702,6 +802,7 @@ export function closePRItem(prId, idx) {
   it.closedBy = actor;
   it.closedAt = time;
   pr.activities = pr.activities || [];
+  pr.requesterSeen = false;
   pr.activities.push({
     title: 'Item Closed',
     actor,
@@ -747,6 +848,7 @@ export function closePR(prId) {
     it.closed ? it : { ...it, closed: true, closedBy: actor, closedAt: time }
   );
   pr.activities = pr.activities || [];
+  pr.requesterSeen = false;
   pr.activities.push({
     title: 'PR Closed',
     actor,
@@ -797,15 +899,8 @@ export function addPRItemSpecRequest(prId, idx, note, files = []) {
     pr.attachments = pr.attachments || [];
     pr.attachments.push(...files);
   }
-  pr.activities = pr.activities || [];
-  pr.activities.push({
-    title: 'Specification Requested',
-    actor,
-    role,
-    time,
-    status: 'Pending',
-    comment: `${it.name}: ${(note || '').trim()}`,
-  });
+  pr.requesterSeen = false;
+  pr.specUnread = { requester: true, officer: false, manager: false, admin: false };
   persist();
   notify();
   addToast({
@@ -820,7 +915,7 @@ export function addPRItemSpecRequest(prId, idx, note, files = []) {
 export function answerPRItemSpecRequest(prId, idx, note, files = []) {
   const pr = state.prs.find((p) => p.id === prId);
   const it = pr?.items?.[idx];
-  if (!pr || !it) return;
+  if (!pr || !it || pr.requester !== state.currentUser?.name) return;
   const time = nowTimestamp();
   const actor = state.currentUser?.name || pr.requester || 'Requester';
   const role = state.currentUser?.label || 'Requester';
@@ -850,15 +945,9 @@ export function answerPRItemSpecRequest(prId, idx, note, files = []) {
     pr.attachments = pr.attachments || [];
     pr.attachments.push(...files);
   }
-  pr.activities = pr.activities || [];
-  pr.activities.push({
-    title: 'Specification Provided',
-    actor,
-    role,
-    time,
-    status: 'Approved',
-    comment: `${it.name}: ${(note || '').trim()}`,
-  });
+  pr.officerSeen = false;
+  pr.managerSeen = false;
+  pr.specUnread = { requester: false, officer: true, manager: true, admin: true };
   persist();
   notify();
   addToast({

@@ -81,6 +81,19 @@ export const icon = {
   phone: (sz = 13) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M877.1 238.7L770.6 132.3c-13-13-30.4-20.3-48.8-20.3s-35.8 7.2-48.8 20.3L558.3 246.8c-13 13-20.3 30.5-20.3 48.9 0 18.5 7.2 35.8 20.3 48.9l89.6 89.7a405.46 405.46 0 0 1-86.4 127.3c-36.7 36.9-79.6 66-127.2 86.6l-89.6-89.7c-13-13-30.4-20.3-48.8-20.3a68.2 68.2 0 0 0-48.8 20.3L132.3 673c-13 13-20.3 30.5-20.3 48.9 0 18.5 7.2 35.8 20.3 48.9l106.4 106.4c22.2 22.2 52.8 34.9 84.2 34.9 6.5 0 12.8-.5 19.2-1.6 132.4-21.8 263.8-92.3 369.9-198.3C818 606 888.4 474.6 910.4 342.1c6.3-37.6-6.3-76.3-33.3-103.4zm-37.6 91.5c-19.5 117.9-82.9 235.5-178.4 331s-213 158.9-330.9 178.4c-14.8 2.5-30-2.5-40.8-13.2L184.9 721.9 295.7 611l119.8 120 .9.9 21.6-8a481.29 481.29 0 0 0 285.7-285.8l8-21.6-120.8-120.7 110.8-110.9 104.5 104.5c10.8 10.8 15.8 26 13.3 40.8z"/></svg>`,
   mail: (sz = 13) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M928 160H96c-17.7 0-32 14.3-32 32v640c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V192c0-17.7-14.3-32-32-32zm-40 110.8V792H136V270.8l-27.6-21.5 39.3-50.5 42.8 33.3h643.1l42.8-33.3 39.3 50.5-27.7 21.5zM833.6 232L512 482 190.4 232l-42.8-33.3-39.3 50.5 27.6 21.5 341.6 265.6a55.99 55.99 0 0 0 68.7 0L888 270.8l27.6-21.5-39.3-50.5-42.7 33.2z"/></svg>`,
   paperclip: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M779.3 196.6c-94.2-94.2-247.6-94.2-341.7 0l-261 260.8c-1.7 1.7-2.6 4-2.6 6.4s.9 4.7 2.6 6.4l36.9 36.9a9 9 0 0 0 12.7 0l261-260.8c32.4-32.4 75.5-50.2 121.4-50.2s89 17.8 121.4 50.2c32.4 32.4 50.2 75.5 50.2 121.4 0 45.9-17.8 89-50.2 121.4l-260.9 261c-19.6 19.6-45.6 30.4-73.3 30.4s-53.7-10.8-73.3-30.4c-19.6-19.6-30.4-45.6-30.4-73.3s10.8-53.7 30.4-73.3l213.8-213.8a9 9 0 0 0 0-12.7l-36.9-36.9a9 9 0 0 0-12.7 0L321 512.7c-33.8 33.8-52.4 78.7-52.4 126.5s18.6 92.7 52.4 126.5c33.8 33.8 78.7 52.4 126.5 52.4s92.7-18.6 126.5-52.4l261-261c45.7-45.7 70.8-106.4 70.8-170.9-.1-64.4-25.2-125.1-70.5-170.8z"/></svg>`,
+  image: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M928 160H96c-17.7 0-32 14.3-32 32v640c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V192c0-17.7-14.3-32-32-32zm-40 632H136v-39.9l138.5-164.3 150.1 178L658.1 489 888 761.6V792zm0-129.8L664.2 396.8c-3.2-3.8-9-3.8-12.2 0L424.6 666.4l-144-170.7c-3.2-3.8-9-3.8-12.2 0L136 652.7V232h752v430.2z"/><circle cx="304" cy="348" r="56"/></svg>`,
+  link: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M574 665.4a8.03 8.03 0 0 0-11.3 0L446.5 781.6c-53.8 53.8-144.6 59.5-204 0-59.5-59.5-53.8-150.2 0-204l116.2-116.2c3.1-3.1 3.1-8.2 0-11.3l-39.8-39.8a8.03 8.03 0 0 0-11.3 0L191.4 526.5c-84.6 84.6-84.6 221.5 0 306s221.5 84.6 306 0l116.2-116.2c3.1-3.1 3.1-8.2 0-11.3L574 665.4zm258.6-474c-84.6-84.6-221.5-84.6-306 0L410.3 307.6a8.03 8.03 0 0 0 0 11.3l39.7 39.7c3.1 3.1 8.2 3.1 11.3 0l116.2-116.2c53.8-53.8 144.6-59.5 204 0 59.5 59.5 53.8 150.2 0 204L665.3 562.6a8.03 8.03 0 0 0 0 11.3l39.8 39.8c3.1 3.1 8.2 3.1 11.3 0l116.2-116.2c84.5-84.6 84.5-221.5 0-306.1zM610.1 372.3a8.03 8.03 0 0 0-11.3 0L372.3 598.7a8.03 8.03 0 0 0 0 11.3l39.6 39.6c3.1 3.1 8.2 3.1 11.3 0l226.4-226.4c3.1-3.1 3.1-8.2 0-11.3l-39.5-39.6z"/></svg>`,
+  bold: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M697.8 481.4c33.6-35 54.2-82.3 54.2-134.3v-10.2C752 229.3 663.9 142 555.3 142H259.4c-15.1 0-27.4 12.3-27.4 27.4v679.1c0 16.3 13.2 29.5 29.5 29.5h318.7c117 0 211.8-94.2 211.8-210.5v-11c0-73-37.4-137.3-94.2-175.1zM328 238h224.7c57.1 0 103.3 44.4 103.3 99.3v9.5c0 54.8-46.3 99.3-103.3 99.3H328V238zm366.6 429.4c0 62.9-51.7 113.9-115.5 113.9H328V542.7h251.1c63.8 0 115.5 51 115.5 113.9v10.8z"/></svg>`,
+  italic: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M798 160H366c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h181.2l-156 544H229c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h432c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8H474.4l156-544H798c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8z"/></svg>`,
+  underline: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M840 832H184c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h656c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8zM272 528c0 132.5 107.5 240 240 240s240-107.5 240-240V120c0-4.4-3.6-8-8-8h-64c-4.4 0-8 3.6-8 8v408c0 88.4-71.6 160-160 160s-160-71.6-160-160V120c0-4.4-3.6-8-8-8h-64c-4.4 0-8 3.6-8 8v408z"/></svg>`,
+  strikethrough: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M904 476H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM474 714c-117.4 0-179.9-63-194-121.6a8.06 8.06 0 0 0-7.8-6.4h-65.5c-5 0-8.8 4.6-7.8 9.5C216.1 698.6 312.6 780 474 780c138.6 0 232.9-57.1 267.9-140H657c-29.8 46.1-91.4 74-183 74zm38-470c92 0 147.6 46 161.4 98.1a8.06 8.06 0 0 0 7.8 5.9h66.3c5 0 8.8-4.5 7.9-9.4C737.4 240.3 644.6 178 512 178c-154.3 0-248.3 73.1-271.2 169.5h80.9C340.6 286.3 405.8 244 512 244z"/></svg>`,
+  fontColors: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8zm-650.3-80h85c4.2 0 8-2.7 9.3-6.8l53.7-166h219.2l53.2 166c1.3 4 5 6.8 9.3 6.8h89.1c1.1 0 2.2-.2 3.2-.5a9.7 9.7 0 0 0 6-12.4L573.6 118.6a9.9 9.9 0 0 0-9.2-6.6H462.1c-4.2 0-7.9 2.6-9.2 6.6L244.5 723.1c-.4 1-.5 2.1-.5 3.2-.1 5.3 4.3 9.7 9.7 9.7zm255.9-516.1h4.1l83.8 263.8H424.9l84.7-263.8z"/></svg>`,
+  orderedList: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M920 200H336c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h584c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 284H336c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h584c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 284H336c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h584c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM204 132h-54c-4.4 0-8 3.6-8 8v44h-38c-4.4 0-8 3.6-8 8v38c0 4.4 3.6 8 8 8h38v104c0 4.4 3.6 8 8 8h54c4.4 0 8-3.6 8-8V140c0-4.4-3.6-8-8-8zm4 494h-76l58.2-59.4c14.6-14.9 21.8-30.7 21.8-48.6 0-34.8-28.2-62-64-62-35.3 0-62.6 25.7-63.9 59.6-.2 4.5 3.4 8.4 8 8.4h40c4.1 0 7.5-3.1 7.9-7.1 1-9.2 6.8-14.9 16-14.9 9.5 0 16 6.2 16 15.2 0 7.7-3.4 14.3-11.6 22.7L98.4 614.8c-1.5 1.5-2.4 3.5-2.4 5.7V672c0 4.4 3.6 8 8 8h104c4.4 0 8-3.6 8-8v-38c0-4.4-3.6-8-8-8zm-10 218h-26v-36h26v36zm0 92h-26v-36h26v36zm14-144h-96c-4.4 0-8 3.6-8 8v38c0 4.4 3.6 8 8 8h40v36h-28c-4.4 0-8 3.6-8 8v34c0 4.4 3.6 8 8 8h28v36h-40c-4.4 0-8 3.6-8 8v38c0 4.4 3.6 8 8 8h96c4.4 0 8-3.6 8-8V756c0-4.4-3.6-8-8-8z"/></svg>`,
+  alignLeft: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M120 230h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm0 424h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm784 140H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0-424H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8z"/></svg>`,
+  alignCenter: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M264 230h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H264c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm496 352H264c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm144 212H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0-424H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8z"/></svg>`,
+  alignRight: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M408 230h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm496 352H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h496c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 212H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0-424H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8z"/></svg>`,
+  code: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M516 673c0 4.4 3.4 8 7.5 8h185c4.1 0 7.5-3.6 7.5-8v-48c0-4.4-3.4-8-7.5-8h-185c-4.1 0-7.5 3.6-7.5 8v48zm-194.9 6.1l192-161.4c3.8-3.2 3.8-9 0-12.3l-192-160.9c-5.2-4.4-13.1-.7-13.1 6.1v62.7c0 2.4 1.1 4.6 2.9 6.1L420.7 512l-109.8 92.2a8.1 8.1 0 0 0-2.9 6.1V673c0 6.8 7.9 10.5 13.1 6.1zM880 112H144c-17.7 0-32 14.3-32 32v736c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V144c0-17.7-14.3-32-32-32zm-40 728H184V184h656v656z"/></svg>`,
+  clear: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M899.1 869.6l-53-305.6H864c14.4 0 26-11.6 26-26V346c0-14.4-11.6-26-26-26H618V138c0-14.4-11.6-26-26-26H432c-14.4 0-26 11.6-26 26v182H160c-14.4 0-26 11.6-26 26v192c0 14.4 11.6 26 26 26h17.9l-53 305.6c-.3 1.5-.4 3-.4 4.4 0 14.4 11.6 26 26 26h723c1.5 0 3-.1 4.4-.4 14.2-2.4 23.7-15.9 21.2-30zM204 390h272V182h72v208h272v104H204V390zm468 440V674c0-4.4-3.6-8-8-8h-48c-4.4 0-8 3.6-8 8v156H416V674c0-4.4-3.6-8-8-8h-48c-4.4 0-8 3.6-8 8v156H202.8l45.1-260H776l45.1 260H672z"/></svg>`,
   arrowRightCircle: (sz = 16) => `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7.5" fill="#f5f5f5" stroke="#e5e5e5"/><path d="M4.8 8h6.4M8.7 5.5L11.2 8l-2.5 2.5" stroke="rgba(0,0,0,0.55)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   grip: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>`,
   minusCircle: (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 1024 1024" fill="currentColor"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm192 472c0 4.4-3.6 8-8 8H328c-4.4 0-8-3.6-8-8v-48c0-4.4 3.6-8 8-8h368c4.4 0 8 3.6 8 8v48z"/></svg>`,
@@ -99,6 +112,70 @@ export function esc(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+const RICH_ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'P', 'BR', 'DIV', 'SPAN', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'HR', 'A', 'FONT']);
+
+export function sanitizeRichHtml(str) {
+  if (str === null || str === undefined) return '';
+  const raw = String(str);
+  if (!raw.includes('<')) return esc(raw).replace(/\n/g, '<br>');
+  if (typeof document === 'undefined') return esc(raw);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = raw;
+  const cleanNode = (node) => {
+    for (let i = node.childNodes.length - 1; i >= 0; i--) {
+      const child = node.childNodes[i];
+      if (child.nodeType === 1) {
+        const tag = child.tagName;
+        if (!RICH_ALLOWED_TAGS.has(tag)) {
+          if (tag === 'SCRIPT' || tag === 'STYLE') {
+            child.remove();
+          } else {
+            const frag = document.createDocumentFragment();
+            cleanNode(child);
+            while (child.firstChild) frag.appendChild(child.firstChild);
+            child.replaceWith(frag);
+          }
+          continue;
+        }
+        const safeHref = tag === 'A' ? child.getAttribute('href') || '' : '';
+        const safeColor = tag === 'FONT' ? child.getAttribute('color') || '' : '';
+        const safeStyleColor = child.style?.color || '';
+        const safeTextAlign = child.style?.textAlign || '';
+        for (let a = child.attributes.length - 1; a >= 0; a--) {
+          child.removeAttribute(child.attributes[a].name);
+        }
+        if (tag === 'A' && /^(https?:\/\/|mailto:|#)/i.test(safeHref.trim())) {
+          child.setAttribute('href', safeHref.trim());
+          child.setAttribute('target', '_blank');
+          child.setAttribute('rel', 'noopener noreferrer');
+        }
+        if (tag === 'FONT' && /^(#[0-9a-f]{3,6}|rgb\([^)]+\)|[a-z]+)$/i.test(safeColor.trim())) {
+          child.setAttribute('color', safeColor.trim());
+        }
+        if (safeStyleColor) child.style.color = safeStyleColor;
+        if (safeTextAlign && /^(left|center|right|justify)$/i.test(safeTextAlign)) {
+          child.style.textAlign = safeTextAlign;
+        }
+        cleanNode(child);
+      } else if (child.nodeType !== 3) {
+        child.remove();
+      }
+    }
+  };
+  cleanNode(tpl.content);
+  return tpl.innerHTML;
+}
+
+export function stripRichHtml(str) {
+  if (!str) return '';
+  const raw = String(str);
+  if (!raw.includes('<')) return raw.replace(/\u00a0/g, ' ');
+  if (typeof document === 'undefined') return raw.replace(/<[^>]*>/g, '');
+  const el = document.createElement('div');
+  el.innerHTML = raw;
+  return (el.textContent || el.innerText || '').replace(/\u00a0/g, ' ');
 }
 
 export function fmtMoney(val, showDash = true) {

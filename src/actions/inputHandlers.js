@@ -1,5 +1,5 @@
 import { VENDORS } from '../data/seed.js';
-import { fmtMoney, nowTimestamp } from '../icons.js';
+import { fmtMoney, nowTimestamp, sanitizeRichHtml, stripRichHtml } from '../icons.js';
 import { state, notify } from '../store.js';
 import { createAttachmentRecord } from '../utils/attachments.js';
 import { ensurePRFormState } from '../pages/pr/PRFormPage.js';
@@ -179,10 +179,12 @@ export function bindInputAndChangeHandlers() {
       const metaCounter = el.parentElement?.querySelector('.field-meta span');
       if (metaCounter) metaCounter.textContent = `${el.value.length}/500`;
     } else if (act === 'pr-spec-note') {
-      if (state.modal?.type === 'pr-item-spec') {
-        state.modal.note = el.value;
-        const metaCounter = el.parentElement?.querySelector('.field-meta span');
-        if (metaCounter) metaCounter.textContent = `${el.value.length}/500`;
+      if (state.drawer?.kind === 'pr-item-spec') {
+        const isEditable = el.isContentEditable;
+        const plain = isEditable ? stripRichHtml(el.innerHTML).trim() : (el.value || '');
+        state.drawer.note = isEditable ? (plain ? sanitizeRichHtml(el.innerHTML) : '') : el.value;
+        const metaCounter = el.closest('.form-field')?.querySelector('.field-meta span, .rich-editor-count');
+        if (metaCounter) metaCounter.textContent = `${plain.length}/500`;
       }
     } else if (act === 'pq-add-address-field') {
       if (state.modal?.draft) {
@@ -445,11 +447,11 @@ export function bindInputAndChangeHandlers() {
       state.modal.files = Array.from(el.files || []).map((f) => createAttachmentRecord(f, ts));
       notify();
     } else if (act === 'pr-spec-upload-files') {
-      if (state.modal?.type === 'pr-item-spec') {
+      if (state.drawer?.kind === 'pr-item-spec') {
         const ts = nowTimestamp();
-        state.modal.files = state.modal.files || [];
+        state.drawer.files = state.drawer.files || [];
         Array.from(el.files || []).forEach((f) => {
-          state.modal.files.push(createAttachmentRecord(f, ts));
+          state.drawer.files.push(createAttachmentRecord(f, ts));
         });
         notify();
       }

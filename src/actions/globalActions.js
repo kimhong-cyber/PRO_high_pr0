@@ -16,6 +16,9 @@ import {
   setCurrentUser,
   markPRManagerSeen,
   markPROfficerSeen,
+  markRecordSeen,
+  hasRecordUnreadActivity,
+  markRecordActivitySeen,
   closePR,
   closePRItem,
   voidPQ,
@@ -807,10 +810,7 @@ export function handleGlobalAction(act, target, e) {
       if (e._drawerDismissed || e._menuDismissed) return true;
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
-      if (mod === 'pr') {
-        markPRManagerSeen(id);
-        markPROfficerSeen(id);
-      }
+      markRecordSeen(mod, id);
       if (mod === 'pq' && state.pqCompareMode?.active) {
         togglePQCompareRow(id);
         notify();
@@ -831,10 +831,7 @@ export function handleGlobalAction(act, target, e) {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
-      if (mod === 'pr') {
-        markPRManagerSeen(id);
-        markPROfficerSeen(id);
-      }
+      markRecordSeen(mod, id);
       if (state.drawer?.kind === 'quickview' && state.drawer.module === mod) {
         state.drawer = { kind: 'quickview', module: mod, id };
         triggerDrawerLoading(mod, id, 150);
@@ -853,10 +850,7 @@ export function handleGlobalAction(act, target, e) {
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
       if (!mod || !id) return true;
-      if (mod === 'pr') {
-        markPRManagerSeen(id);
-        markPROfficerSeen(id);
-      }
+      markRecordSeen(mod, id);
       state.drawer = { kind: 'quickview', module: mod, id, aboveModal: true };
       triggerDrawerLoading(mod, id, 150);
       notify();
@@ -904,7 +898,7 @@ export function handleGlobalAction(act, target, e) {
         const it = rec.items?.[idx];
         if (!it) return true;
         if (mAct === 'add-spec') {
-          state.modal = { type: 'pr-item-spec', id, idx, note: '', files: [] };
+          state.drawer = { kind: 'pr-item-spec', id, idx, note: '', files: [] };
           notify();
         } else if (mAct === 'close-item-pr' && !it.closed && rec.status === 'Approved') {
           const openCount = rec.items.filter((x) => !x.closed).length;
@@ -922,10 +916,7 @@ export function handleGlobalAction(act, target, e) {
       }
 
       if (mAct === 'quick-view') {
-        if (mod === 'pr') {
-          markPRManagerSeen(id);
-          markPROfficerSeen(id);
-        }
+        markRecordSeen(mod, id);
         state.drawer = { kind: 'quickview', module: mod, id };
         triggerDrawerLoading(mod, id, 150);
         notify();
@@ -938,10 +929,7 @@ export function handleGlobalAction(act, target, e) {
         togglePQCompareRow(id);
         notify();
       } else if (mAct === 'open-new-tab') {
-        if (mod === 'pr') {
-          markPRManagerSeen(id);
-          markPROfficerSeen(id);
-        }
+        markRecordSeen(mod, id);
         openDetail(mod, id);
       } else if (mAct === 'assign-officer' && mod === 'pr') {
         state.modal = { type: 'pr-assign-officer', id, selectedOfficer: rec.assignedOfficer || '', search: '' };
@@ -1047,10 +1035,7 @@ export function handleGlobalAction(act, target, e) {
       e.stopPropagation();
       const mod = target.getAttribute('data-mod');
       const id = target.getAttribute('data-id');
-      if (mod === 'pr') {
-        markPRManagerSeen(id);
-        markPROfficerSeen(id);
-      }
+      markRecordSeen(mod, id);
       state.rowMenu = null;
       state.drawer = { kind: 'quickview', module: mod, id };
       triggerDrawerLoading(mod, id, 150);
@@ -1058,10 +1043,24 @@ export function handleGlobalAction(act, target, e) {
       return true;
     }
 
-    case 'set-detail-subtab':
-      state.detailSubTab[target.getAttribute('data-sub-key')] = target.getAttribute('data-val');
+    case 'set-detail-subtab': {
+      const subKey = target.getAttribute('data-sub-key') || '';
+      const val = target.getAttribute('data-val') || '';
+      state.detailSubTab[subKey] = val;
+      if (val === 'activities' && subKey.includes(':')) {
+        const [mod, id] = subKey.split(':');
+        const rec = getRecord(mod, id);
+        if (rec && hasRecordUnreadActivity(mod, rec)) {
+          state.latestActivityHighlight = state.latestActivityHighlight || {};
+          state.latestActivityHighlight[subKey] = true;
+          markRecordActivitySeen(mod, id);
+        }
+      } else if (state.latestActivityHighlight?.[subKey]) {
+        delete state.latestActivityHighlight[subKey];
+      }
       notify();
       return true;
+    }
 
     case 'toggle-item-row-flow': {
       const key = target.getAttribute('data-flow-key');

@@ -1,5 +1,5 @@
 import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
-import { state, getRecord } from '../../store.js';
+import { state, getRecord, hasRecordUnreadActivity } from '../../store.js';
 import {
   renderStatusDot,
   renderActivityTimeline,
@@ -16,6 +16,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
   const activeSub = state.detailSubTab[subKey] || 'form';
 
   const curRole = state.currentUser?.role || 'admin';
+  const curName = state.currentUser?.name || '';
   const isAdmin = curRole === 'admin';
   const canClaim = isAdmin && pr.status === 'Pending' && !pr.claimedBy;
   const isClaimed = isAdmin && pr.status === 'Pending' && Boolean(pr.claimedBy);
@@ -149,7 +150,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
       activeSub,
       tabs: [
         { key: 'form', label: 'Requisition Form', ic: icon.form(14) },
-        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14), dot: hasRecordUnreadActivity('pr', pr) },
         { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       ],
     })}
@@ -192,7 +193,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
               <th style="width:105px;text-align:right">Unit Price</th>
               <th style="width:115px">Budget Code</th>
               <th style="width:115px;text-align:right">Total Price</th>
-              ${showItemActionCol ? '<th style="width:84px;text-align:center"></th>' : ''}
+              ${showItemActionCol ? `<th style="width:${curRole === 'requester' ? '132px' : '84px'};text-align:center"></th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -238,7 +239,7 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
                               : canManageClose && pr.status === 'Approved'
                               ? `<button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-secondary)" data-action="pr-open-item-menu" data-id="${esc(pr.id)}" data-idx="${idx}" title="More options" aria-label="More options">${icon.ellipsis(15)}</button>`
                               : curRole === 'requester' && specs.length > 0
-                              ? `<button type="button" class="btn ${hasPendingSpec ? 'btn-primary-outline' : ''}" style="height:26px;padding:0 8px;font-size:12px" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}">${hasPendingSpec ? 'Answer' : 'View'}</button>`
+                              ? `<button type="button" class="btn ${hasPendingSpec && pr.requester === curName ? 'btn-primary-outline' : ''}" style="height:26px;padding:0 8px;font-size:12px;white-space:nowrap" data-action="pr-open-spec-modal" data-id="${esc(pr.id)}" data-idx="${idx}">${hasPendingSpec && pr.requester === curName ? 'Reply to Officer' : 'View'}</button>`
                               : ''
                           }</td>`
                         : ''
@@ -260,7 +261,10 @@ export function renderPRDetailBody(pr, { isDrawer = false } = {}) {
       </div>
     `
         : activeSub === 'activities'
-        ? renderActivityTimeline(pr.activities)
+        ? renderActivityTimeline(
+            (pr.activities || []).filter((a) => a.title !== 'Specification Requested' && a.title !== 'Specification Provided'),
+            { highlightLatest: Boolean(state.latestActivityHighlight?.[subKey] || hasRecordUnreadActivity('pr', pr)) }
+          )
         : `
       <div class="detail-attachment-pane">
         ${

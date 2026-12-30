@@ -1,5 +1,5 @@
 import { ASSETS, esc, icon, fmtMoney, fmtMoneyTight, format12hTime } from '../../icons.js';
-import { state, getRecord } from '../../store.js';
+import { state, getRecord, hasRecordUnreadActivity } from '../../store.js';
 import { renderStatusDot, renderActivityTimeline, renderEmptyState, renderDetailSummaryFooter } from '../../components/shell.js';
 import { renderPageHeader } from '../../components/ui/PageHeader.js';
 import { renderInfoKVCard, renderDetailTabsBar } from '../../components/ui/DataTable.js';
@@ -88,7 +88,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
     tabs: [
       { key: 'summary', label: 'Summary', ic: icon.form(14) },
       { key: 'comparison', label: 'Comparison Detail', ic: icon.product(14) },
-      { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+      { key: 'activities', label: 'Activities', ic: icon.unorderedList(14), dot: hasRecordUnreadActivity('pa', pa) },
       { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
     ],
   });
@@ -320,7 +320,7 @@ export function renderPADetailBody(pa, { isDrawer = false } = {}) {
     `;
           })()
         : activeSub === 'activities'
-        ? renderActivityTimeline(pa.activities)
+        ? renderActivityTimeline(pa.activities, { highlightLatest: Boolean(state.latestActivityHighlight?.[subKey] || hasRecordUnreadActivity('pa', pa)) })
         : `
       <div class="detail-attachment-pane">
         ${

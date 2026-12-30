@@ -349,7 +349,7 @@ export function renderFloatingMenu() {
       { act: 'view-diagram', label: 'View Diagram', ic: icon.partition(14) },
     ],
     'pr-item': [
-      { act: 'add-spec', label: 'Add Specification', ic: icon.form(14) },
+      { act: 'add-spec', label: 'Reply to Requester', ic: icon.form(14) },
       { act: 'close-item-pr', label: 'Closed PR', ic: icon.closeCircle(14), danger: true },
     ],
   };

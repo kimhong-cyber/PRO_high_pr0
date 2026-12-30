@@ -1,6 +1,6 @@
 import { esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES } from '../../data/seed.js';
-import { state } from '../../store.js';
+import { state, hasRecordUnreadUpdate } from '../../store.js';
 import {
   renderCodeCell,
   renderRowRightActionsCell,
@@ -219,7 +219,7 @@ export function renderPAListPage() {
               const isMenuOpen = state.rowMenu?.module === 'pa' && state.rowMenu?.id === r.id;
               return `
                 <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pa" data-id="${esc(r.id)}">
-                  <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                  <td class="col-frozen-2">${renderCodeCell('pa', r.id, r.formNo, { allowCopy: r.status !== 'Drafted', unread: hasRecordUnreadUpdate('pa', r) })}</td>
                   <td>${renderVendorCell(r.chosenVendor)}</td>
                   <td data-stop-row="true">${r.prSource && r.prSource !== 'Direct' ? `<span class="source-pr-tag" data-action="quick-view-row" data-mod="pr" data-id="${esc(r.prSource)}">${esc(r.prSource)}</span>` : `<span class="source-pr-tag is-no-pr">No-PR</span>`}</td>
                   <td>${esc(r.company)}</td>

@@ -189,7 +189,7 @@ export function renderDetailTabsBar({ subKey, activeSub, tabs = [] }) {
         .map(
           (t) => `
         <button class="detail-tab ${activeSub === t.key ? 'is-active' : ''}" data-action="set-detail-subtab" data-sub-key="${esc(subKey)}" data-val="${esc(t.key)}">
-          ${t.ic}<span>${esc(t.label)}</span>
+          ${t.ic}<span>${esc(t.label)}</span>${t.dot ? `<span class="row-unread-dot" style="margin-right:0;margin-left:4px" title="New update"></span>` : ''}
         </button>`
         )
         .join('')}

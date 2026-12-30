@@ -1,6 +1,6 @@
 import { esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES } from '../../data/seed.js';
-import { state } from '../../store.js';
+import { state, hasRecordUnreadUpdate } from '../../store.js';
 import {
   renderCodeCell,
   renderRowRightActionsCell,
@@ -233,7 +233,7 @@ export function renderPOListPage() {
               return `
           <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="po" data-id="${esc(r.id)}">
             <td class="col-frozen-2">
-              ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}
+              ${renderCodeCell('po', r.id, r.formNo, { allowCopy: r.status !== 'Drafted', unread: hasRecordUnreadUpdate('po', r) })}
             </td>
             <td>${renderVendorCell(r.chosenVendor)}</td>
             <td data-stop-row="true">

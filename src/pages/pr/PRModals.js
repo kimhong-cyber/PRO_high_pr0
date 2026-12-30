@@ -1,4 +1,4 @@
-import { esc, icon, fmtMoney, format12hTime } from '../../icons.js';
+import { esc, icon, fmtMoney, format12hTime, sanitizeRichHtml, stripRichHtml } from '../../icons.js';
 import { COMPANIES, FUNCTIONS, ITEM_CATEGORIES, CATALOG_ITEMS, PRESERVICE_TEMPLATES, PRO_MANAGERS } from '../../data/seed.js';
 import { state, getRecord } from '../../store.js';
 import { renderStatusDot, renderAntSelect, renderAdvDateRangeTrigger } from '../../components/shell.js';
@@ -330,18 +330,21 @@ export function renderPRAdvFilterModal(advMenu) {
   `;
 }
 
-export function renderPRItemSpecModal(modal) {
-  const pr = getRecord('pr', modal.id);
-  const idx = Number(modal.idx);
+export function renderPRItemSpecDrawer(drawer) {
+  const pr = getRecord('pr', drawer.id);
+  const idx = Number(drawer.idx);
   const it = pr?.items?.[idx];
   if (!pr || !it) return '';
 
   const curRole = state.currentUser?.role || 'admin';
-  const isRequesterView = curRole === 'requester';
+  const curName = state.currentUser?.name || '';
   const specs = Array.isArray(it.specRequests) ? it.specRequests : [];
   const pendingSpec = [...specs].reverse().find((s) => s.status === 'Pending');
+  const isActualRequester = pr.requester === curName;
+  const isProcurementSide = curRole === 'admin' || curRole === 'manager' || curRole === 'officer';
+  const isRequesterView = isActualRequester && (curRole === 'requester' || (Boolean(pendingSpec) && pr.assignedOfficer !== curName));
   const canEditItem = pr.status === 'Approved' && !it.closed;
-  const formEditable = isRequesterView ? Boolean(pendingSpec) : canEditItem;
+  const formEditable = isRequesterView ? Boolean(pendingSpec) : isProcurementSide && canEditItem;
 
   const renderInlineFiles = (files = [], { removable = false } = {}) => {
     if (!files.length) return '';
@@ -366,17 +369,19 @@ export function renderPRItemSpecModal(modal) {
     `;
   };
 
+  const plainLen = stripRichHtml(drawer.note || '').trim().length;
+
   return `
-    <div class="modal-backdrop" data-action="close-modal-backdrop">
-      <div class="modal-card" style="width:576px">
-        <div class="modal-header">
+    <div class="drawer-backdrop" data-action="close-drawer-backdrop">
+      <div class="drawer-panel" style="width:600px">
+        <div class="drawer-header">
           <div>
-            <h3 class="modal-title">Specification — ${esc(pr.code)}</h3>
-            <p class="modal-subtitle">${esc(it.name)} · ${esc(String(it.qty))} ${esc(it.uom || 'Unit')}</p>
+            <h3 class="modal-title" style="margin:0">Reply to Requester</h3>
+            <p class="modal-subtitle" style="margin:2px 0 0">${esc(pr.code)} · ${esc(it.name)} · ${esc(String(it.qty))} ${esc(it.uom || 'Unit')}</p>
           </div>
-          <button class="btn-icon-sm btn-text" data-action="close-modal">${icon.close(14)}</button>
+          <button class="btn-icon-sm btn-text" data-action="close-drawer" title="Close">${icon.close(14)}</button>
         </div>
-        <div class="modal-body" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+        <div class="drawer-body" style="display:flex;flex-direction:column;gap:12px">
           ${specs
             .map((s) => {
               const reqRoleLabel =
@@ -393,7 +398,7 @@ export function renderPRItemSpecModal(modal) {
                   <span style="font-size:13px"><strong>${esc(s.requestedBy || 'Duk Sreysros')}</strong> <span style="color:var(--color-text-description)">· ${esc(reqRoleLabel)}</span></span>
                   <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.requestedAt || ''))}</span>
                 </div>
-                <div style="font-size:13.5px;line-height:20px;color:var(--color-text)">${esc(s.requestNote || '-')}</div>
+                <div class="rich-text-view">${sanitizeRichHtml(s.requestNote || '-')}</div>
                 ${renderInlineFiles(s.requestFiles || [])}
               </div>
               ${
@@ -403,7 +408,7 @@ export function renderPRItemSpecModal(modal) {
                         <span style="font-size:13px"><strong>${esc(s.answeredBy || pr.requester)}</strong> <span style="color:var(--color-text-description)">· Requester</span></span>
                         <span style="font-size:12px;color:var(--color-text-description)">${esc(format12hTime(s.answeredAt || ''))}</span>
                       </div>
-                      <div style="font-size:13.5px;line-height:20px;color:var(--color-text)">${esc(s.answerNote || '-')}</div>
+                      <div class="rich-text-view">${sanitizeRichHtml(s.answerNote || '-')}</div>
                       ${renderInlineFiles(s.answerFiles || [])}
                     </div>`
                   : ''
@@ -416,36 +421,107 @@ export function renderPRItemSpecModal(modal) {
             formEditable
               ? `<div class="form-field" style="margin-bottom:0">
                   <label class="form-label"><span class="req">*</span> ${isRequesterView ? 'Reply to Procurement Officer' : 'Specification Needed'}</label>
-                  <textarea class="textarea" style="min-height:96px" maxlength="500" placeholder="${
-                    isRequesterView
-                      ? 'Answer what the Procurement Officer is asking for...'
-                      : 'Describe what the requester needs to clarify or provide...'
-                  }" data-action="pr-spec-note">${esc(modal.note || '')}</textarea>
-                  <div class="field-meta"><span>${(modal.note || '').length}/500</span></div>
-                  ${renderInlineFiles(modal.files || [], { removable: true })}
+                  <div class="rich-editor">
+                    <div class="rich-editor-toolbar">
+                      <div class="rich-editor-dropdown">
+                        <button type="button" class="ant-select ant-select-outlined rich-editor-ant-select" data-action="rich-editor-toggle" title="Text Style">
+                          <span class="ant-select-value" data-rich-style-label="1">Normal</span>
+                          <span class="ant-select-arrow">${icon.down(10)}</span>
+                        </button>
+                        <div class="ant-select-dropdown rich-editor-menu">
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="formatBlock" data-val="P" data-label="Normal">Normal</button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="formatBlock" data-val="H1" data-label="Heading 1"><strong style="font-size:15px">Heading 1</strong></button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="formatBlock" data-val="H2" data-label="Heading 2"><strong style="font-size:14px">Heading 2</strong></button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="formatBlock" data-val="H3" data-label="Heading 3"><strong style="font-size:13px">Heading 3</strong></button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="formatBlock" data-val="BLOCKQUOTE" data-label="Quote">Quote</button>
+                        </div>
+                      </div>
+                      <span class="ant-divider-vertical"></span>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="bold" title="Bold">${icon.bold(14)}</button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="italic" title="Italic">${icon.italic(14)}</button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="underline" title="Underline">${icon.underline(14)}</button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="strikeThrough" title="Strikethrough">${icon.strikethrough(14)}</button>
+                      <div class="rich-editor-dropdown">
+                        <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-toggle" title="Font Color">
+                          ${icon.fontColors(14)}
+                        </button>
+                        <div class="ant-select-dropdown rich-editor-menu" style="min-width:auto">
+                          <div class="rich-editor-swatches">
+                            ${['#1f2329', '#595959', '#cf1322', '#d46b08', '#b89400', '#389e0d', '#096dd9', '#531dab', '#c41d7f', '#13c2c2', '#8c8c8c', '#faad14']
+                              .map(
+                                (c) => `<button type="button" class="rich-editor-swatch" style="background:${c}" data-action="rich-editor-cmd" data-cmd="foreColor" data-val="${c}" title="${c}"></button>`
+                              )
+                              .join('')}
+                          </div>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="foreColor" data-val="#1f2329" style="font-size:12px;color:var(--color-text-description)">Reset Color</button>
+                        </div>
+                      </div>
+                      <span class="ant-divider-vertical"></span>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="insertUnorderedList" title="Bullet List">${icon.unorderedList(14)}</button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="insertOrderedList" title="Numbered List">${icon.orderedList(14)}</button>
+                      <div class="rich-editor-dropdown">
+                        <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-toggle" title="Alignment" style="width:auto;padding:0 5px">
+                          ${icon.alignLeft(14)} ${icon.down(9)}
+                        </button>
+                        <div class="ant-select-dropdown rich-editor-menu" style="min-width:136px">
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="justifyLeft" style="display:flex;align-items:center;gap:8px">${icon.alignLeft(13)} Align Left</button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="justifyCenter" style="display:flex;align-items:center;gap:8px">${icon.alignCenter(13)} Align Center</button>
+                          <button type="button" class="ant-select-option" data-action="rich-editor-cmd" data-cmd="justifyRight" style="display:flex;align-items:center;gap:8px">${icon.alignRight(13)} Align Right</button>
+                        </div>
+                      </div>
+                      <span class="ant-divider-vertical"></span>
+                      <div class="rich-editor-dropdown">
+                        <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-toggle" data-link-toggle="1" title="Insert Link">
+                          ${icon.link(14)}
+                        </button>
+                        <div class="ant-select-dropdown rich-editor-link-popover">
+                          <input type="url" class="input" style="height:30px;font-size:12.5px" placeholder="https://example.com" data-rich-link-input="1" />
+                          <div style="display:flex;justify-content:flex-end;gap:6px">
+                            <button type="button" class="btn" style="height:26px;padding:0 8px;font-size:12px" data-action="rich-editor-unlink">Unlink</button>
+                            <button type="button" class="btn btn-primary" style="height:26px;padding:0 10px;font-size:12px" data-action="rich-editor-apply-link">Apply</button>
+                          </div>
+                        </div>
+                      </div>
+                      <input type="file" id="pr-spec-file-input" style="display:none" multiple accept=".pdf,.png,.jpg,.jpeg" data-action="pr-spec-upload-files" />
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="trigger-file-input" data-input-id="pr-spec-file-input" title="Attach Image or File" style="width:auto;padding:0 6px;gap:4px">
+                        ${icon.image(14)}${drawer.files?.length ? `<span style="font-size:11px;font-weight:600">${drawer.files.length}</span>` : ''}
+                      </button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="insertInlineCode" title="Code">${icon.code(14)}</button>
+                      <button type="button" class="btn-icon-sm btn-text rich-editor-btn" data-action="rich-editor-cmd" data-cmd="removeFormat" title="Clear Formatting">${icon.clear(14)}</button>
+                    </div>
+                    <div class="rich-editor-content" contenteditable="true" data-action="pr-spec-note" data-placeholder="${
+                      isRequesterView
+                        ? 'Answer what the Procurement Officer is asking for...'
+                        : 'Describe what the requester needs to clarify or provide...'
+                    }">${sanitizeRichHtml(drawer.note || '')}</div>
+                    <div class="rich-editor-footer">
+                      <div class="rich-editor-files">
+                        ${(drawer.files || [])
+                          .map(
+                            (f, fIdx) => `
+                          <div class="rich-editor-file-chip">
+                            <a href="#" data-action="preview-attachment" data-att-id="${esc(f.id || '')}" data-name="${esc(f.name)}" data-size="${esc(f.size || '')}" data-time="${esc(format12hTime(f.uploadedAt || ''))}">
+                              ${icon.paperclip(12)} <span>${esc(f.name)}</span>
+                            </a>
+                            <button type="button" class="btn-icon-sm btn-text" style="color:var(--color-text-description)" data-action="pr-spec-remove-file" data-idx="${fIdx}" title="Remove">${icon.close(10)}</button>
+                          </div>`
+                          )
+                          .join('')}
+                      </div>
+                      <span class="rich-editor-count">${plainLen}/500</span>
+                    </div>
+                  </div>
                 </div>`
               : ''
           }
         </div>
-        <div class="modal-footer" style="justify-content:${formEditable ? 'space-between' : 'flex-end'}">
+        <div class="drawer-footer">
+          <button type="button" class="btn" data-action="close-drawer">${formEditable ? 'Cancel' : 'Close'}</button>
           ${
             formEditable
-              ? `<div>
-                  <input type="file" id="pr-spec-file-input" style="display:none" multiple accept=".pdf,.png,.jpg,.jpeg" data-action="pr-spec-upload-files" />
-                  <button type="button" class="btn" style="border-style:dashed" data-action="trigger-file-input" data-input-id="pr-spec-file-input">
-                    ${icon.upload(14)} Add File ${modal.files?.length ? `(${modal.files.length})` : ''}
-                  </button>
-                </div>`
+              ? `<button type="button" class="btn btn-primary" data-action="pr-submit-spec">${isRequesterView ? 'Submit Answer' : 'Send Request'}</button>`
               : ''
           }
-          <div style="display:flex;gap:8px">
-            <button type="button" class="btn" data-action="close-modal">${formEditable ? 'Cancel' : 'Close'}</button>
-            ${
-              formEditable
-                ? `<button type="button" class="btn btn-primary" data-action="pr-submit-spec">${isRequesterView ? 'Submit Answer' : 'Send Request'}</button>`
-                : ''
-            }
-          </div>
         </div>
       </div>
     </div>

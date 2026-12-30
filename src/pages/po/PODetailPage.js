@@ -1,5 +1,5 @@
 import { ASSETS, esc, icon, fmtMoney, format12hTime } from '../../icons.js';
-import { state, getRecord } from '../../store.js';
+import { state, getRecord, hasRecordUnreadActivity } from '../../store.js';
 import {
   renderStatusDot,
   renderActivityTimeline,
@@ -99,7 +99,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
     activeSub,
     tabs: [
       { key: 'form', label: 'Data Form', ic: icon.form(14) },
-      { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+      { key: 'activities', label: 'Activities', ic: icon.unorderedList(14), dot: hasRecordUnreadActivity('po', po) },
       { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       {
         key: 'change-history',
@@ -356,7 +356,7 @@ export function renderPODetailBody(po, { isDrawer = false } = {}) {
       })()}
     `
         : activeSub === 'activities'
-        ? renderActivityTimeline(po.activities || [])
+        ? renderActivityTimeline(po.activities || [], { highlightLatest: Boolean(state.latestActivityHighlight?.[subKey] || hasRecordUnreadActivity('po', po)) })
         : activeSub === 'attachment'
         ? `
       <div class="detail-attachment-pane">

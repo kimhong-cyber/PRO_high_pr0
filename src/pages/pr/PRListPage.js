@@ -1,6 +1,6 @@
 import { esc, icon, fmtMoney } from '../../icons.js';
 import { COMPANIES, PROCUREMENT_CATEGORIES, PROCUREMENT_OFFICERS, PRO_MANAGERS } from '../../data/seed.js';
-import { state } from '../../store.js';
+import { state, hasRecordUnreadUpdate } from '../../store.js';
 import { getPRSourcingInfo } from '../../utils/prSourcing.js';
 import {
   renderCodeCell,
@@ -344,9 +344,10 @@ export function renderPRListPage() {
           .map((r) => {
             const isSel = activeDrawerId === r.id;
             const isMenuOpen = state.rowMenu?.module === 'pr' && state.rowMenu?.id === r.id;
+            const hasUnread = hasRecordUnreadUpdate('pr', r);
             return `
               <tr class="${isSel ? 'is-row-selected' : ''}" data-action="table-row-click" data-mod="pr" data-id="${esc(r.id)}">
-                <td class="col-frozen-2">${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted' })}</td>
+                <td class="col-frozen-2">${renderCodeCell('pr', r.id, r.formNo, { allowCopy: r.status !== 'Drafted', unread: hasUnread })}</td>
                 ${showRequesterCol ? `<td title="${esc(r.requester)}">${esc(r.requester)}</td>` : ''}
                 <td class="cell-muted" title="${esc(r.reason || '')}">${esc(r.reason || '-')}</td>
                 ${

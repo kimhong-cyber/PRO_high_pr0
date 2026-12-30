@@ -1,5 +1,5 @@
 import { esc, icon, fmtMoney, format12hTime } from '../../icons.js';
-import { state, getRecord } from '../../store.js';
+import { state, getRecord, hasRecordUnreadActivity } from '../../store.js';
 import {
   renderStatusDot,
   renderActivityTimeline,
@@ -119,7 +119,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
       activeSub,
       tabs: [
         { key: 'detail', label: 'Quotation Detail', ic: icon.form(14) },
-        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14) },
+        { key: 'activities', label: 'Activities', ic: icon.unorderedList(14), dot: hasRecordUnreadActivity('pq', pq) },
         { key: 'attachment', label: 'Attachment', ic: icon.paperclip(14) },
       ],
     })}
@@ -195,7 +195,7 @@ export function renderPQDetailBody(pq, { isDrawer = false } = {}) {
       </div>
     `
         : activeSub === 'activities'
-        ? renderActivityTimeline(pq.activities)
+        ? renderActivityTimeline(pq.activities, { highlightLatest: Boolean(state.latestActivityHighlight?.[subKey] || hasRecordUnreadActivity('pq', pq)) })
         : `
       <div class="detail-attachment-pane">
         ${

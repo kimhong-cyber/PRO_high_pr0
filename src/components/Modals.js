@@ -32,9 +32,10 @@ export function renderRowRightActionsCell(mod, id, { isMenuOpen = false, compare
   `;
 }
 
-export function renderCodeCell(mod, id, label, { allowCopy = true } = {}) {
+export function renderCodeCell(mod, id, label, { allowCopy = true, unread = false } = {}) {
   return `
     <div class="code-cell">
+      <span class="row-unread-slot">${unread ? `<span class="row-unread-dot" title="New update"></span>` : ''}</span>
       <span class="cell-link" data-action="open-detail-link" data-mod="${mod}" data-id="${esc(id)}">${esc(label)}</span>
       ${renderCodeActionsCell(mod, id, label, { allowCopy })}
     </div>
@@ -346,20 +347,21 @@ function getActivityTimelineColor(status) {
   }
 }
 
-export function renderActivityTimeline(activities) {
+export function renderActivityTimeline(activities, { highlightLatest = false } = {}) {
   if (!activities || activities.length === 0) return renderEmptyState('No activities');
   return `<ul class="ant-timeline">
     ${activities
       .map((act, idx) => {
         const isLast = idx === activities.length - 1;
+        const isLatestUnread = highlightLatest && isLast;
         const dotColor = getActivityTimelineColor(act.status);
         const commentText = act.comment || '-';
         return `
-          <li class="ant-timeline-item${isLast ? ' ant-timeline-item-last' : ''}">
+          <li class="ant-timeline-item${isLast ? ' ant-timeline-item-last' : ''}${isLatestUnread ? ' is-latest-unread' : ''}">
             ${!isLast ? '<div class="ant-timeline-item-tail"></div>' : ''}
             <div class="ant-timeline-item-head" style="border-color:${dotColor};color:${dotColor}"></div>
             <div class="ant-timeline-item-content">
-              <span class="activity-row-title">${esc(act.title)}</span>
+              <span class="activity-row-title" style="display:inline-flex;align-items:center"><span class="row-unread-slot">${isLatestUnread ? `<span class="row-unread-dot" title="Latest update"></span>` : ''}</span><span>${esc(act.title)}</span></span>
               <span class="activity-row-meta">${icon.calendar(13)} <span>${esc(format12hTime(act.time || ''))}</span></span>
               <span class="activity-row-meta activity-row-actor">${icon.user(13)} <span>By: <strong class="activity-row-actor-name">${esc(act.actor || '')}</strong></span></span>
               <span class="activity-row-comment">${icon.form(13)} <span class="activity-row-comment-text">${esc(commentText)}</span></span>

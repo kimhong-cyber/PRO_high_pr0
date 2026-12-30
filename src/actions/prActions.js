@@ -1,4 +1,5 @@
 import { CATALOG_ITEMS, PRESERVICE_TEMPLATES } from '../data/seed.js';
+import { sanitizeRichHtml, stripRichHtml } from '../icons.js';
 import {
   state,
   notify,
@@ -358,40 +359,173 @@ export function handlePRAction(act, target, e) {
     }
 
     case 'pr-open-spec-modal': {
+      e?.preventDefault();
       const id = target.getAttribute('data-id');
       const idx = Number(target.getAttribute('data-idx'));
       state.rowMenu = null;
-      state.modal = { type: 'pr-item-spec', id, idx, note: '', files: [] };
+      state.drawer = { kind: 'pr-item-spec', id, idx, note: '', files: [] };
       notify();
       return true;
     }
 
     case 'pr-spec-remove-file': {
       const fIdx = Number(target.getAttribute('data-idx'));
-      if (state.modal?.type === 'pr-item-spec' && Array.isArray(state.modal.files)) {
-        state.modal.files.splice(fIdx, 1);
+      if (state.drawer?.kind === 'pr-item-spec' && Array.isArray(state.drawer.files)) {
+        state.drawer.files.splice(fIdx, 1);
         notify();
       }
       return true;
     }
 
+    case 'rich-editor-toggle': {
+      const dropdown = target.closest('.rich-editor-dropdown');
+      const editorRoot = target.closest('.rich-editor');
+      const editor = editorRoot?.querySelector('.rich-editor-content');
+      if (editor) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+          window._richEditorRange = sel.getRangeAt(0).cloneRange();
+        }
+      }
+      if (dropdown && editorRoot) {
+        const wasOpen = dropdown.classList.contains('is-open');
+        editorRoot.querySelectorAll('.rich-editor-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
+        if (!wasOpen) {
+          dropdown.classList.add('is-open');
+          const linkInput = dropdown.querySelector('[data-rich-link-input]');
+          if (linkInput) {
+            linkInput.value = '';
+            setTimeout(() => linkInput.focus(), 0);
+          }
+        }
+      }
+      return true;
+    }
+
+    case 'rich-editor-cmd': {
+      const cmd = target.getAttribute('data-cmd');
+      const val = target.getAttribute('data-val');
+      const editorRoot = target.closest('.rich-editor');
+      const editor = editorRoot?.querySelector('.rich-editor-content');
+      if (cmd && editor) {
+        editor.focus();
+        if (window._richEditorRange && editor.contains(window._richEditorRange.startContainer)) {
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(window._richEditorRange);
+        }
+        if (cmd === 'insertInlineCode') {
+          const selText = window.getSelection()?.toString() || 'code';
+          document.execCommand('insertHTML', false, `<code>${selText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`);
+        } else {
+          document.execCommand(cmd, false, val ?? null);
+        }
+        editorRoot.querySelectorAll('.rich-editor-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
+        const styleLabel = target.getAttribute('data-label');
+        if (styleLabel) {
+          const lblEl = editorRoot.querySelector('[data-rich-style-label]');
+          if (lblEl) lblEl.textContent = styleLabel;
+        }
+        if (state.drawer?.kind === 'pr-item-spec') {
+          const plain = stripRichHtml(editor.innerHTML).trim();
+          state.drawer.note = plain ? sanitizeRichHtml(editor.innerHTML) : '';
+          const metaCounter = editor.closest('.form-field')?.querySelector('.field-meta span, .rich-editor-count');
+          if (metaCounter) metaCounter.textContent = `${plain.length}/500`;
+        }
+      }
+      return true;
+    }
+
+    case 'rich-editor-apply-link': {
+      const editorRoot = target.closest('.rich-editor');
+      const editor = editorRoot?.querySelector('.rich-editor-content');
+      const url = (target.closest('.rich-editor-link-popover')?.querySelector('[data-rich-link-input]')?.value || '').trim();
+      if (editor && url) {
+        const safeUrl = /^(https?:\/\/|mailto:|#)/i.test(url) ? url : `https://${url}`;
+        editor.focus();
+        if (window._richEditorRange && editor.contains(window._richEditorRange.startContainer)) {
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(window._richEditorRange);
+        }
+        const selText = window.getSelection()?.toString();
+        if (selText) {
+          document.execCommand('createLink', false, safeUrl);
+        } else {
+          document.execCommand('insertHTML', false, `<a href="${safeUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">${safeUrl.replace(/</g, '&lt;')}</a>`);
+        }
+        editorRoot.querySelectorAll('.rich-editor-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
+        const styleLabel = target.getAttribute('data-label');
+        if (styleLabel) {
+          const lblEl = editorRoot.querySelector('[data-rich-style-label]');
+          if (lblEl) lblEl.textContent = styleLabel;
+        }
+        if (state.drawer?.kind === 'pr-item-spec') {
+          const plain = stripRichHtml(editor.innerHTML).trim();
+          state.drawer.note = plain ? sanitizeRichHtml(editor.innerHTML) : '';
+          const metaCounter = editor.closest('.form-field')?.querySelector('.field-meta span, .rich-editor-count');
+          if (metaCounter) metaCounter.textContent = `${plain.length}/500`;
+        }
+      }
+      return true;
+    }
+
+    case 'rich-editor-unlink': {
+      const editorRoot = target.closest('.rich-editor');
+      const editor = editorRoot?.querySelector('.rich-editor-content');
+      if (editor) {
+        editor.focus();
+        if (window._richEditorRange && editor.contains(window._richEditorRange.startContainer)) {
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(window._richEditorRange);
+        }
+        document.execCommand('unlink', false, null);
+        editorRoot.querySelectorAll('.rich-editor-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
+        const styleLabel = target.getAttribute('data-label');
+        if (styleLabel) {
+          const lblEl = editorRoot.querySelector('[data-rich-style-label]');
+          if (lblEl) lblEl.textContent = styleLabel;
+        }
+        if (state.drawer?.kind === 'pr-item-spec') {
+          const plain = stripRichHtml(editor.innerHTML).trim();
+          state.drawer.note = plain ? sanitizeRichHtml(editor.innerHTML) : '';
+        }
+      }
+      return true;
+    }
+
     case 'pr-submit-spec': {
-      const m = state.modal;
-      if (!m || m.type !== 'pr-item-spec') return true;
-      if (!(m.note || '').trim()) {
+      const d = state.drawer;
+      if (!d || d.kind !== 'pr-item-spec') return true;
+      const pr = getRecord('pr', d.id);
+      const it = pr?.items?.[d.idx];
+      if (!pr || !it) return true;
+      const curRole = state.currentUser?.role || 'admin';
+      const curName = state.currentUser?.name || '';
+      const hasPending = (it.specRequests || []).some((s) => s.status === 'Pending');
+      const isActualRequester = pr.requester === curName;
+      const isReplyMode = isActualRequester && (curRole === 'requester' || (hasPending && pr.assignedOfficer !== curName));
+      if (!isReplyMode && curRole === 'requester') {
+        addToast({ title: 'Not Allowed', message: 'Only the PR creator can reply to specification requests.', type: 'error' });
+        return true;
+      }
+      const plainNote = stripRichHtml(d.note || '').trim();
+      if (!plainNote) {
         addToast({
           title: 'Details Required',
-          message: state.currentUser?.role === 'requester' ? 'Please enter your response details.' : 'Please describe what specification is needed from the requester.',
+          message: isReplyMode ? 'Please enter your response details.' : 'Please describe what specification is needed from the requester.',
           type: 'error',
         });
         return true;
       }
-      if (state.currentUser?.role === 'requester') {
-        answerPRItemSpecRequest(m.id, m.idx, m.note, m.files || []);
+      const cleanNote = sanitizeRichHtml(d.note || '');
+      if (isReplyMode) {
+        answerPRItemSpecRequest(d.id, d.idx, cleanNote, d.files || []);
       } else {
-        addPRItemSpecRequest(m.id, m.idx, m.note, m.files || []);
+        addPRItemSpecRequest(d.id, d.idx, cleanNote, d.files || []);
       }
-      state.modal = null;
+      state.drawer = null;
       notify();
       return true;
     }

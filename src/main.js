@@ -27,7 +27,7 @@ import { renderHomePage } from './pages/HomePage.js';
 import { renderPRListPage } from './pages/pr/PRListPage.js';
 import { renderPRFormPage } from './pages/pr/PRFormPage.js';
 import { renderPRDetailPage, renderPRDetailBody } from './pages/pr/PRDetailPage.js';
-import { renderPRItemPickerModal, renderPRApprovalModal, renderPRAdvFilterModal, renderPRItemSpecModal } from './pages/pr/PRModals.js';
+import { renderPRItemPickerModal, renderPRApprovalModal, renderPRAdvFilterModal, renderPRItemSpecDrawer } from './pages/pr/PRModals.js';
 import { renderPQListPage } from './pages/pq/PQListPage.js';
 import { renderPQFormPage } from './pages/pq/PQFormPage.js';
 import { renderPQDetailPage, renderPQDetailBody } from './pages/pq/PQDetailPage.js';
@@ -61,6 +61,9 @@ function renderDrawer(settling = false) {
   if (!d) return '';
   if (d.kind === 'attachment') {
     return renderAttachmentDrawer(d.file);
+  }
+  if (d.kind === 'pr-item-spec') {
+    return renderPRItemSpecDrawer(d);
   }
   if (d.kind === 'quickview') {
     const rec = getRecord(d.module, d.id);
@@ -151,7 +154,6 @@ function renderActiveModalInner() {
   if (m.type === 'pr-item-picker') return renderPRItemPickerModal(m);
   if (m.type === 'pr-custom-preservice') return renderCustomPreServiceModal(m);
   if (m.type === 'pr-approval') return renderPRApprovalModal(m);
-  if (m.type === 'pr-item-spec') return renderPRItemSpecModal(m);
   if (m.type === 'pq-pr-picker') return renderPQPRPickerModal(m);
   if (m.type === 'pq-select') return renderPQSelectModal(m);
   if (m.type === 'pq-add-address') return renderPQAddAddressModal(m);
@@ -765,8 +767,18 @@ function initFlowNodeDrag() {
   );
 }
 
+// Keep rich-text selection intact when clicking toolbar buttons
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.rich-editor-btn, .rich-editor-ant-select, .rich-editor-menu .ant-select-option, .rich-editor-swatch')) {
+    e.preventDefault();
+  }
+});
+
 // Global UI & click event delegation
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('.rich-editor-dropdown')) {
+    document.querySelectorAll('.rich-editor-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
+  }
   let changed = false;
   if (state.rowMenu && !e.target.closest('#row-floating-menu') && !e.target.closest('[data-action="open-row-menu"]')) {
     state.rowMenu = null;
